@@ -71,7 +71,7 @@ text("+1", { tint: true }); // in the burst's colors
 
 ## Images
 
-`image()` draws a picture from a URL or any canvas image source.
+`image()` draws a picture from a URL or any canvas image source. The 2D canvas draws an image from any origin. The [WebGL renderer](/guides/webgl), `sample()` and the `assemble` preset read its pixels, so an image from another origin needs CORS headers there.
 
 <Demo id="shape-image" />
 

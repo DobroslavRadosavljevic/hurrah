@@ -38,6 +38,7 @@ WebGL draws squares from bitmaps, so some effects need the 2D canvas:
 - `trail()` and `ribbon()` draw lines and strips with the 2D context. WebGL skips them.
 - A shape whose look changes with its age shows its first look, because it is drawn into the atlas once.
 - `glow()` works. Other blend modes draw as normal.
+- An image from another origin needs CORS headers (`Access-Control-Allow-Origin`). WebGL may not read one without them, so its particles are skipped and the console says why. The 2D canvas draws it either way.
 
 ## One renderer per canvas
 

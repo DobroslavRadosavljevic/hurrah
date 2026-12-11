@@ -12,8 +12,15 @@
     "particles"
   ],
   "homepage": "https://hurrah-docs.dobroslav-radosavljevic.workers.dev",
+  "bugs": {
+    "url": "https://github.com/DobroslavRadosavljevic/hurrah/issues"
+  },
   "license": "MIT",
   "author": "Dobroslav Radosavljevič",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DobroslavRadosavljevic/hurrah.git"
+  },
   "files": [
     "dist"
   ],

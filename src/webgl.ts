@@ -133,20 +133,44 @@ export const webgl: Renderer = (canvas) => {
     lost = false;
   });
 
-  /** Binds `source`'s texture, uploading it when it is new or (the atlas) has grown since. */
-  const bind = (source: CanvasImageSource) => {
+  /**
+   * Pictures WebGL may not read: an image from another origin served without CORS headers. The
+   * browser refuses to upload one (`SecurityError`); thrown inside the frame, that stopped the
+   * loop for good and every later burst on the canvas never settled. Such a picture is skipped
+   * instead, with one console warning. The 2D renderer draws it fine (it only taints the canvas).
+   */
+  const blocked = new WeakSet<object>();
+
+  /**
+   * Binds `source`'s texture, uploading it when it is new or (the atlas) has grown since. False when
+   * the browser refuses the upload (see `blocked`).
+   */
+  const bind = (source: CanvasImageSource): boolean => {
     const version = source === atlas.canvas ? atlas.version : 0;
     let kept = textures.get(source);
     if (kept && kept.version === version) {
       gl.bindTexture(gl.TEXTURE_2D, kept.texture);
-      return;
+      return true;
     }
     if (!kept) {
       textures.set(source, (kept = { texture: gl.createTexture(), version }));
     }
     kept.version = version;
     gl.bindTexture(gl.TEXTURE_2D, kept.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
+    try {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "SecurityError")) {
+        throw error;
+      }
+      blocked.add(source);
+      textures.delete(source);
+      console.warn(
+        "hurrah webgl: an image from another origin has no CORS headers, so WebGL cannot draw it; its particles are skipped. Serve it with `Access-Control-Allow-Origin`, or use the 2D renderer.",
+        source
+      );
+      return false;
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -158,6 +182,7 @@ export const webgl: Renderer = (canvas) => {
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     }
+    return true;
   };
 
   let count = 0;
@@ -167,7 +192,10 @@ export const webgl: Renderer = (canvas) => {
     if (count === 0 || !source) {
       return;
     }
-    bind(source);
+    if (!bind(source)) {
+      count = 0;
+      return;
+    }
     const { width, height } = source as { width: number; height: number };
     gl.uniform2f(texel, 1 / width, 1 / height);
     gl.blendFunc(gl.ONE, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
@@ -208,6 +236,9 @@ export const webgl: Renderer = (canvas) => {
         }
       }
       const glows = look.blend === "lighter";
+      if (blocked.has(cell.source)) {
+        return;
+      }
       if (cell.source !== source || glows !== additive) {
         flush();
         ({ source } = cell);

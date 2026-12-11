@@ -53,6 +53,10 @@ const checks: [string, boolean][] = [
     JSON.stringify(result.webgl) === JSON.stringify({ limit: 50_000, held: 6000, gl: true }),
   ],
   ["a ribbon keeps its links at their length", result.ribbonLinks === true],
+  [
+    "webgl skips a cross-origin picture and keeps running",
+    JSON.stringify(result.crossOrigin) === JSON.stringify({ after: "settled", warned: true }),
+  ],
   ["the exports exist", result.exports === true],
 ];
 for (const [name, ok] of checks) {

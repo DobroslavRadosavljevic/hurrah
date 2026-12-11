@@ -293,6 +293,37 @@ const wait = async (ms) => {
   pb.clear();
   await wait(60);
 
+  // J: WebGL skips a picture it may not read (another origin, no CORS) instead of stopping.
+  // `[::1]` is another origin than `localhost`, and a plain <img> loads it without CORS.
+  const crossCanvas = document.createElement("canvas");
+  crossCanvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none";
+  document.body.append(crossCanvas);
+  const crossImage = pb.image(`http://[::1]:${location.port}/mark.png`);
+  const warned = [];
+  const { warn } = console;
+  console.warn = (...args) => {
+    warned.push(String(args[0]));
+  };
+  pb.burst({
+    canvas: crossCanvas,
+    renderer: pb.webgl,
+    count: 10,
+    duration: 1200,
+    shapes: [crossImage],
+  });
+  await wait(700);
+  const after = await Promise.race([
+    pb
+      .burst({ canvas: crossCanvas, renderer: pb.webgl, count: 5, duration: 300 })
+      .then(() => "settled"),
+    wait(2500).then(() => "stuck"),
+  ]);
+  console.warn = warn;
+  out.crossOrigin = { after, warned: warned.some((text) => String(text).includes("CORS")) };
+  pb.clear();
+  await wait(100);
+  crossCanvas.remove();
+
   // align + sprite exist.
   out.exports = [
     "align",

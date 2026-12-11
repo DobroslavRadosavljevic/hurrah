@@ -34,10 +34,15 @@ export const assemble: Preset<AssembleOptions> = preset<AssembleOptions>(
     let source = image;
     if (typeof image === "string") {
       const picture = new Image();
+      // Its pixels are read (`sample`), which an image from another origin allows only with CORS.
+      picture.crossOrigin = "anonymous";
       picture.src = image;
       // A picture that fails to load gives no shape, and nothing fires: say why.
       await picture.decode().catch((error: unknown) => {
-        throw new Error(`hurrah assemble: could not load ${image}`, { cause: error });
+        throw new Error(
+          `hurrah assemble: could not load ${image} (an image from another origin needs CORS headers)`,
+          { cause: error }
+        );
       });
       source = picture;
     }

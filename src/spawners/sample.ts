@@ -58,7 +58,16 @@ export function sample(
         image.height * fit
       );
     }
-    const pixels = pen.getImageData(0, 0, width, height).data;
+    let pixels: Uint8ClampedArray;
+    try {
+      ({ data: pixels } = pen.getImageData(0, 0, width, height));
+    } catch (error) {
+      // A picture from another origin without CORS headers taints the canvas, and reading it throws.
+      throw new Error(
+        'hurrah sample: cannot read this picture\'s pixels; an image from another origin needs CORS headers (and `crossOrigin = "anonymous"` on the <img>).',
+        { cause: error }
+      );
+    }
     for (let y = 0; y < height; y += gap) {
       for (let x = 0; x < width; x += gap) {
         if (pixels[(y * width + x) * 4 + 3]! > 128) {
