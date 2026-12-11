@@ -12,12 +12,16 @@ export const sizeOf = (options: BurstOptions): { width: number; height: number }
   height: options.canvas?.clientHeight ?? innerHeight,
 });
 
+/** The whole top edge as a start area, `above` px over it (particles start out of sight). */
+export const topEdge = (options: BurstOptions, above: number): BurstOptions["from"] =>
+  options.from ?? { x: 0, y: -above, width: sizeOf(options).width, height: 0 };
+
 /**
- * One burst across the whole top edge, `above` px over it (the particles start out of sight). A
- * `from` you pass wins; an explicit `from: undefined` does not wipe out the edge.
+ * One burst across the whole top edge. A `from` you pass wins; an explicit `from: undefined` does
+ * not wipe out the edge.
  */
 export const fromTop = (options: BurstOptions, above: number): Promise<void> =>
-  burst({ ...options, from: options.from ?? { x: 0, y: -above, width: sizeOf(options).width, height: 0 } });
+  burst({ ...options, from: topEdge(options, above) });
 
 /** Two bursts, from the left and the right edge at `height` share of the page, aimed in at `angle`. */
 export const fromSides = (options: BurstOptions, height: number, angle: number): Promise<unknown> => {

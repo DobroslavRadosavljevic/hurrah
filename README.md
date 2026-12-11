@@ -1,6 +1,6 @@
 # particle-burst
 
-Confetti, emoji, hearts, snow, or any particle you define, thrown from a button or a point on one shared canvas. No dependencies. An app that calls only `burst()` ships 2.3 kB gzip.
+A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 2.9 kB gzip. Each preset ships about 3.1 to 3.9 kB with the engine included.
 
 ```sh
 bun add particle-burst
@@ -16,9 +16,20 @@ button.addEventListener("click", (event) => {
 
 `burst()` returns a promise that resolves when the last particle is gone.
 
-## Presets
+## The parts
 
-24 ready-made effects. Each one has its own import path, so you ship that preset and the engine, and nothing else. A preset is 2.5 to 3.2 kB gzip with the engine included.
+The engine has four kinds of parts. Each lives in its own module, so a bundle keeps only what it imports.
+
+| Part         | What it is                                                         | Built-in                                                                                          |
+| ------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **Emitters** | Start particles                                                    | `burst()` (all at once), `stream()` (steadily, until stopped)                                     |
+| **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `path`, `text`, `image`                                                         |
+| **Behaviors**| What a particle does over its life                                 | `alphaOverLife`, `sizeOverLife`, `colorOverLife`, `fadeIn`, `twinkle`, `turbulence`, `trail`, `glow`, `bounce` |
+| **Presets**  | A ready config: shapes + behaviors + physics                       | 24, each at `particle-burst/presets/<name>`                                                       |
+
+To add a feature, you write one of these, not a change to the engine.
+
+## Presets
 
 ```ts
 import { fireworks } from "particle-burst/presets/fireworks";
@@ -30,53 +41,120 @@ hearts({ from: likeButton, count: 60 }); // your options go on top of the preset
 
 | Group     | Presets |
 | --------- | ------- |
-| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks`, `pop`, `streamers`, `glitter`, `sides`, `pride` |
-| Reactions | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `shockwave` |
-| Ambient   | `snow`, `rain`, `petals`, `leaves`, `bubbles`, `embers` |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (trails, even rings), `pop`, `streamers`, `glitter` (twinkle), `sides`, `pride` |
+| Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink) |
+| Ambient   | `snow`, `rain`, `petals`, `leaves` (all with turbulence), `bubbles` (fade in, grow), `embers` (glow, cools from yellow to red, shrinks) |
 
-`cannons`, `fireworks`, `sides`, `pride`, `snow`, `rain`, `petals` and `leaves` start at the page's edges, so they need no `from`. Each preset keeps its options on `preset.options`.
+`cannons`, `fireworks`, `sides`, `pride`, `snow`, `rain`, `petals` and `leaves` start at the page's edges, so they need no `from`. A test checks that no preset pulls in another preset. Each preset keeps its options on `.options`.
 
 Make your own the same way:
 
 ```ts
-import { preset, path, HEART } from "particle-burst";
+import { HEART, path, preset, sizeOverLife } from "particle-burst";
 
-export const valentine = preset({ count: 50, colors: ["#e11d48", "#fb7185"], shapes: [path(HEART)] });
+export const valentine = preset({
+  count: 50,
+  colors: ["#e11d48", "#fb7185"],
+  shapes: [path(HEART)],
+  behaviors: [sizeOverLife(0.5, 1, 0.8)],
+});
 ```
-
-## How it works
-
-- **One canvas per page.** The first burst adds a fixed canvas over the viewport (`aria-hidden`, no pointer events). Bursts that overlap share it. The last particle removes it and stops the frame loop, so an idle page has no canvas, no listener and no loop.
-- **The same physics on every screen.** Each particle moves in fixed 60 Hz steps, and each frame draws it between its last two steps. A 120 Hz screen looks smoother but moves the same way.
-- **Paper physics.** Each step applies drag and gravity, so a piece falls at a steady speed instead of speeding up. A sway and a 3D flip make strips look like paper. The model comes from canvas-confetti.
-- **No allocation per frame.** Particles change in place. Dead ones are swap-removed. Each particle gets one `setTransform` and one fill.
-- **Safe on the server.** With no `window`, `burst()` resolves at once.
-- **Decoration only.** Screen readers skip the canvas. Say what happened in words too ("€50 sent").
 
 ## Options
 
-| Option     | Default            | What it does                                                         |
-| ---------- | ------------------ | -------------------------------------------------------------------- |
-| `from`     | viewport center    | An element (its center), `{ x, y }`, or `{ x, y, width, height }` to spawn anywhere in a box |
-| `shapes`   | `confetti`         | What to throw (see below)                                            |
-| `colors`   | 7 bright colors    | Used in turn. Any CSS color, `var(--token)` too, read where the burst starts |
-| `count`    | `80`               | How many particles                                                   |
-| `angle`    | `90`               | Direction in degrees: 90 is up, 0 is right, -90 is down             |
-| `spread`   | `70`               | Width of the fan in degrees                                          |
-| `speed`    | `1`                | Start speed, times 11 to 20 px a step                                |
-| `scale`    | `1`                | Size of every particle                                               |
-| `duration` | `3400`             | Life of the longest particle, ms (each lives 70% to 100% of it)      |
-| `gravity`  | `1`                | Pull down, times 0.22 px a step². Negative floats up                 |
-| `drag`     | `0.94`             | Share of speed kept each step                                        |
-| `wind`     | `0`                | Steady push sideways (+ is right)                                    |
-| `sway`, `spin`, `flip` | `1`    | Multipliers for the sideways sway, the turn and the 3D flip          |
-| `emit`     | `0.07`             | Seconds over which particles leave (a puff, not one pop)             |
-| `fade`     | `0.6`              | Seconds of fade at the end of each life                              |
-| `canvas`   | page overlay       | Draw into your own canvas; points are then in its CSS px            |
-| `zIndex`   | `2147483647`       | The overlay's z-index                                                |
-| `signal`   | —                  | An `AbortSignal`: aborting removes this burst's particles at once    |
+`burst()` and `stream()` share these:
 
-`clear()` removes every particle from every canvas.
+| Option      | Default         | What it does |
+| ----------- | --------------- | ------------ |
+| `from`      | viewport center | An element (its center), `{ x, y }`, or `{ x, y, width, height }` to start anywhere in a box |
+| `shapes`    | confetti        | What to throw |
+| `colors`    | 7 bright colors | Used in turn. Any CSS color, `var(--token)` too, read where it starts |
+| `behaviors` | none            | Features every particle gets (see below) |
+| `angle`     | `90`            | Direction in degrees: 90 is up, 0 is right, -90 is down |
+| `spread`    | `70`            | Width of the fan in degrees |
+| `even`      | `false`         | Space the directions evenly: a clean ring at `spread: 360` |
+| `speed`     | `1`             | Start speed, times 11 to 20 px a step |
+| `scale`     | `1`             | Size of every particle |
+| `duration`  | `3400`          | Life of the longest particle, ms (each lives 70% to 100% of it) |
+| `gravity`   | `1`             | Pull down, times 0.22 px a step². Negative floats up |
+| `drag`      | `0.94`          | Share of speed kept each step |
+| `wind`      | `0`             | Steady push sideways (+ is right) |
+| `sway`, `spin`, `flip` | `1`  | Multipliers for the sideways sway, the turn and the 3D flip |
+| `fade`      | `0.6`           | Seconds of fade at the end of each life |
+| `canvas`    | page overlay    | Draw into your own canvas; points are then in its CSS px |
+| `anchor`    | `"viewport"`    | `"page"`: particles move with the page when it scrolls |
+| `zIndex`    | `2147483647`    | The overlay's z-index |
+| `signal`    | —               | An `AbortSignal`: aborting removes these particles on the next frame |
+
+`burst()` also takes `count` (default 80) and `emit` (seconds over which they leave, default 0.07). `stream()` takes `rate` (particles a second, default 60) and `for` (ms; default: until `stop()`).
+
+`clear()` removes every particle and stops every stream. `DEFAULTS` and `COLORS` hold the defaults. A canvas holds at most `LIMIT` (5,000) particles at once; past that, a burst skips the rest instead of freezing the page.
+
+## Streams
+
+```ts
+import { stream, circle, turbulence } from "particle-burst";
+
+const snow = stream({
+  from: { x: 0, y: -10, width: innerWidth, height: 0 },
+  angle: -90, speed: 0.05, gravity: 0.12, drag: 0.98, duration: 7000, rate: 30,
+  colors: ["#fff", "#dbeafe"],
+  shapes: [circle({ size: [3, 7], flip: false })],
+  behaviors: [turbulence({ strength: 0.05 })],
+});
+
+snow.stop(); // stops emitting; `snow.done` resolves when the last flake is gone
+```
+
+A stream runs on the engine's own 60 Hz clock, not on timers. It spawns the same number of particles on any screen and pauses with the tab.
+
+## Behaviors
+
+A behavior is a plain object with optional hooks. A burst's `behaviors` apply to every particle; a shape's `behaviors` apply to that shape only.
+
+```ts
+import { burst, colorOverLife, glow, sizeOverLife, trail } from "particle-burst";
+
+burst({
+  spread: 360, even: true, speed: 0.6, gravity: 0.3,
+  behaviors: [trail({ length: 8 }), glow(), colorOverLife("#fff", "#38bdf8", "#1e3a8a"), sizeOverLife(1, 0.3)],
+});
+```
+
+| Behavior | What it does |
+| --- | --- |
+| `alphaOverLife(...stops)` | Opacity through stops spread evenly over the life: `alphaOverLife(0, 1, 1)` fades in over the first half |
+| `sizeOverLife(...stops)` | Size through stops: `sizeOverLife(1, 0)` shrinks away |
+| `colorOverLife(...colors)` | Color through a ramp (any CSS colors, `var()` too). Prepared as 32 colors when the page is idle, so a frame only picks one |
+| `fadeIn(seconds)` | Fades each particle in instead of popping |
+| `twinkle({ speed, depth })` | Opacity flickers, each particle on its own phase |
+| `turbulence({ strength, scale })` | Gusty air that changes with place and time |
+| `trail({ length, width, alpha })` | A tapered tail of its last places, stored in a ring with no allocation |
+| `glow()` | Adds light (`lighter` blend): overlapping sparks burn brighter. Best on dark pages |
+| `bounce({ bounce, friction })` | Lands on the bottom edge and bounces |
+
+Write your own:
+
+```ts
+import type { Behavior } from "particle-burst";
+
+/** Pulls every particle toward a point, like a magnet. */
+export const attract = (x: number, y: number, strength = 0.02): Behavior => ({
+  step(p) {
+    p.vx += (x - p.x) * strength * 0.01;
+    p.vy += (y - p.y) * strength * 0.01;
+  },
+});
+```
+
+| Hook | When it runs | Use it for |
+| --- | --- | --- |
+| `init(particle)` | Once, when the particle is made | Per-particle data in `particle.state` |
+| `step(particle, width, height)` | Each 60 Hz step, after the physics | Forces, collisions; return `false` to end the particle |
+| `look(particle, look)` | Each frame, before the draw | Change `look.alpha`, `look.scale`, `look.color`, `look.blend` |
+| `under(context, particle, look, ratio)` | Each frame, under the particle, in device px | Trails, halos |
+
+`particle.seed` is a fixed random number from 0 to 1, so each particle can differ.
 
 ## Shapes
 
@@ -95,48 +173,40 @@ const square: Shape = {
 burst({ shapes: [square] });
 ```
 
-Shapes also take `colors` (their own palette), `flip: false` and `spin: false`.
+Shapes also take:
+- `colors`: their own palette.
+- `flip: false` and `spin: false`: switch off the 3D flip or the turn.
+- `physics`: their own physics, for example heavy coins and floating bills in one burst.
+- `behaviors`: their own behaviors.
 
-Built-in shapes (each one is tree-shaken away unless you import it). `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC` and `RING` are ready-made path data for `path()`:
+A shape that changes `fillStyle` must set it back before it returns.
 
 ```ts
-import { burst, circle, confettiShapes, image, path, rect, text } from "particle-burst";
+import { circle, confettiShapes, DISC, HEART, image, path, rect, RING, text, twinkle } from "particle-burst";
 
 rect({ radius: 0 }); // paper strip; radius 0 uses fillRect, the cheapest fill
 circle({ size: [3, 6] }); // dot
-path("M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"); // any SVG path
-path([{ d: face }, { d: eyes, color: "#fff" }], { viewBox: [0, 0, 32, 32] }); // parts with their own color
-text("🎉"); // emoji or short text, drawn once into a bitmap
+path(HEART); // any SVG path; HEART, STAR, SPARKLE, PETAL, LEAF, DISC, RING are included
+path([DISC, { d: RING, color: "var(--rim)", rule: "evenodd" }]); // parts with their own color
+text("🎉"); // emoji or short text, drawn once into a bitmap sized for how big it is drawn
 text("+1", { tint: true }); // in the burst's colors
 image("/logo.png", { size: 20 }); // a picture, or any CanvasImageSource
-confettiShapes; // the default: three strips for each dot
+rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physics and behaviors
 ```
 
-## Recipes
+## How it works
 
-```ts
-// Two cannons from the bottom corners
-burst({ from: { x: 0, y: innerHeight }, angle: 60, spread: 50, speed: 1.4, count: 120 });
-burst({ from: { x: innerWidth, y: innerHeight }, angle: 120, spread: 50, speed: 1.4, count: 120 });
-
-// Snow across the top edge
-burst({
-  from: { x: 0, y: -20, width: innerWidth, height: 0 },
-  shapes: [circle({ size: [3, 7] })],
-  colors: ["#fff", "#dbeafe"],
-  count: 150, angle: -90, spread: 30, speed: 0.05, gravity: 0.15, drag: 0.98, duration: 7000, emit: 2.5,
-});
-
-// Fireworks
-burst({ from: button, spread: 360, speed: 0.7, gravity: 0.35 });
-
-// Bubbles that float up
-burst({ from: button, shapes: [circle({ flip: false })], gravity: -0.4, spread: 120, speed: 0.4 });
-```
+- **One canvas per page.** The first burst adds a fixed canvas over the viewport (`aria-hidden`, no pointer events). Every burst and stream shares it. Its bitmap always matches its CSS box (a ResizeObserver), so it never stretches, including on iOS Safari with the toolbar showing. When the last particle is gone, the canvas, the observer and the loop are removed, so an idle page holds nothing.
+- **The same physics on every screen.** Physics runs in fixed 60 Hz steps, and each frame draws between the last two steps. A tab you come back to doesn't fast-forward, because a frame runs at most 6 steps.
+- **Paper physics.** Each step applies drag and gravity, so a fall settles at a steady speed instead of speeding up. Sway and a 3D flip make strips look like paper. The model comes from canvas-confetti.
+- **No allocation per frame.** Particles change in place, and one `look` object is reused for every particle's draw. Dead particles are swap-removed. `fillStyle` and the blend mode are written only when they change.
+- **Removed where nothing shows.** A particle is removed 40 px under the bottom, 100 px past a side, or 40 px over the top when it rises with nothing to pull it back.
+- **Safe on the server.** With no `window`, `burst()` and `stream()` resolve at once.
+- **Decoration only.** Screen readers skip the canvas. Say what happened in words too ("€50 sent").
 
 ## Performance
 
-`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. 19 of the 24 presets ran with 0 frames over 20 ms. The other 5 each had one 33 ms frame (one dropped frame), with no common cause. 1,000 confetti pieces also ran with 0 frames over 20 ms. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
+`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. On the last run, 23 of the 24 presets had 0 frames over 20 ms, including the trails, glow, color ramps and bounce. `sparkles` had one 33 ms frame in one of two runs. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
 
 ## Development
 

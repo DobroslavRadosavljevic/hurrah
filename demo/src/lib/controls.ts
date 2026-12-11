@@ -2,7 +2,8 @@ import { DEFAULTS, type BurstOptions } from "particle-burst";
 
 import type { Entry } from "../catalog.ts";
 
-export type NumberKey = keyof typeof DEFAULTS;
+/** The number options a burst takes (`rate` belongs to streams). */
+export type NumberKey = Exclude<keyof typeof DEFAULTS, "rate">;
 export type Overrides = Partial<Record<NumberKey, number>>;
 
 export type Control = {

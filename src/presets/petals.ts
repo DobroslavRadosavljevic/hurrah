@@ -2,6 +2,7 @@ import { fromTop } from "../edges.ts";
 import { PETAL } from "../figures.ts";
 import { preset, type Preset } from "../preset.ts";
 import { path } from "../shapes/path.ts";
+import { turbulence } from "../behaviors/turbulence.ts";
 
 /** Cherry blossom petals drift down and across on a light wind. */
 export const petals: Preset = preset(
@@ -16,6 +17,7 @@ export const petals: Preset = preset(
     sway: 2.5,
     flip: 0.5,
     emit: 4,
+    behaviors: [turbulence({ strength: 0.1 })],
     duration: 9000,
     colors: ["#ffc8dd", "#ffafcc", "#fde2ea", "#f9a8d4"],
     shapes: [path(PETAL, { size: [9, 14] })],

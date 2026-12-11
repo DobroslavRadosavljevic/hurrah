@@ -3,6 +3,8 @@ import { sizeOf } from "../edges.ts";
 import { preset, type Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import type { BurstOptions } from "../types.ts";
+import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { trail } from "../behaviors/trail.ts";
 
 const PALETTES = [
   ["#ff5e7e", "#ffd1dc"],
@@ -13,13 +15,15 @@ const PALETTES = [
 ];
 
 /**
- * A short show: shells burst in a ring at random places over the top of the page, each in its own
+ * A short show: shells burst in an even ring with trails at random places over the top of the page, each in its own
  * two colors, one after another for about 2.5 seconds.
  */
 export const fireworks: Preset = preset(
   {
     count: 70,
     spread: 360,
+    even: true,
+    behaviors: [trail({ length: 8, width: 0.5, alpha: 0.45 }), sizeOverLife(1, 0.4)],
     speed: 0.62,
     gravity: 0.32,
     drag: 0.93,

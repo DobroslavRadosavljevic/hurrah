@@ -7,8 +7,54 @@ export type Range = number | readonly [min: number, max: number];
  */
 export type Area = Readonly<{ x: number; y: number; width?: number; height?: number }>;
 
-/** Where a burst starts: an element (from its center) or a point or box. */
+/** Where particles start: an element (from its center) or a point or box. */
 export type Origin = Element | Area;
+
+/**
+ * How a particle moves. A burst sets these for all its particles; a shape's `physics` overrides
+ * them for its own (heavy coins and floating bills in one burst). Every value is a multiplier of
+ * the engine's base, except `drag` (the share of speed kept each step) and `wind` (px a step²).
+ */
+export type Physics = {
+  /** Start speed: times 11 to 20 px a step. */
+  speed: number;
+  /** The pull down, times 0.22 px a step². Negative floats up. */
+  gravity: number;
+  drag: number;
+  wind: number;
+  sway: number;
+  spin: number;
+  flip: number;
+};
+
+/**
+ * How a particle looks on this frame. The engine fills it (alpha from the end fade, scale 1, the
+ * particle's color, normal blending), each behavior's `look` may change it, then the engine draws
+ * with it. One object is reused for every particle: no allocation per frame.
+ */
+export type Look = { alpha: number; scale: number; color: string; blend: GlobalCompositeOperation };
+
+/**
+ * A feature a particle can have: change over its life, react to noise, leave a trail. Behaviors
+ * are plain objects with optional hooks, so each lives in its own module and a bundle keeps only
+ * the ones it imports. A burst's `behaviors` apply to all its particles, a shape's to its own.
+ */
+export interface Behavior {
+  /** Once, when the particle is made. Keep per-particle data in `particle.state`. */
+  init?(particle: Particle): void;
+  /**
+   * Every 60 Hz step, after the physics, with the canvas size in CSS px. Return false to end the
+   * particle early.
+   */
+  step?(particle: Particle, width: number, height: number): boolean | void;
+  /** Every frame, before the draw: change the look (fade, size, color, blend). */
+  look?(particle: Particle, look: Look): void;
+  /**
+   * Every frame, before the particle itself, in device px (the transform is the identity): draw
+   * what goes under it, such as a trail. `ratio` is device px per CSS px.
+   */
+  under?(context: CanvasRenderingContext2D, particle: Particle, look: Look, ratio: number): void;
+}
 
 /**
  * One particle in flight. The engine mutates it in place each step (no allocation per frame).
@@ -46,18 +92,27 @@ export interface Particle {
   drag: number;
   gravity: number;
   wind: number;
+  /** A random number from 0 to 1, fixed for the particle: behaviors use it to differ. */
+  seed: number;
+  /** Moves with the page when it scrolls (the overlay's `anchor: "page"`). */
+  page: boolean;
   shape: Shape;
+  behaviors: readonly Behavior[];
+  /** Free space for behaviors' per-particle data, made by the first behavior that needs it. */
+  state: Record<string, unknown> | undefined;
   /** @internal The burst it belongs to. */
   owner: Owner;
 }
 
-/** @internal A burst still in flight: its particles left and the promise to settle. */
+/** @internal A burst or stream still in flight: its particles left, and the promise to settle. */
 export type Owner = { left: number; done: () => void };
 
 /**
  * What a particle is. The engine sets the transform (place, turn, flip, scale and device pixels)
  * and `fillStyle` to the particle's color, then calls `draw` with the origin at the particle's
- * center and 1 unit = 1 CSS px. Draw `p.w` by `p.h` around 0,0.
+ * center and 1 unit = 1 CSS px. Draw `p.w` by `p.h` around 0,0. A shape that changes
+ * `fillStyle` (to paint a second color) sets it back before it returns: the engine writes
+ * `fillStyle` only when the color changes from one particle to the next.
  * ```ts
  * const square: Shape = { size: 8, draw: (c, p) => c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h) };
  * ```
@@ -76,53 +131,66 @@ export interface Shape {
   flip?: boolean;
   /** Turn in the plane. Default true. */
   spin?: boolean;
+  /** Physics for this shape only, over the burst's. */
+  physics?: Partial<Physics>;
+  /** Behaviors for this shape only, after the burst's. */
+  behaviors?: readonly Behavior[];
 }
 
 /** What every built-in shape takes besides its own options. */
-export type ShapeOptions = Pick<Shape, "size" | "aspect" | "weight" | "colors" | "flip" | "spin">;
+export type ShapeOptions = Pick<Shape, "size" | "aspect" | "weight" | "colors" | "flip" | "spin" | "physics" | "behaviors">;
 
-export interface BurstOptions {
+/** What a burst and a stream share: where, what, and how it moves and looks. */
+export interface EmitOptions extends Partial<Physics> {
   /** Where it starts. Default: the center of the viewport (or of `canvas`). */
   from?: Origin;
   /** What to throw. Default: confetti (strips and dots). */
   shapes?: readonly Shape[];
   /**
-   * Colors, in turn: any CSS color, `var(--token)` too, read where the burst starts. Shapes with
-   * their own `colors` use those. Default: a bright seven-color palette.
+   * Colors, in turn: any CSS color, `var(--token)` too, read where it starts. Shapes with their
+   * own `colors` use those. Default: a bright seven-color palette.
    */
   colors?: readonly string[];
-  /** How many particles. Default 80. */
-  count?: number;
+  /** Features every particle gets, such as `trail()` or `colorOverLife()`. */
+  behaviors?: readonly Behavior[];
   /** Direction in degrees: 90 is up (default), 0 is right, -90 is down. */
   angle?: number;
   /** Width of the fan in degrees, centered on `angle`. Default 70. */
   spread?: number;
-  /** Start speed: times 11 to 20 px a step. Default 1. */
-  speed?: number;
+  /** Space the directions evenly over the fan (a clean ring at 360°) instead of at random. */
+  even?: boolean;
   /** Size of every particle, times its shape's size. Default 1. */
   scale?: number;
   /** Life of the longest particle in ms; each lives 70% to 100% of it. Default 3400. */
   duration?: number;
-  /** The pull down, times 0.22 px a step². Negative floats up. Default 1. */
-  gravity?: number;
-  /** The share of speed kept each step. Default 0.94 (falls at a steady 3.7 px a step). */
-  drag?: number;
-  /** A steady push sideways, px a step² (+ is right). Default 0. */
-  wind?: number;
-  /** Times the sideways sway. Default 1. */
-  sway?: number;
-  /** Times the turn speed. Default 1. */
-  spin?: number;
-  /** Times the flip speed. Default 1. */
-  flip?: number;
-  /** Seconds over which the particles leave, so it reads as a puff, not one pop. Default 0.07. */
-  emit?: number;
   /** Seconds of fade at the end of each life (at most 40% of it). Default 0.6. */
   fade?: number;
   /** Draw on this canvas instead of the page overlay. Points are then in its CSS px. */
   canvas?: HTMLCanvasElement;
+  /**
+   * On the page overlay: `viewport` (default) keeps particles where they are on the screen;
+   * `page` moves them with the page when it scrolls, so they stay by what fired them.
+   */
+  anchor?: "viewport" | "page";
   /** The overlay's z-index. Default 2147483647. */
   zIndex?: number;
-  /** Abort to remove this burst's particles at once; the promise then resolves. */
+  /** Abort to remove these particles at once; the promise then resolves. */
   signal?: AbortSignal;
 }
+
+export interface BurstOptions extends EmitOptions {
+  /** How many particles. Default 80. A canvas holds at most 5,000 at once; the rest are skipped. */
+  count?: number;
+  /** Seconds over which the particles leave, so it reads as a puff, not one pop. Default 0.07. */
+  emit?: number;
+}
+
+export interface StreamOptions extends EmitOptions {
+  /** Particles per second. Default 60. */
+  rate?: number;
+  /** How long it runs, in ms. Default: until `stop()` or the signal aborts. */
+  for?: number;
+}
+
+/** A running stream: stop it, or wait for its last particle. */
+export type Stream = { stop: () => void; done: Promise<void> };

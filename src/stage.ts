@@ -1,45 +1,62 @@
-import type { Owner, Particle } from "./types.ts";
+import type { Look, Owner, Particle } from "./types.ts";
 
 /** Device pixels per CSS px, capped at 2: a third device pixel adds fill cost no eye sees. */
 const MAX_RATIO = 2;
 
+/** The most particles one canvas holds at once: past it a burst skips the rest, never freezes. */
+export const LIMIT = 5000;
+
 /**
- * A canvas the engine draws on and its one frame loop. Overlapping bursts share a stage: one
- * clear and one draw pass a frame. The page overlay is made by the first burst and removed with
- * the last particle, so an idle page holds no canvas, no listener and no frame loop.
+ * Something that adds particles while the stage runs: a stream. `tick` runs once per step and
+ * returns false when it is done. `owner` lets `clear()` stop it.
+ */
+export type Emitter = { tick: () => boolean; owner: Owner };
+
+/**
+ * A canvas the engine draws on and its one frame loop. Overlapping bursts and streams share a
+ * stage: one clear and one draw pass a frame. The page overlay is made by the first burst and
+ * removed with the last particle, so an idle page holds no canvas, no observer and no loop.
  */
 export type Stage = {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   particles: Particle[];
+  emitters: Emitter[];
   /** Size in CSS px and the device pixel ratio in use. */
   width: number;
   height: number;
   ratio: number;
-  /** Set by a resize; the next frame refits before it draws. */
+  /** Set by the size watch; the next frame refits before it draws. */
   dirty: boolean;
   /** 60 Hz steps not yet run (a fraction), and the last frame's time. */
   carry: number;
   last: number;
+  /** The page scroll at the last frame, for particles anchored to the page. */
+  scrollX: number;
+  scrollY: number;
+  overlay: boolean;
   stop: () => void;
 };
 
 /** One stage per page overlay (keyed by its document) or per caller's canvas. */
-export const stages: Map<Document | HTMLCanvasElement, Stage> = new Map<Document | HTMLCanvasElement, Stage>();
+export const stages: Map<Document | HTMLCanvasElement, Stage> = new Map();
 
 /**
- * Sizes the bitmap to the CSS box. Writing a canvas size clears and reallocates it even when it
- * is the same, so only a real change writes.
+ * Sizes the bitmap to the canvas's CSS box, for the overlay too, so the two always match: on iOS
+ * Safari `100vh` and `innerHeight` disagree while the toolbar shows, and the old bitmap from
+ * `innerHeight` under a `100vh` box came out stretched.
+ * Writing a canvas size clears and reallocates it even when it is the same, so only a change
+ * writes. Called on a size change only: `clientWidth` reads layout.
  */
-function fit(stage: Stage, overlay: boolean) {
-  const view = stage.canvas.ownerDocument.defaultView ?? window;
+function fit(stage: Stage, view: Window) {
+  const { canvas } = stage;
   const ratio = Math.min(MAX_RATIO, view.devicePixelRatio || 1);
-  const width = overlay ? view.innerWidth : stage.canvas.clientWidth;
-  const height = overlay ? view.innerHeight : stage.canvas.clientHeight;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
   const pixelWidth = Math.round(width * ratio);
   const pixelHeight = Math.round(height * ratio);
-  if (stage.canvas.width !== pixelWidth) stage.canvas.width = pixelWidth;
-  if (stage.canvas.height !== pixelHeight) stage.canvas.height = pixelHeight;
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
   stage.width = width;
   stage.height = height;
   stage.ratio = ratio;
@@ -47,15 +64,26 @@ function fit(stage: Stage, overlay: boolean) {
 }
 
 /**
- * One 60 Hz step (so a 120 Hz screen runs the same physics as a 60 Hz one); false once the particle's life is over or it left the canvas (40px under the
- * bottom, 100px past a side: nothing there shows). A particle waiting for its turn only ages.
+ * One 60 Hz step (so a 120 Hz screen runs the same physics as a 60 Hz one): a drag on the speed
+ * and a gravity and wind added to it, so a fall reaches a steady speed of gravity / (1 - drag)
+ * instead of speeding up. False once the particle is done: its life is over, or it left the
+ * canvas where nothing shows (40px under the bottom, 100px past a side, or 40px over the top while
+ * it rises with no pull to bring it back). A particle waiting for its turn only ages.
  */
 export function step(p: Particle, width: number, height: number): boolean {
   p.px = p.x;
   p.py = p.y;
   p.age += 1 / 60;
   if (p.age < 0) return true;
-  if (p.age >= p.life || p.y > height + 40 || p.x < -100 || p.x > width + 100) return false;
+  if (
+    p.age >= p.life ||
+    p.y > height + 40 ||
+    p.x < -100 ||
+    p.x > width + 100 ||
+    (p.y < -40 && p.vy <= 0 && p.gravity <= 0)
+  ) {
+    return false;
+  }
   p.vx = p.vx * p.drag + p.wind;
   p.vy = p.vy * p.drag + p.gravity;
   p.sway += p.swaySpeed;
@@ -63,34 +91,64 @@ export function step(p: Particle, width: number, height: number): boolean {
   p.y += p.vy;
   p.angle += p.spin;
   p.flip += p.flipSpeed;
+  for (const behavior of p.behaviors) if (behavior.step?.(p, width, height) === false) return false;
   return true;
 }
 
-/** Ends a particle's part in its burst; the burst's promise settles with its last particle. */
-function release(owner: Owner): void {
+/** Ends one particle's (or a stream's) hold on its owner; the promise settles at the last. */
+export function release(owner: Owner): void {
   if (--owner.left === 0) owner.done();
 }
 
-/** True while `p` should stay: alive, on the canvas, and its burst not aborted. */
-const keep = (p: Particle, width: number, height: number) => p.owner.left > 0 && step(p, width, height);
+/** Settles an owner at once (abort, `clear()`); its particles drop on the next step. */
+export function cancel(owner: Owner): void {
+  if (owner.left > 0) {
+    owner.left = 0;
+    owner.done();
+  }
+}
+
+/** The one look object every particle's draw reuses. */
+const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };
 
 /**
- * One frame: the whole 60 Hz steps the time since the last frame holds (capped at 0.1s, so a tab
- * that comes back does not fast-forward), then one draw of every particle placed between its last
- * two steps. Dead particles are swap-removed: order does not matter and `splice` would shift.
+ * One frame. First the page scroll for anchored particles; then the whole 60 Hz steps the time
+ * since the last frame holds (capped at 6, 0.1s, so a tab that comes back does not fast-forward),
+ * each running the streams and then every particle; then one draw of every particle, placed
+ * between its last two steps. Dead particles are swap-removed: order does not matter and
+ * `splice` would shift. `fillStyle` and the blend are written only when they change.
  */
-function frame(stage: Stage, overlay: boolean, now: number) {
-  const view = stage.canvas.ownerDocument.defaultView ?? window;
-  const { particles, context } = stage;
+function frame(stage: Stage, view: Window, now: number) {
+  const { particles, context, emitters } = stage;
   stage.carry += stage.last ? Math.min((now - stage.last) * 0.06, 6) : 0;
   stage.last = now;
-  if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) {
-    fit(stage, overlay);
+  if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) fit(stage, view);
+  if (stage.overlay) {
+    const dx = view.scrollX - stage.scrollX;
+    const dy = view.scrollY - stage.scrollY;
+    stage.scrollX += dx;
+    stage.scrollY += dy;
+    if (dx || dy) {
+      for (const p of particles) {
+        if (p.page) {
+          p.x -= dx;
+          p.px -= dx;
+          p.y -= dy;
+          p.py -= dy;
+        }
+      }
+    }
   }
   for (; stage.carry >= 1; stage.carry--) {
+    for (let index = emitters.length - 1; index >= 0; index--) {
+      if (!emitters[index]!.tick()) {
+        const tail = emitters.pop()!;
+        if (index < emitters.length) emitters[index] = tail;
+      }
+    }
     for (let index = particles.length - 1; index >= 0; index--) {
       const p = particles[index]!;
-      if (!keep(p, stage.width, stage.height)) {
+      if (p.owner.left <= 0 || !step(p, stage.width, stage.height)) {
         const tail = particles.pop()!;
         if (index < particles.length) particles[index] = tail;
         release(p.owner);
@@ -99,18 +157,37 @@ function frame(stage: Stage, overlay: boolean, now: number) {
   }
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, stage.canvas.width, stage.canvas.height);
-  if (particles.length === 0) {
+  if (particles.length === 0 && emitters.length === 0) {
     stage.stop();
     return;
   }
   const alpha = stage.carry;
   const ratio = stage.ratio;
+  let fill = "";
+  let blend: GlobalCompositeOperation = "source-over";
+  context.globalCompositeOperation = blend;
   for (const p of particles) {
-    if (p.age < 0) continue;
+    // Waiting for its turn, or its burst was aborted (it is removed on the next step; until then,
+    // it is not drawn, so an abort clears the screen on the very next frame).
+    if (p.age < 0 || p.owner.left <= 0) continue;
     const left = p.life - p.age;
-    context.globalAlpha = left < p.fade ? left / p.fade : 1;
-    context.fillStyle = p.color;
-    const k = ratio * p.scale;
+    look.alpha = left < p.fade ? left / p.fade : 1;
+    look.scale = 1;
+    look.color = p.color;
+    look.blend = "source-over";
+    for (const behavior of p.behaviors) behavior.look?.(p, look);
+    if (look.alpha <= 0) continue;
+    context.globalAlpha = Math.min(1, look.alpha);
+    if (look.blend !== blend) context.globalCompositeOperation = blend = look.blend;
+    for (const behavior of p.behaviors) {
+      if (behavior.under) {
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        behavior.under(context, p, look, ratio);
+        fill = "";
+      }
+    }
+    if (look.color !== fill) context.fillStyle = fill = look.color;
+    const k = ratio * p.scale * look.scale;
     const cos = Math.cos(p.angle) * k;
     const sin = Math.sin(p.angle) * k;
     const flip = Math.cos(p.flip);
@@ -122,64 +199,62 @@ function frame(stage: Stage, overlay: boolean, now: number) {
       (p.px + (p.x - p.px) * alpha) * ratio,
       (p.py + (p.y - p.py) * alpha) * ratio,
     );
+    // A shape that paints in other colors (a two-tone path) puts `fillStyle` back when it is done.
     p.shape.draw(context, p);
   }
   context.globalAlpha = 1;
-  view.requestAnimationFrame((time) => frame(stage, overlay, time));
+  context.globalCompositeOperation = "source-over";
+  view.requestAnimationFrame((time) => frame(stage, view, time));
 }
 
 /**
  * The stage for `doc`'s overlay, or for `target`, made on first use with its size watch and frame
  * loop. Undefined when the canvas has no 2D context.
  */
-export function stageOf(
-  doc: Document,
-  target?: HTMLCanvasElement,
-  zIndex = 2147483647,
-): Stage | undefined {
+export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147483647): Stage | undefined {
   const key = target ?? doc;
   const kept = stages.get(key);
   if (kept) return kept;
-  const overlay = !target;
+  const view = doc.defaultView;
   const canvas = target ?? doc.createElement("canvas");
   const context = canvas.getContext("2d");
-  if (!context) return;
-  const view = doc.defaultView ?? window;
-  const resize = () => {
-    stage.dirty = true;
-  };
-  let observer: ResizeObserver | undefined;
-  if (overlay) {
+  if (!context || !view) return;
+  if (!target) {
     canvas.setAttribute("aria-hidden", "true");
-    // Over everything, never in the way of a press. Fixed to the viewport, not the page.
-    canvas.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:${zIndex}`;
+    // Over everything, never in the way of a press. A canvas is a replaced element: `inset: 0`
+    // alone keeps its 300x150 default, so it needs the 100% size (of the viewport, as it is fixed).
+    canvas.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${zIndex}`;
     doc.body.append(canvas);
-    view.addEventListener("resize", resize);
-  } else {
-    observer = new ResizeObserver(resize);
-    observer.observe(canvas);
   }
+  const observer = new ResizeObserver(() => {
+    stage.dirty = true;
+  });
+  observer.observe(canvas);
   const stage: Stage = {
     canvas,
     context,
     particles: [],
+    emitters: [],
     width: 0,
     height: 0,
     ratio: 1,
     dirty: true,
     carry: 0,
     last: 0,
+    scrollX: view.scrollX,
+    scrollY: view.scrollY,
+    overlay: !target,
     // Only a frame calls this, when its stage is empty, so no frame of this stage is still queued
     // and a new stage for the same key is never removed by an old one.
     stop() {
       stages.delete(key);
-      observer?.disconnect();
-      view.removeEventListener("resize", resize);
-      if (overlay) canvas.remove();
+      observer.disconnect();
+      if (!target) canvas.remove();
     },
   };
-  fit(stage, overlay);
+  // A burst needs the size now (its default start, the edges); this one read lays out once.
+  fit(stage, view);
   stages.set(key, stage);
-  view.requestAnimationFrame((time) => frame(stage, overlay, time));
+  view.requestAnimationFrame((time) => frame(stage, view, time));
   return stage;
 }
