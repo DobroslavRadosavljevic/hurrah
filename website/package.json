@@ -12,7 +12,8 @@
     "destroy": "alchemy destroy"
   },
   "dependencies": {
-    "blume": "2.3.0"
+    "blume": "2.3.0",
+    "react": "19.3.1"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

@@ -1,5 +1,4 @@
 import { DEFAULTS } from "hurrah";
-import type { BurstOptions } from "hurrah";
 
 import type { Entry } from "../catalog.ts";
 
@@ -19,7 +18,7 @@ export type Control = {
 };
 
 /** The sliders of the inspector, in the order a person tunes a burst. */
-export const CONTROLS: readonly Control[] = [
+const CONTROLS: readonly Control[] = [
   {
     key: "count",
     label: "Count",
@@ -111,9 +110,6 @@ export const controlsOf = (entry: Entry): readonly Control[] =>
   CONTROLS.filter(
     (control) => !control.only || control.only === (entry.stream ? "stream" : "burst")
   );
-
-/** The options a fire sends on top of the preset's own. */
-export const toOptions = (overrides: Overrides): BurstOptions => ({ ...overrides });
 
 const format = (value: number) => String(Math.round(value * 1000) / 1000);
 

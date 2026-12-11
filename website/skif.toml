@@ -1,0 +1,65 @@
+#:schema https://raw.githubusercontent.com/polylint/skif/main/schema/skif.schema.json
+
+# The docs site (linted with the repo by `bun run skif`). Same rules as the root `skif.toml`.
+
+[js]
+# Loaded by tools, not imported: Blume reads `blume.config.ts`, each `docs/**/meta.ts` (sidebar
+# groups) and every file in `islands/` (a component per file, used by name in MDX), and the
+# Alchemy CLI runs `alchemy.run.ts` (`alchemy deploy`).
+entry = ["blume.config.ts", "alchemy.run.ts", "docs/**/meta.ts", "islands/*.tsx"]
+ignore-dependencies = [
+  { name = "vite", reason = "Blume builds with Vite (through Astro); `tsconfig.json` names only `vite/client` types, for `import.meta.glob` in the gallery island." },
+]
+
+[rules]
+unused-files = "error"
+unused-subpath-imports = "error"
+unused-dependencies = "error"
+unused-dev-dependencies = "error"
+unused-optional-peer-dependencies = "error"
+unlisted-dependencies = "error"
+unlisted-binaries = "error"
+unresolved-imports = "error"
+unused-exports = "error"
+unused-namespace-exports = "error"
+unused-types = "error"
+unused-namespace-types = "error"
+duplicate-exports = "error"
+unused-enum-members = "error"
+unused-namespace-members = "error"
+unused-catalog-entries = "error"
+unresolved-catalog-references = "error"
+empty-dependencies = "off"
+root-package-private-field = "off"
+root-package-manager-field = "off"
+root-package-dependencies = "off"
+types-in-dependencies = "off"
+member-toolchain-fields = "off"
+incompatible-peer-dependencies = "off"
+unsorted-dependencies = "off"
+unmatched-workspace-patterns = "off"
+missing-package-manifest = "off"
+stray-lockfile = "off"
+nested-workspace-root = "off"
+local-path-dependency = "off"
+stale-patched-dependencies = "off"
+invalid-workspace-file = "off"
+stale-lerna-config = "off"
+lerna-packages-mismatch = "off"
+version-mismatch = "off"
+banned-dependency = "off"
+semver-range-mismatch = "off"
+policy-conflict = "off"
+invalid-local-version = "off"
+catalog-not-used = "off"
+catalog-mismatch = "off"
+catalog-missing-entry = "off"
+catalog-version-divergence = "off"
+workspace-protocol = "off"
+unsynced-dependency-family = "off"
+toolchain-pin-drift = "off"
+foreign-package-manager-command = "off"
+stale-mocks = "off"
+unused-class-members = "off"
+unparseable-files = "off"
+stale-js-config = "off"

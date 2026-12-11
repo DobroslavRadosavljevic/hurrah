@@ -348,9 +348,10 @@ rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physic
 ```sh
 bun install && (cd demo && bun install)
 bun run demo        # the Vite + React playground: http://localhost:4321
-bun run check       # lint with type check, format check, tests, build, sizes
+bun run check       # lint with type check, format check, skif, tests, build, sizes
 bun run lint        # Oxlint with Ultracite's rules; type-aware rules and the type check run in it through tsrs
 bun run format      # Oxfmt, Ultracite's format
+bun run skif        # unused files, exports, types and dependencies, and unlisted ones, in all three packages
 bun run build       # tsdown: dist/, package.json exports, publint, Are the Types Wrong, API snapshot
 bun run dev         # tsdown in watch mode
 bun run smoke       # packs the tarball, installs it in an empty project, imports every export

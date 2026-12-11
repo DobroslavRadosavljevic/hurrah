@@ -5,7 +5,7 @@ import { PRESETS as META } from "../../catalog/presets.ts";
 import type { Category } from "../../catalog/presets.ts";
 import sizes from "./sizes.json";
 
-export { CATEGORIES, type Category } from "../../catalog/presets.ts";
+export { CATEGORIES } from "../../catalog/presets.ts";
 
 export type Entry = {
   name: string;

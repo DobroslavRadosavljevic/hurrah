@@ -83,7 +83,7 @@
     "api-check": "bun run scripts/api-check.ts",
     "bench": "bun run scripts/bench.ts",
     "demo": "cd demo && bun run dev",
-    "check": "bun run lint && bun run format:check && bun test && bun run build && bun run size",
+    "check": "bun run lint && bun run format:check && bun run skif && bun test && bun run build && bun run size",
     "lint": "TSRS_FAST=1 oxlint",
     "lint:fix": "TSRS_FAST=1 oxlint --fix",
     "format": "oxfmt",
@@ -94,11 +94,13 @@
     "smoke": "bun run scripts/smoke.ts",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "bun run check && bun run smoke && changeset publish"
+    "release": "bun run check && bun run smoke && changeset publish",
+    "skif": "skif --recursive"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",
     "@changesets/cli": "3.2.0",
+    "@polylint/skif": "0.9.3",
     "@types/bun": "1.4.5",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",

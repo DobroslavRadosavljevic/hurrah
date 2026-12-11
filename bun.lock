@@ -7,6 +7,7 @@
       "devDependencies": {
         "@arethetypeswrong/core": "0.18.5",
         "@changesets/cli": "3.2.0",
+        "@polylint/skif": "0.9.3",
         "@types/bun": "1.4.5",
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",
@@ -202,6 +203,24 @@
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.97.0", "", { "os": "win32", "cpu": "x64" }, "sha512-zLJxu29XS+qosbfcKiwCap8tuHmSpGAWY3HYKSg60rd4xaEOucVqqlJaU6Ee60zPivahQGOHrfKxro5n5p59ww=="],
 
     "@pnpm/deps.graph-sequencer": ["@pnpm/deps.graph-sequencer@1100.0.1", "", {}, "sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A=="],
+
+    "@polylint/skif": ["@polylint/skif@0.9.3", "", { "optionalDependencies": { "@polylint/skif-darwin-arm64": "0.9.3", "@polylint/skif-darwin-x64": "0.9.3", "@polylint/skif-linux-arm64-gnu": "0.9.3", "@polylint/skif-linux-arm64-musl": "0.9.3", "@polylint/skif-linux-x64-gnu": "0.9.3", "@polylint/skif-linux-x64-musl": "0.9.3", "@polylint/skif-win32-arm64-msvc": "0.9.3", "@polylint/skif-win32-x64-msvc": "0.9.3" }, "bin": { "skif": "bin/skif.js" } }, "sha512-pibmuoCGvJXh1MCXRLNTs6QNqcirAybr4HPmNsBQQU3bTCo6IO6MdM2ePMwBKhjEDA6MkIlrxoIQFKNyL+p61g=="],
+
+    "@polylint/skif-darwin-arm64": ["@polylint/skif-darwin-arm64@0.9.3", "", { "os": "darwin", "cpu": "arm64" }, "sha512-U0zsQrKkzwTr4+abLRvEcHCFXFsxUiK1R7sJ6o1VSRxx9t+C0bouOE+frDwoG1QzQ6UhhzPGJvEUzb+C1ZN/ew=="],
+
+    "@polylint/skif-darwin-x64": ["@polylint/skif-darwin-x64@0.9.3", "", { "os": "darwin", "cpu": "x64" }, "sha512-E63YxkDTFBMRIjWcAw991yAFuCmfHAZNKUKBQYhb7SwhvDsto1aI9CJCAIs+CyUnyFA7TctWuVu7BPYU/UhVlw=="],
+
+    "@polylint/skif-linux-arm64-gnu": ["@polylint/skif-linux-arm64-gnu@0.9.3", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-qIdlWq0XVFCaoNtkSo43QKQIWJbcwQt+imP1YQAE2jw0r88C6beuU2mw05i2R0Rq/ZuiG7McBH+g5qAwkaBhVA=="],
+
+    "@polylint/skif-linux-arm64-musl": ["@polylint/skif-linux-arm64-musl@0.9.3", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-DwrZLU/1eFYrbcmBvqS9y1OleIY+BQFeUaASBgNjj+EeX7xw/gsU4QW8B7VL7VDM1cE5gYtNnOIvuzAnqdBTpQ=="],
+
+    "@polylint/skif-linux-x64-gnu": ["@polylint/skif-linux-x64-gnu@0.9.3", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-Xiy0mssyqTFXsrpPlfPiCqBulr1T79s6CeZwSJzrHnCJqG3uKkhGQOGqyIc8FO4R3G9AjHGnmBCVLdgFXDWyFA=="],
+
+    "@polylint/skif-linux-x64-musl": ["@polylint/skif-linux-x64-musl@0.9.3", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-nuXUt6k2MuVJl1xlOx+oCJqLXA2GJHa+EQQbRYRBwmcDTdcxpx7ucNbDmH47ONJsDXygMgtS1GQ41T9tK9Y3/w=="],
+
+    "@polylint/skif-win32-arm64-msvc": ["@polylint/skif-win32-arm64-msvc@0.9.3", "", { "os": "win32", "cpu": "arm64" }, "sha512-KPvw8VwoQ5rw6NA/L974ymr4tPZTuulqdjPCTczzZ/KGlS7O/HGD1OeFqyyfUnM2DLHlfBM6QAYp/Qorh3ZPqA=="],
+
+    "@polylint/skif-win32-x64-msvc": ["@polylint/skif-win32-x64-msvc@0.9.3", "", { "os": "win32", "cpu": "x64" }, "sha512-KHbgMMMH1PCk65N9mXZ6PjJEUqxxpEK1c0qcuGaVAxr0z2S+NeV5rVJX4bDUXpeSSs48HN5WN9NKaQJdcdDCug=="],
 
     "@publint/pack": ["@publint/pack@0.1.7", "", { "dependencies": { "tinyexec": "^1.3.0" } }, "sha512-4EDEmvxWtgsCnnVeBvtFIFZtUhPPt1+bA9JrSwU4Sa//6oKtzCSlGGXYJr44OD9aGISymbieJ4mCKHUygUDU+g=="],
 

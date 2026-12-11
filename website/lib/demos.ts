@@ -40,7 +40,7 @@ import type { Stream } from "hurrah";
 import { logo } from "hurrah/presets/logo";
 
 /** A slider of a demo: which value it sets, its range, and where it starts. */
-export type Control = {
+type Control = {
   key: string;
   label: string;
   min: number;
@@ -50,7 +50,7 @@ export type Control = {
 };
 
 /** What a demo's `run` gets: where to draw, what to fire from, and the slider values. */
-export type DemoContext = {
+type DemoContext = {
   canvas: HTMLCanvasElement;
   /** The demo's fire button. */
   button: HTMLButtonElement;
