@@ -1,6 +1,6 @@
 # particle-burst
 
-A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 2.9 kB gzip. Each preset ships about 3.1 to 3.9 kB with the engine included.
+A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 2.9 kB gzip. Each of the 36 presets ships about 3.1 to 4.1 kB with the engine included.
 
 ```sh
 bun add particle-burst
@@ -25,7 +25,7 @@ The engine has four kinds of parts. Each lives in its own module, so a bundle ke
 | **Emitters** | Start particles                                                    | `burst()` (all at once), `stream()` (steadily, until stopped)                                     |
 | **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `path`, `text`, `image`                                                         |
 | **Behaviors**| What a particle does over its life                                 | `alphaOverLife`, `sizeOverLife`, `colorOverLife`, `fadeIn`, `twinkle`, `turbulence`, `trail`, `glow`, `bounce` |
-| **Presets**  | A ready config: shapes + behaviors + physics                       | 24, each at `particle-burst/presets/<name>`                                                       |
+| **Presets**  | A ready config: shapes + behaviors + physics                       | 36 (31 bursts, 5 streams), each at `particle-burst/presets/<name>`                                |
 
 To add a feature, you write one of these, not a change to the engine.
 
@@ -41,17 +41,28 @@ hearts({ from: likeButton, count: 60 }); // your options go on top of the preset
 
 | Group     | Presets |
 | --------- | ------- |
-| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (trails, even rings), `pop`, `streamers`, `glitter` (twinkle), `sides`, `pride` |
-| Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink) |
-| Ambient   | `snow`, `rain`, `petals`, `leaves` (all with turbulence), `bubbles` (fade in, grow), `embers` (glow, cools from yellow to red, shrinks) |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (trails, even rings), `pop`, `streamers`, `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `pinata` (candy with a weight per kind, bounces) |
+| Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink), `jackpot` (coins, bags and gems, each its own weight, bounce), `magic` (twinkle, turbulence, pink to cyan) |
+| Ambient   | `snow`, `rain`, `petals`, `leaves` (all with turbulence), `bubbles` (fade in, grow), `embers` (glow, cools from yellow to red, shrinks), `smoke` (swells, thins out, curls), `lanterns` (rise from the bottom edge) |
+| Streams   | `snowfall` and `fireflies` (until you stop them), `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
 
-`cannons`, `fireworks`, `sides`, `pride`, `snow`, `rain`, `petals` and `leaves` start at the page's edges, so they need no `from`. A test checks that no preset pulls in another preset. Each preset keeps its options on `.options`.
+`cannons`, `fireworks`, `sides`, `pride`, `comets`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `fireflies` and `confetti-rain` start at the page's edges or across it, so they need no `from`.
+
+A stream preset returns the stream, so you can stop it:
+
+```ts
+import { snowfall } from "particle-burst/presets/snowfall";
+
+const snow = snowfall();
+snow.stop(); // `snow.done` resolves when the last flake is gone
+``` A test checks that no preset pulls in another preset. Each preset keeps its options on `.options`.
 
 Make your own the same way:
 
 ```ts
 import { HEART, path, preset, sizeOverLife } from "particle-burst";
 
+// `streamPreset()` makes a stream preset the same way.
 export const valentine = preset({
   count: 50,
   colors: ["#e11d48", "#fb7185"],
@@ -206,7 +217,7 @@ rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physic
 
 ## Performance
 
-`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. On the last run, 23 of the 24 presets had 0 frames over 20 ms, including the trails, glow, color ramps and bounce. `sparkles` had one 33 ms frame in one of two runs. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
+`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. Across the runs, every preset had 0 frames over 20 ms on at least one run, including the trails, glow, color ramps, bounce and streams. A few (`sparkles`, `thumbs`, `jackpot`) had one 33 ms frame (one dropped frame) on some runs, with no common cause. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
 
 ## Development
 

@@ -19,6 +19,7 @@ export { text } from "./shapes/text.ts";
 export { COLORS, DEFAULTS } from "./spawn.ts";
 export { LIMIT } from "./stage.ts";
 export { stream } from "./stream.ts";
+export { streamPreset, type StreamPreset } from "./stream-preset.ts";
 export type {
   Area,
   Behavior,

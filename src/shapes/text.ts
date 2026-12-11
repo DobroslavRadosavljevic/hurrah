@@ -8,8 +8,7 @@ const SIDES = [48, 96, 192];
  * 83ms of one frame at 4x CPU slowdown: the emoji font loads), so it is drawn once into a bitmap,
  * per color when `tint` is on and per size step, and each frame only scales that bitmap. The size
  * step is the smallest of 48, 96 and 192 device px that covers the drawn size, so a big emoji on
- * a 2x screen stays sharp and a small one costs a small bitmap. The 96px plain bitmap is drawn
- * ahead, when the page is idle, so the first burst does not pay for it. It does not flip by
+ * a 2x screen stays sharp and a small one costs a small bitmap. It does not flip by
  * default: a mirrored emoji reads wrong.
  */
 export function text(value: string, options: ShapeOptions & { font?: string; tint?: boolean } = {}): Shape {
@@ -34,20 +33,25 @@ export function text(value: string, options: ShapeOptions & { font?: string; tin
     }
     return bitmap;
   };
-  // Safari has no `requestIdleCallback`; a timeout still keeps the work out of the burst's frame.
+  const sizes = options.size ?? [14, 24];
+  const sideOf = (drawn: number) => SIDES.find((candidate) => candidate >= drawn) ?? 192;
+  // The bitmaps its sizes will use at scale 1 are drawn ahead, when the page is idle (Safari has
+  // no `requestIdleCallback`; a timeout still keeps the work out of the burst's frame). Painting a
+  // 48px emoji bitmap mid-burst cost one 33ms frame at 4x CPU slowdown.
   if (!options.tint && typeof document !== "undefined") {
-    (globalThis.requestIdleCallback ?? setTimeout)(() => paint("", 96));
+    (globalThis.requestIdleCallback ?? setTimeout)(() => {
+      for (const size of typeof sizes === "number" ? [sizes] : sizes) paint("", sideOf(size * 2));
+    });
   }
   return {
-    size: [14, 24],
+    size: sizes,
     flip: false,
     ...options,
     draw(context, { w, h, color, scale }) {
       // The drawn size in device px at the engine's 2x cap. Not read from the transform:
       // `getTransform()` makes a new DOMMatrix, and this runs for every particle every frame.
       const drawn = Math.max(w, h) * scale * 2;
-      const side = SIDES.find((candidate) => candidate >= drawn) ?? 192;
-      context.drawImage(paint(options.tint ? color : "", side), -w / 2, -h / 2, w, h);
+      context.drawImage(paint(options.tint ? color : "", sideOf(drawn)), -w / 2, -h / 2, w, h);
     },
   };
 }

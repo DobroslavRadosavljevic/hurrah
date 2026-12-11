@@ -1,14 +1,16 @@
-import { COLORS, type Preset } from "particle-burst";
+import { COLORS, type Preset, type StreamPreset } from "particle-burst";
 
 import sizes from "./sizes.json";
 
-export type Category = "Celebrate" | "Reactions" | "Ambient";
+export type Category = "Celebrate" | "Reactions" | "Ambient" | "Streams";
 
 export type Entry = {
   name: string;
   /** The export name, as a user imports it. */
   id: string;
-  preset: Preset;
+  preset: Preset | StreamPreset;
+  /** A stream runs until it ends or is stopped and returns a handle; a burst returns a promise. */
+  stream: boolean;
   category: Category;
   title: string;
   blurb: string;
@@ -49,13 +51,25 @@ const META: Record<string, { category: Category; title: string; blurb: string; g
   petals: { category: "Ambient", title: "Petals", blurb: "Cherry blossom petals drift down on a light wind.", edges: true },
   leaves: { category: "Ambient", title: "Leaves", blurb: "Autumn leaves tumble down from the top edge.", edges: true },
   bubbles: { category: "Ambient", title: "Bubbles", blurb: "Soap bubbles float up and wobble." },
-  embers: { category: "Ambient", title: "Embers", blurb: "Hot sparks rise and glow where they overlap." },
+  embers: { category: "Ambient", title: "Embers", blurb: "Hot sparks rise, cool from yellow to red and glow where they overlap." },
+  comets: { category: "Celebrate", title: "Comets", blurb: "Shooting stars with long glowing tails streak in from the left.", edges: true },
+  supernova: { category: "Celebrate", title: "Supernova", blurb: "A perfect ring of light that burns white to violet to blue." },
+  pinata: { category: "Celebrate", title: "Piñata", blurb: "Candy bursts out and bounces on the floor, each kind with its own weight.", glyph: "🍭" },
+  jackpot: { category: "Reactions", title: "Jackpot", blurb: "Coins, money bags and gems rain down and bounce.", glyph: "💰" },
+  magic: { category: "Reactions", title: "Magic", blurb: "Sparkles drift up on a breeze, twinkling pink to cyan." },
+  smoke: { category: "Ambient", title: "Smoke", blurb: "Soft puffs rise, swell and thin out as they curl." },
+  lanterns: { category: "Ambient", title: "Lanterns", blurb: "Paper lanterns rise slowly from the bottom of the page.", edges: true },
+  snowfall: { category: "Streams", title: "Snowfall", blurb: "Snow that keeps falling until you press Stop.", edges: true },
+  fireflies: { category: "Streams", title: "Fireflies", blurb: "Fireflies blink all over the page until you press Stop.", edges: true },
+  "confetti-rain": { category: "Streams", title: "Confetti rain", blurb: "Confetti rains over the whole page for 3.5 seconds.", edges: true },
+  fountain: { category: "Streams", title: "Fountain", blurb: "A jet of drops from the button for 2.5 seconds, anchored to the page." },
+  sparkler: { category: "Streams", title: "Sparkler", blurb: "Glowing sparks spit from the button for 3 seconds." },
 };
 
-export const CATEGORIES: readonly Category[] = ["Celebrate", "Reactions", "Ambient"];
+export const CATEGORIES: readonly Category[] = ["Celebrate", "Reactions", "Ambient", "Streams"];
 const ORDER = Object.keys(META);
 
-const modules = import.meta.glob<Record<string, Preset>>("../../src/presets/*.ts", { eager: true });
+const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", { eager: true });
 
 export const ENTRIES: readonly Entry[] = Object.entries(modules)
   .map(([file, module]) => {
@@ -67,6 +81,7 @@ export const ENTRIES: readonly Entry[] = Object.entries(modules)
       name,
       id,
       preset,
+      stream: "rate" in preset.options,
       ...meta,
       edges: meta.edges ?? false,
       colors: preset.options.colors ?? COLORS,

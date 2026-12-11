@@ -2,7 +2,7 @@ import { ArrowCounterClockwiseIcon, LightningIcon } from "@phosphor-icons/react/
 
 import type { Target } from "../app.tsx";
 import { formatSize, type Entry } from "../catalog.ts";
-import { CONTROLS, codeFor, valueOf, type Overrides } from "../lib/controls.ts";
+import { codeFor, controlsOf, valueOf, type Overrides } from "../lib/controls.ts";
 import { CodeBlock } from "./code-block.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { Swatch } from "./preset-list.tsx";
@@ -81,7 +81,7 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
             </button>
           </div>
           <div className="fields">
-            {CONTROLS.map((control) => (
+            {controlsOf(entry).map((control) => (
               <SliderField
                 key={control.key}
                 control={control}

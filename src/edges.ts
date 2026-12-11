@@ -1,5 +1,5 @@
 import { burst } from "./burst.ts";
-import type { BurstOptions } from "./types.ts";
+import type { BurstOptions, EmitOptions } from "./types.ts";
 
 /**
  * Shared by the presets that start at the page's edges, not by any one preset: importing a preset
@@ -7,13 +7,13 @@ import type { BurstOptions } from "./types.ts";
  */
 
 /** The size of where a burst draws, in CSS px: its `canvas`, or the viewport. */
-export const sizeOf = (options: BurstOptions): { width: number; height: number } => ({
+export const sizeOf = (options: EmitOptions): { width: number; height: number } => ({
   width: options.canvas?.clientWidth ?? innerWidth,
   height: options.canvas?.clientHeight ?? innerHeight,
 });
 
 /** The whole top edge as a start area, `above` px over it (particles start out of sight). */
-export const topEdge = (options: BurstOptions, above: number): BurstOptions["from"] =>
+export const topEdge = (options: EmitOptions, above: number): EmitOptions["from"] =>
   options.from ?? { x: 0, y: -above, width: sizeOf(options).width, height: 0 };
 
 /**
@@ -30,4 +30,16 @@ export const fromSides = (options: BurstOptions, height: number, angle: number):
     burst({ ...options, from: { x: 0, y: size.height * height }, angle }),
     burst({ ...options, from: { x: size.width, y: size.height * height }, angle: 180 - angle }),
   ]);
+};
+
+/** The whole bottom edge as a start area, `below` px under it: lanterns, bubbles from the floor. */
+export const bottomEdge = (options: EmitOptions, below: number): EmitOptions["from"] => {
+  const size = sizeOf(options);
+  return options.from ?? { x: 0, y: size.height + below, width: size.width, height: 0 };
+};
+
+/** The whole page as a start area: fireflies, dust, anything that appears in place. */
+export const wholePage = (options: EmitOptions): EmitOptions["from"] => {
+  const size = sizeOf(options);
+  return options.from ?? { x: 0, y: 0, width: size.width, height: size.height };
 };

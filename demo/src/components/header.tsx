@@ -20,7 +20,7 @@ export function Header() {
         <span className="brand-name">particle-burst</span>
         <span className="chip">v0.1.0</span>
       </a>
-      <p className="tagline">24 effects. Zero dependencies. Each preset is about 3.5 kB.</p>
+      <p className="tagline">36 effects. Zero dependencies. Each preset is about 3.6 kB.</p>
       <div className="header-actions">
         <div className="install">
           <code>{INSTALL}</code>

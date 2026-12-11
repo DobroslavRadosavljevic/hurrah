@@ -47,7 +47,7 @@ export function Stage({ entry, target, canvasRef, triggerRef, onFire }: Props) {
       </p>
       {entry.category === "Celebrate" && <PaymentScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
       {entry.category === "Reactions" && <PostScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
-      {entry.category === "Ambient" && <WeatherScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
+      {(entry.category === "Ambient" || entry.category === "Streams") && <WeatherScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
       <StageStats />
     </main>
   );
