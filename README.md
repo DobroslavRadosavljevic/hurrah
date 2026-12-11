@@ -116,6 +116,7 @@ These figures come from the demo page in headless Chrome at 4× CPU slowdown, fr
 bun install
 bun run demo    # http://localhost:4321
 bun run check   # types, tests, build, size
+bun run trace   # every demo at 4x CPU slowdown (needs the demo running and agent-browser)
 ```
 
 ## License

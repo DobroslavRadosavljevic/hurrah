@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "size": "bun run scripts/size.ts",
+    "trace": "bun run scripts/trace.ts",
     "demo": "bun --port 4321 demo/index.html",
     "check": "bun run typecheck && bun test && bun run build && bun run size"
   },
