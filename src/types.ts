@@ -1,3 +1,5 @@
+import type { Cell } from "./atlas.ts";
+import type { Renderer } from "./render.ts";
 import type { Batch } from "./spawn.ts";
 
 /** A fixed number, or a `[min, max]` range picked per particle. */
@@ -41,7 +43,10 @@ export type Physics = {
   wind: number;
   sway: number;
   spin: number;
+  /** The turn over the long axis (paper showing its back). */
   flip: number;
+  /** The turn over the short axis. With `flip`, a real 3D tumble. */
+  roll: number;
 };
 
 /**
@@ -96,9 +101,16 @@ export interface Particle {
   /** The turn in the plane (radians) and its speed per step. */
   angle: number;
   spin: number;
-  /** The flip around the long axis: the height scales by `cos(flip)`, so it shows its back. */
+  /**
+   * The 3D tumble: `flip` turns it over its long axis, `roll` over its short one, each with its
+   * speed per step. Drawn as the 3D turn seen from the front, so a strip shows its edge and back.
+   */
   flip: number;
   flipSpeed: number;
+  roll: number;
+  rollSpeed: number;
+  /** How much darker its back side is, 0 to 1 (0: no shading). */
+  shade: number;
   /** The sideways sway: phase, phase speed per step, and px per step at its peak. */
   sway: number;
   swaySpeed: number;
@@ -150,7 +162,20 @@ export type Owner = { left: number; done: () => void };
  * ```
  */
 export interface Shape {
-  draw(context: CanvasRenderingContext2D, particle: Particle): void;
+  /** Draws the shape. Optional for a shape that gives a `picture`. */
+  draw?(context: CanvasRenderingContext2D, particle: Particle): void;
+  /**
+   * A bitmap to copy instead of drawing: an image, a sprite's frame, an emoji's cell in the atlas.
+   * `color` is the particle's color on this frame and `drawn` its width in device px, for a
+   * picture made per color and size. Undefined while it loads (the particle is then not drawn).
+   * Without `aspect`, an image keeps its own shape.
+   */
+  picture?(particle: Particle, color: string, drawn: number): Cell | undefined;
+  /**
+   * The particle's color changes how it looks. Default true; false for emoji, which keep their own
+   * colors (the atlas then keeps one cell per size, not per color).
+   */
+  tint?: boolean;
   /** Width in CSS px. Default 8. */
   size?: Range;
   /** Height as a share of width. Default 1. */
@@ -191,7 +216,7 @@ export interface EmitOptions extends Partial<Physics> {
    * own `colors` use those. Default: a bright seven-color palette.
    */
   colors?: readonly string[];
-  /** Features every particle gets, such as `trail()` or `colorOverLife()`. */
+  /** Features every particle gets, such as `trail()` or `over({ color: [] })`. */
   behaviors?: readonly Behavior[];
   /** Direction in degrees: 90 is up (default), 0 is right, -90 is down. */
   angle?: number;
@@ -214,12 +239,22 @@ export interface EmitOptions extends Partial<Physics> {
   anchor?: "viewport" | "page";
   /** The overlay's z-index. Default 2147483647. */
   zIndex?: number;
+  /**
+   * How much darker a tumbling particle gets as it turns its back, 0 to 1: what makes paper read
+   * as paper. Default 0.4. Only particles that flip are shaded.
+   */
+  shade?: number;
+  /**
+   * What draws the particles: the 2D canvas (default) or `webgl` for tens of thousands. A canvas,
+   * and the page overlay while it is up, keeps the renderer it was made with.
+   */
+  renderer?: Renderer;
   /** Abort to remove these particles at once; the promise then resolves. */
   signal?: AbortSignal;
 }
 
 export interface BurstOptions extends EmitOptions {
-  /** How many particles. Default 80. A canvas holds at most 5,000 at once; the rest are skipped. */
+  /** How many particles. Default 80. A canvas holds at most 5,000 at once (50,000 with `webgl`); the rest are skipped. */
   count?: number;
   /** Seconds over which the particles leave, so it reads as a puff, not one pop. Default 0.07. */
   emit?: number;

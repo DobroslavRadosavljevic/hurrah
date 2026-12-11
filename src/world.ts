@@ -35,23 +35,40 @@ export const watchPointer = (): void => {
   addEventListener("pointerdown", move, { passive: true });
 };
 
-/** Element boxes in viewport px, with the frame they were measured in: one layout read a frame. */
-const boxes = new WeakMap<Element, { frame: number; box: DOMRect }>();
+/**
+ * Element boxes with the frame they were measured in: one layout read a frame. Each keeps the box
+ * in canvas px too, for the canvas offset it was made for, so a collision check for thousands of
+ * particles reuses one object instead of making one per particle per step.
+ */
+const boxes = new WeakMap<Element, { frame: number; box: DOMRect; local: Box; left: number; top: number }>();
 
-/** `element`'s viewport box, measured at most once a frame (and once per burst between frames). */
-export const measure = (element: Element): DOMRect => {
-  const kept = boxes.get(element);
-  if (kept && kept.frame === clock.frame) return kept.box;
-  const box = element.getBoundingClientRect();
-  boxes.set(element, { frame: clock.frame, box });
-  return box;
+const entryOf = (element: Element) => {
+  let kept = boxes.get(element);
+  if (!kept || kept.frame !== clock.frame) {
+    const box = element.getBoundingClientRect();
+    kept = { frame: clock.frame, box, local: { left: 0, top: 0, right: 0, bottom: 0 }, left: NaN, top: NaN };
+    boxes.set(element, kept);
+  }
+  return kept;
 };
 
-/** `element`'s box in the canvas px of `p` (viewport px on the page overlay). */
+/** `element`'s viewport box, measured at most once a frame (and once per burst between frames). */
+export const measure = (element: Element): DOMRect => entryOf(element).box;
+
+/** `element`'s box in the canvas px of `p` (viewport px on the page overlay). Do not keep it: it is reused. */
 export function boxOf(element: Element, p: Particle): Box {
-  const box = measure(element);
+  const kept = entryOf(element);
   const { left, top } = p.batch.stage;
-  return { left: box.left - left, top: box.top - top, right: box.right - left, bottom: box.bottom - top };
+  if (kept.left !== left || kept.top !== top) {
+    const { box, local } = kept;
+    local.left = box.left - left;
+    local.top = box.top - top;
+    local.right = box.right - left;
+    local.bottom = box.bottom - top;
+    kept.left = left;
+    kept.top = top;
+  }
+  return kept.local;
 }
 
 /** Where `target` is now, in the canvas px of `p`, or undefined when it has no place yet. */

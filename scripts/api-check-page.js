@@ -42,7 +42,7 @@
   const box = card.getBoundingClientRect();
   let lands = 0;
   pb.burst({ count: 10, from: { x: box.left + box.width / 2, y: box.top - 150 }, spread: 10, angle: -90, speed: 0.1, sway: 0, duration: 3000,
-    behaviors: [pb.land({ on: card }), pb.on("land", () => lands++)] });
+    behaviors: [pb.collide({ with: card }), pb.on("land", () => lands++)] });
   await wait(1500);
   const resting = all().filter((p) => Math.abs(p.y + (p.h * p.scale) / 2 - box.top) < 2).length;
   out.landed = { lands, resting };
@@ -70,9 +70,9 @@
   pb.clear(); await wait(60);
   const word = pb.sample("HI", { box: { x: 300, y: 200, width: 300, height: 120 } });
   out.samplePoints = word.points.length / 2;
-  pb.burst({ count: 60, from: { x: 450, y: 600 }, gravity: 0, duration: 4000, behaviors: [pb.seek(word)] });
+  pb.burst({ count: 60, from: { x: 450, y: 600 }, gravity: 0, duration: 4000, behaviors: [pb.form([word], { then: "stay" })] });
   await wait(1800);
-  out.seekInside = all().filter((p) => p.x > 295 && p.x < 605 && p.y > 195 && p.y < 325).length;
+  out.formInside = all().filter((p) => p.x > 295 && p.x < 605 && p.y > 195 && p.y < 325).length;
   pb.clear(); await wait(60);
 
   // D: sequence timing, rate function, follow.
@@ -92,7 +92,55 @@
   out.followMoved = all().some((p) => p.x > 650);
   f.stop(); pb.clear(); mover.remove(); await wait(60);
 
+  // E: a field moves particles already in flight.
+  pb.burst({ count: 20, from: { x: 200, y: 300 }, speed: 0.001, gravity: 0, sway: 0, duration: 3000 });
+  await wait(100);
+  const stopWind = pb.field(pb.wind({ x: 0.3, gusts: 0 }));
+  await wait(400);
+  out.fieldMoved = all().every((p) => p.x > 240);
+  stopWind(); pb.clear(); await wait(60);
+
+  // F: a press pops the particle under it, not one far away.
+  let popped = 0;
+  pb.burst({ count: 1, from: { x: 300, y: 300 }, speed: 0.001, gravity: 0, sway: 0, duration: 3000, shapes: [pb.circle({ size: 20 })], behaviors: [pb.pop(), pb.on("pop", () => popped++)] });
+  await wait(150);
+  window.dispatchEvent(new PointerEvent("pointerdown", { clientX: 600, clientY: 600 }));
+  await wait(80);
+  const farKept = all().length === 1;
+  window.dispatchEvent(new PointerEvent("pointerdown", { clientX: 302, clientY: 298 }));
+  await wait(80);
+  out.popped = farKept && popped === 1 && all().length === 0;
+  pb.clear(); await wait(60);
+
+  // G: form morphs from one shape to the next.
+  const left = pb.sample("I", { box: { x: 100, y: 200, width: 120, height: 120 } });
+  const right = pb.sample("I", { box: { x: 600, y: 200, width: 120, height: 120 } });
+  pb.burst({ count: 40, from: { x: 400, y: 500 }, gravity: 0, duration: 5000, behaviors: [pb.form([left, right], { hold: 0.7, then: "stay" })] });
+  await wait(600);
+  const firstLeft = all().filter((p) => p.x < 260).length;
+  await wait(1400);
+  out.morphed = { firstLeft, thenRight: all().filter((p) => p.x > 560).length };
+  pb.clear(); await wait(60);
+
+  // H: the WebGL renderer holds past the 2D limit.
+  const glCanvas = document.createElement("canvas");
+  glCanvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none";
+  document.body.append(glCanvas);
+  pb.burst({ canvas: glCanvas, renderer: pb.webgl, count: 6000, gravity: 0, speed: 0.1, duration: 2000 });
+  const glStage = st.stages.get(glCanvas);
+  out.webgl = { limit: glStage?.painter.limit, held: glStage?.particles.length, gl: !!glCanvas.getContext("webgl2") };
+  pb.clear(); await wait(100); glCanvas.remove();
+
+  // I: a ribbon keeps its links at their length.
+  pb.burst({ count: 3, gravity: 0.5, duration: 3000, shapes: [pb.ribbon({ length: 60, segments: 6 })] });
+  await wait(500);
+  const chain = all()[0]?.state?.chain?.points;
+  const links = [];
+  for (let i = 1; chain && i <= 6; i++) links.push(Math.hypot(chain[i * 4] - chain[(i - 1) * 4], chain[i * 4 + 1] - chain[(i - 1) * 4 + 1]));
+  out.ribbonLinks = links.length === 6 && links.every((l) => Math.abs(l - 10) < 0.5);
+  pb.clear(); await wait(60);
+
   // align + sprite exist.
-  out.exports = ["align", "sprite", "children", "signal", "seeded", "line", "vortex"].every((k) => typeof pb[k] === "function");
+  out.exports = ["align", "sprite", "children", "signal", "seeded", "line", "vortex", "over", "collide", "field", "wind", "form", "pop", "ribbon", "webgl", "canvas2d"].every((k) => typeof pb[k] === "function");
   return JSON.stringify(out);
 })()

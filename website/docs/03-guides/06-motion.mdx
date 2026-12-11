@@ -1,6 +1,6 @@
 ---
 title: Motion and forces
-description: Gusts of wind, attraction, repulsion, swirls, and particles that form a word.
+description: Wind fields, attraction, repulsion, swirls, and particles that form words and morph between shapes.
 ---
 
 These behaviors push particles. A target can be an element (its center), a point, `"pointer"`, or a function that returns a point. Elements are measured at most once a frame.
@@ -33,16 +33,47 @@ burst({ from: button, gravity: 0, behaviors: [attract(walletIcon)] });
 
 <Demo id="vortex" />
 
-## Seek a shape
+## Form shapes and morph
 
-`sample(text or image, { box })` finds the solid pixels of a word or a picture. `seek(sample)` flies each particle to its own place in that shape and holds it there.
+`sample(text or image, { box })` finds the solid pixels of a word or a picture. `form([shape, ...], options)` flies particles into the first shape, holds it, then morphs them into the next. After the last shape, they burst apart.
 
-<Demo id="seek" height={300} />
+<Demo id="form" height={300} />
 
 ```ts
-const word = sample("HELLO", { box: heading });
-burst({ from: button, count: word.points.length / 2, gravity: 0, duration: 5000, behaviors: [seek(word)] });
+const hello = sample("HELLO", { box: heading });
+const world = sample("WORLD", { box: heading });
+burst({ from: button, count: 260, gravity: 0, duration: 5200, behaviors: [form([hello, world])] });
 ```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `hold` | `1.6` | Seconds for each shape, the flight there included |
+| `then` | `"scatter"` | After the last shape: `"scatter"` throws the particles out under gravity, `"stay"` keeps the shape |
+| `strength` | `0.06` | The spring toward each place |
+| `damping` | `0.82` | The share of speed kept each step. Lower settles faster |
+
+On each change of shape, every particle gets the `form` event. On a morph, each particle goes to a place near it, so the shape flows instead of every particle crossing the screen. Use one shape with `then: "stay"` to build a shape and keep it.
+
+The `spell` preset does all of this for you: `spell({ from: button, words: ["THANK", "YOU"] })`.
+
+## Fields: forces on every particle
+
+A behavior in `burst({ behaviors })` acts only on that burst. `field(behavior)` acts on every particle in flight, also on particles that were already in the air. It returns a function that removes it.
+
+<Demo id="wind" height={300} />
+
+```ts
+import { field, wind } from "particle-burst";
+
+const stop = field(wind({ x: 0.12, gusts: 0.9 }));
+// later
+stop();
+```
+
+- `wind({ x, y, gusts })` pushes `x` and `y` px a step², in gusts. `gusts: 0` is a steady wind; `1` goes from still to twice as strong. All particles feel the same gust at the same moment.
+- Any behavior can be a field: `field(attract("pointer"))` pulls every effect toward the pointer, `field(turbulence())` stirs them all.
+- `field(behavior, { canvas })` acts only on that canvas.
+- A field runs the behavior's `step` and `look`. It does not run `init` or `event`, because the particles were made before it.
 
 :::tip
 For a clean pull, set `gravity: 0`. Otherwise gravity and the target pull at the same time.

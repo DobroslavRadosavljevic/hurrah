@@ -1,5 +1,4 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { circle } from "../shapes/circle.ts";
 import { streamPreset, type StreamPreset } from "../stream-preset.ts";
 
@@ -19,5 +18,5 @@ export const fountain: StreamPreset = streamPreset({
   fade: 0.3,
   anchor: "page",
   shapes: [circle({ size: [3, 6], flip: false })],
-  behaviors: [colorOverLife("#e0f2fe", "#38bdf8", "#1d4ed8"), sizeOverLife(1, 0.5)],
+  behaviors: [over({ color: ["#e0f2fe", "#38bdf8", "#1d4ed8"], size: [1, 0.5] })],
 });

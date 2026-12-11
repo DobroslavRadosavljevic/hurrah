@@ -1,6 +1,5 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { glow } from "../behaviors/glow.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
 import { preset, type Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 
@@ -18,5 +17,5 @@ export const embers: Preset = preset({
   emit: 0.8,
   duration: 2200,
   shapes: [circle({ size: [2, 5], flip: false })],
-  behaviors: [glow(), colorOverLife("#fff3b0", "#ffb020", "#ff4d2e", "#8a1c0c"), sizeOverLife(1, 0.35)],
+  behaviors: [glow(), over({ color: ["#fff3b0", "#ffb020", "#ff4d2e", "#8a1c0c"], size: [1, 0.35] })],
 });

@@ -1,6 +1,6 @@
 import type { Spawner } from "../types.ts";
 
-/** A spawner over the solid pixels of a text or a picture, with those places for `seek()`. */
+/** A spawner over the solid pixels of a text or a picture, with those places for `form()`. */
 export type Sample = Spawner & {
   /** x, y pairs in viewport px, in reading order. */
   readonly points: Float32Array;
@@ -9,12 +9,12 @@ export type Sample = Spawner & {
 /**
  * The solid pixels of `source` (a text, or any canvas image source) laid out in `box` (an
  * element's box, or a box in viewport px), one place every `gap` px. Use it as `from` to make
- * particles appear in the shape of a word or a logo, or give it to `seek()` so particles thrown
+ * particles appear in the shape of a word or a logo, or give it to `form()` so particles thrown
  * from anywhere fly into that shape. Text is drawn bold in `font` (a family), as large as fits.
  * Read once, when you call it: one offscreen draw and one pixel read.
  * ```ts
  * const word = sample("THANK YOU", { box: heading });
- * burst({ count: word.points.length / 2, behaviors: [seek(word)], gravity: 0 });
+ * burst({ count: word.points.length / 2, behaviors: [form([word], { then: "stay" })], gravity: 0 });
  * ```
  */
 export function sample(

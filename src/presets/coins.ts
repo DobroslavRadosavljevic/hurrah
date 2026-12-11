@@ -1,4 +1,4 @@
-import { bounce } from "../behaviors/bounce.ts";
+import { collide } from "../behaviors/collide.ts";
 import { DISC, RING } from "../figures.ts";
 import { preset, type Preset } from "../preset.ts";
 import { path } from "../shapes/path.ts";
@@ -13,5 +13,5 @@ export const coins: Preset = preset({
   duration: 4200,
   colors: ["#f5c542", "#e0a526", "#ffd966"],
   shapes: [path([DISC, { d: RING, color: "rgb(120 72 0 / 0.28)", rule: "evenodd" }], { size: [12, 18], spin: false })],
-  behaviors: [bounce({ bounce: 0.4 })],
+  behaviors: [collide({ edges: ["floor"], bounce: 0.4, friction: 0.85 })],
 });

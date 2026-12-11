@@ -1,4 +1,4 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { glow } from "../behaviors/glow.ts";
 import { trail } from "../behaviors/trail.ts";
 import { rect } from "../shapes/rect.ts";
@@ -21,5 +21,5 @@ export const sparkler: StreamPreset = streamPreset({
   fade: 0.2,
   anchor: "page",
   shapes: [rect({ size: [1, 1.5], aspect: [3, 6], radius: 0, flip: false })],
-  behaviors: [glow(), trail({ length: 4, width: 1, alpha: 0.6 }), colorOverLife("#ffffff", "#fde68a", "#f59e0b")],
+  behaviors: [glow(), trail({ length: 4, width: 1, alpha: 0.6 }), over({ color: ["#ffffff", "#fde68a", "#f59e0b"] })],
 });

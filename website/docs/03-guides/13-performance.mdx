@@ -9,24 +9,28 @@ description: How the engine stays fast, and what it costs.
 - **Fixed 60 Hz steps.** Each frame runs the whole steps its time holds, at most 6, and draws between the last two. A 120 Hz screen looks smoother but moves the same. A tab that comes back does not jump ahead.
 - **No allocation per frame.** Particles change in place. One look object is reused for every draw. Dead particle objects go back to a pool for the next burst.
 - **Few canvas writes.** `fillStyle` and the composite mode are written only when they change. Each particle gets one `setTransform`.
+- **The 3D tumble is one matrix.** The turn on two axes is folded into the same `setTransform`. The darker back side uses 6 shades per color, made once.
 - **Particles end where nothing shows.** A particle ends 40 px under the bottom, 100 px past a side, or over the top when nothing pulls it back.
 - **Up to 2 device px.** A third device pixel adds fill cost no one can see.
 - **Slow work ahead of time.** Emoji bitmaps and color ramps are prepared when the page is idle.
+- **Elements measured once a frame.** `collide()`, `attract()` and the other behaviors that read the page measure each element at most once a frame, and reuse one box object for all particles.
+- **A second renderer for big effects.** The [WebGL renderer](/guides/webgl) holds 50,000 particles.
 
 ## Measured
 
 At 4× CPU slowdown in headless Chrome:
 
 - 1,000 confetti pieces ran with 0 frames over 20 ms.
-- 34 of the 39 presets ran with 0 frames over 20 ms. The other 4 had one 33 ms frame each, on some runs.
+- 38 of the 42 presets ran with 0 frames over 20 ms. The other 4 had one 33 ms frame each, and none on two runs right after.
+- With the [WebGL renderer](/guides/webgl), 20,000 particles ran at 56 fps.
 
 ## Bundle size
 
 | Import | Gzip |
 | --- | --- |
-| `burst()` alone | 3.4 kB |
-| One preset, engine included | 3.6 to 4.8 kB |
-| Everything | 8.1 kB |
+| `burst()` alone | 4.3 kB |
+| One preset, engine included | 4.5 to 7 kB (`blizzard` includes WebGL) |
+| Everything | 12.6 kB |
 
 Behaviors, shapes and spawners each live in their own module. Your bundle keeps only what you import.
 
@@ -35,4 +39,5 @@ Behaviors, shapes and spawners each live in their own module. Your bundle keeps 
 - Keep `count` near the default for bursts that fire often. Use `scale` to make a small burst look full.
 - `rect({ radius: 0 })` uses `fillRect`, the fastest fill.
 - Use `glow()` and long `trail()`s for short effects. They cost more per particle.
-- Give `land()` only the elements you need.
+- Give `collide()` only the elements you need.
+- For more than a few thousand particles, use the [WebGL renderer](/guides/webgl).

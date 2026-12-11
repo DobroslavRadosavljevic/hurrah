@@ -1,4 +1,4 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { glow } from "../behaviors/glow.ts";
 import { trail } from "../behaviors/trail.ts";
 import { burst } from "../burst.ts";
@@ -23,7 +23,7 @@ export const comets: Preset = preset(
     duration: 2000,
     fade: 0.4,
     shapes: [circle({ size: [3, 4.5], flip: false })],
-    behaviors: [trail({ length: 9, width: 0.8, alpha: 0.55 }), glow(), colorOverLife("#ffffff", "#a5f3fc", "#38bdf8")],
+    behaviors: [trail({ length: 9, width: 0.8, alpha: 0.55 }), glow(), over({ color: ["#ffffff", "#a5f3fc", "#38bdf8"] })],
   },
   (options) => {
     const { height } = sizeOf(options);

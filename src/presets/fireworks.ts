@@ -1,5 +1,5 @@
 import { explode } from "../behaviors/explode.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { trail } from "../behaviors/trail.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
@@ -52,7 +52,7 @@ export const fireworks: Preset = preset(
         inherit: 0.2,
         colors: PALETTES[Math.floor(shell.seed * PALETTES.length)],
         shapes: [spark],
-        behaviors: [trail({ length: 6, width: 0.5, alpha: 0.4 }), sizeOverLife(1, 0.3)],
+        behaviors: [trail({ length: 6, width: 0.5, alpha: 0.4 }), over({ size: [1, 0.3] })],
       })),
     ],
   },

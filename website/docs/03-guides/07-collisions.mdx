@@ -1,22 +1,45 @@
 ---
 title: Collisions
-description: Particles that bounce on the floor or land on page elements.
+description: Particles that bounce on the floor and the walls, and hit page elements on every side.
 ---
+
+`collide(options)` makes particles hit things instead of passing through them. One behavior covers the canvas edges and page elements.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `edges` | none | Canvas edges that stop particles: `"floor"`, `"walls"`, `"ceiling"` |
+| `with` | none | Elements particles hit on every side: an element, a list, or a function that returns a list |
+| `bounce` | `0.4` | The share of speed a hit keeps |
+| `friction` | `0.8` | The share of the sliding speed, spin and sway a hit keeps |
 
 ## Bounce on the floor
 
-`bounce({ bounce, friction })` makes particles land on the bottom edge and bounce. `bounce` is the share of speed a hit keeps. `friction` slows the slide. Each hard hit sends the `land` event.
-
-<Demo id="bounce" />
-
-## Land on elements
-
-`land({ on, bounce, friction })` makes particles land on the top edge of the elements you name. They rest there and slide off the sides.
-
-<Demo id="land" />
+<Demo id="collide-floor" />
 
 ```ts
-burst({ behaviors: [land({ on: document.querySelectorAll(".card") })] });
+burst({ from: button, behaviors: [collide({ edges: ["floor", "walls"], bounce: 0.5 })] });
 ```
 
-`land` checks only the elements you name. It never scans the whole page. `on` takes an element, a list, or a function that returns a list.
+## Hit page elements
+
+Particles land on the top of an element, slide off its sides, and bounce off its bottom and sides.
+
+<Demo id="collide-card" />
+
+```ts
+burst({ behaviors: [collide({ with: document.querySelectorAll(".card"), bounce: 0.2, friction: 0.6 })] });
+```
+
+- `collide` checks only the elements you name. It never scans the whole page. Each element is measured once a frame.
+- A particle that starts inside an element can leave it. This lets a burst from a button get out of the button's card. Only a particle that comes in from outside is stopped.
+- To make confetti land on a card, start it above the card. The `pile` preset does this: it drops confetti from the top edge onto the elements you name.
+
+```ts
+import { pile } from "particle-burst/presets/pile";
+
+pile({ on: ".card" });
+```
+
+## Events
+
+Each hit faster than 1px a step sends `hit`. A hit on a top (an element's top, or the floor) also sends `land`. Use them for sounds. See [Events](/guides/events).

@@ -9,8 +9,11 @@ Things that happen to a particle are events. particle-burst plays no sounds. It 
 | --- | --- |
 | `death` | Its life ended, or a behavior ended it |
 | `out` | It left the canvas |
-| `land` | It hit a floor or an element (`bounce`, `land`) |
+| `hit` | It hit an edge or an element (`collide`) |
+| `land` | It hit a top: the floor, or the top of an element (`collide`) |
 | `arrive` | It reached an `attract` target |
+| `form` | A `form()` changed shape, or scattered |
+| `pop` | Someone clicked or tapped it (`pop`) |
 | Your own name | A behavior sent it with `signal(particle, name)` |
 
 An aborted or cleared burst sends no events.
@@ -19,13 +22,28 @@ An aborted or cleared burst sends no events.
 
 `on(name, listener)` calls your function when the event happens. Use it for sounds, haptics and counters. The demo counts landings:
 
-<Demo id="bounce" />
+<Demo id="collide-floor" />
 
 ```ts
-import { bounce, burst, on } from "particle-burst";
+import { burst, collide, on } from "particle-burst";
 
-burst({ behaviors: [bounce(), on("land", () => clink.play())] });
+burst({ behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
 ```
+
+## Pop particles with a click
+
+`pop({ reach })` lets people click or tap particles to pop them. A press within the particle's size, times `reach`, plus 8px for a fingertip, ends it. The particle sends `pop`, then `death`. The press still reaches the page under the particles.
+
+<Demo id="pop" height={300} />
+
+```ts
+burst({
+  shapes: [bubble],
+  behaviors: [pop(), on("pop", (p) => children(p, { count: 10, spread: 360 }))],
+});
+```
+
+The `bubbles` preset pops this way.
 
 ## Explode into children
 

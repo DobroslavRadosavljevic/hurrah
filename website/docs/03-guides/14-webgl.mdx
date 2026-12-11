@@ -1,0 +1,50 @@
+---
+title: WebGL renderer
+description: Draw tens of thousands of particles with WebGL2, and when the 2D canvas is the better choice.
+---
+
+The 2D canvas holds up to 5,000 particles. For snowstorms, galaxies and other big effects, draw with WebGL2. It holds up to 50,000 particles.
+
+<Demo id="webgl" height={320} />
+
+```ts
+import { burst, webgl } from "particle-burst";
+
+burst({ from: button, renderer: webgl, count: 8000, spread: 360 });
+```
+
+The `blizzard` preset uses it: `const storm = blizzard(); storm.stop();`.
+
+## How it works
+
+Each particle is one textured square. Up to 4,096 particles go to the GPU in one draw call. Shapes are drawn once per color and size into a shared bitmap, the atlas, and the GPU copies from it. Images and sprites are their own textures.
+
+## Measured
+
+At 4× CPU slowdown in headless Chrome (`bun run bench`), main-thread time per frame:
+
+| Particles | 2D canvas | WebGL |
+| --- | --- | --- |
+| 5,000 | 12.3 ms | 4.3 ms |
+| 20,000 | over the limit | 17 ms (56 fps) |
+| 50,000 | over the limit | 62 ms (16 fps) |
+
+On a slow phone, about 20,000 is the most that stays smooth. At 50,000, the physics, not the drawing, takes the time.
+
+## What it does not draw
+
+WebGL draws squares from bitmaps, so some effects need the 2D canvas:
+
+- `trail()` and `ribbon()` draw lines and strips with the 2D context. WebGL skips them.
+- A shape whose look changes with its age shows its first look, because it is drawn into the atlas once.
+- `glow()` works. Other blend modes draw as normal.
+
+## One renderer per canvas
+
+A canvas keeps the renderer it was first drawn with. The page overlay keeps its renderer while particles are on it. When the overlay is empty, the next burst makes a new one with its own renderer. To mix the two renderers at the same time, draw WebGL effects on a `canvas` of your own.
+
+If the browser has no WebGL2, bursts with `renderer: webgl` draw nothing, the same as on a server.
+
+## Why the 2D canvas does not use the atlas for shapes
+
+Copying bitmaps sounds faster than drawing paths, so we measured it. In Chrome, copying is slower for small vector shapes: 5,000 hearts took 9.5 ms a frame as paths and 13.4 ms from the atlas (60 against 42 fps), and strips and dots were no faster. The 2D canvas uses the atlas only for `text()`, because drawing text is slow.

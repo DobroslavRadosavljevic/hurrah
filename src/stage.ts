@@ -1,10 +1,9 @@
-import type { Look, Owner, Particle } from "./types.ts";
+import { canvas2d, LIMIT, type Painter, type Renderer } from "./render.ts";
+import { LEVELS, shade } from "./shade.ts";
+import type { Behavior, Look, Owner, Particle } from "./types.ts";
 
 /** Device pixels per CSS px, capped at 2: a third device pixel adds fill cost no eye sees. */
 const MAX_RATIO = 2;
-
-/** The most particles one canvas holds at once: past it a burst skips the rest, never freezes. */
-export const LIMIT = 5000;
 
 /**
  * Dead particle objects, kept for the next burst: making 80 particles then reuses objects instead
@@ -14,10 +13,10 @@ export const LIMIT = 5000;
 export const pool: Particle[] = [];
 
 /**
- * Counts frames on every stage. Behaviors that measure the page (an element's box) keep the
+ * Counts frames on every stage, and 60 Hz steps (`step`: the engine's time, 60 a second). Behaviors that measure the page (an element's box) keep the
  * frame they measured in and measure again only in a new one: one layout read per frame at most.
  */
-export const clock: { frame: number } = { frame: 0 };
+export const clock: { frame: number; step: number } = { frame: 0, step: 0 };
 
 /**
  * Something that adds particles while the stage runs: a stream. `tick` runs once per step and
@@ -32,7 +31,7 @@ export type Emitter = { tick: () => boolean; owner: Owner };
  */
 export type Stage = {
   canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D;
+  painter: Painter;
   particles: Particle[];
   emitters: Emitter[];
   /** Size in CSS px and the device pixel ratio in use. */
@@ -110,6 +109,7 @@ export function step(p: Particle, width: number, height: number): number {
   p.y += p.vy;
   p.angle += p.spin;
   p.flip += p.flipSpeed;
+  p.roll += p.rollSpeed;
   for (const behavior of p.behaviors) if (behavior.step?.(p, width, height) === false) return DEAD;
   return ALIVE;
 }
@@ -135,6 +135,15 @@ export function cancel(owner: Owner): void {
   }
 }
 
+/**
+ * A behavior that acts on every particle in flight (on one canvas, or all of them), not only on
+ * one burst's: a gust of wind, a pull toward the pointer. Added by `field()`.
+ */
+export type Field = { behavior: Behavior; canvas: HTMLCanvasElement | undefined };
+
+/** The fields in force now. */
+export const fields: Set<Field> = new Set();
+
 /** The one look object every particle's draw reuses. */
 const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };
 
@@ -147,7 +156,7 @@ const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };
  * change.
  */
 function frame(stage: Stage, view: Window, now: number) {
-  const { particles, context, emitters } = stage;
+  const { particles, painter, emitters } = stage;
   stage.carry += stage.last ? Math.min((now - stage.last) * 0.06, 6) : 0;
   stage.last = now;
   if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) fit(stage, view);
@@ -174,6 +183,7 @@ function frame(stage: Stage, view: Window, now: number) {
     }
   }
   for (; stage.carry >= 1; stage.carry--) {
+    clock.step++;
     for (let index = emitters.length - 1; index >= 0; index--) {
       if (!emitters[index]!.tick()) {
         const tail = emitters.pop()!;
@@ -185,7 +195,15 @@ function frame(stage: Stage, view: Window, now: number) {
     let kept = 0;
     for (let index = 0; index < particles.length; index++) {
       const p = particles[index]!;
-      const fate = p.owner.left > 0 ? step(p, stage.width, stage.height) : DEAD;
+      let fate = p.owner.left > 0 ? step(p, stage.width, stage.height) : DEAD;
+      if (fate === ALIVE && p.age >= 0) {
+        for (const field of fields) {
+          if ((field.canvas === undefined || field.canvas === stage.canvas) && field.behavior.step?.(p, stage.width, stage.height) === false) {
+            fate = DEAD;
+            break;
+          }
+        }
+      }
       if (fate === ALIVE) {
         particles[kept++] = p;
         continue;
@@ -197,17 +215,14 @@ function frame(stage: Stage, view: Window, now: number) {
     particles.length = kept;
     if (stage.queue.length > 0) for (const work of stage.queue.splice(0)) work();
   }
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, stage.canvas.width, stage.canvas.height);
   if (particles.length === 0 && emitters.length === 0 && stage.queue.length === 0) {
+    painter.begin(stage.canvas.width, stage.canvas.height);
     stage.stop();
     return;
   }
   const alpha = stage.carry;
   const ratio = stage.ratio;
-  let fill = "";
-  let blend: GlobalCompositeOperation = "source-over";
-  context.globalCompositeOperation = blend;
+  painter.begin(stage.canvas.width, stage.canvas.height);
   for (const p of particles) {
     // Waiting for its turn, or its burst was aborted (it is removed on the next step; until then,
     // it is not drawn, so an abort clears the screen on the very next frame).
@@ -218,34 +233,32 @@ function frame(stage: Stage, view: Window, now: number) {
     look.color = p.color;
     look.blend = "source-over";
     for (const behavior of p.behaviors) behavior.look?.(p, look);
+    for (const field of fields) if (field.canvas === undefined || field.canvas === stage.canvas) field.behavior.look?.(p, look);
     if (look.alpha <= 0) continue;
-    context.globalAlpha = Math.min(1, look.alpha);
-    if (look.blend !== blend) context.globalCompositeOperation = blend = look.blend;
-    for (const behavior of p.behaviors) {
-      if (behavior.under) {
-        context.setTransform(1, 0, 0, 1, 0, 0);
-        behavior.under(context, p, look, ratio);
-        fill = "";
-      }
-    }
-    if (look.color !== fill) context.fillStyle = fill = look.color;
+    // The 3D tumble seen from the front: turn in the plane, then over the long axis (flip) and
+    // the short one (roll). Its 2x2 part is the top left of Rz(angle) * Rx(flip) * Ry(roll); the
+    // facing (z of the normal) is cos(flip) * cos(roll), and a face turned away is drawn darker.
     const k = ratio * p.scale * look.scale;
-    const cos = Math.cos(p.angle) * k;
-    const sin = Math.sin(p.angle) * k;
-    const flip = Math.cos(p.flip);
-    context.setTransform(
-      cos,
-      sin,
-      -sin * flip,
-      cos * flip,
+    const ca = Math.cos(p.angle);
+    const sa = Math.sin(p.angle);
+    const cf = Math.cos(p.flip);
+    const sf = Math.sin(p.flip);
+    const cr = Math.cos(p.roll);
+    const sr = Math.sin(p.roll);
+    if (p.shade > 0) look.color = shade(look.color, Math.round((1 - Math.abs(cf * cr)) * (LEVELS - 1)), p.shade);
+    painter.draw(
+      p,
+      look,
+      k * (ca * cr - sa * sf * sr),
+      k * (sa * cr + ca * sf * sr),
+      -k * sa * cf,
+      k * ca * cf,
       (p.px + (p.x - p.px) * alpha) * ratio,
       (p.py + (p.y - p.py) * alpha) * ratio,
-    );
-    // A shape that paints in other colors (a two-tone path) puts `fillStyle` back when it is done.
-    p.shape.draw(context, p);
+      ratio,
+    )
   }
-  context.globalAlpha = 1;
-  context.globalCompositeOperation = "source-over";
+  painter.end();
   view.requestAnimationFrame((time) => frame(stage, view, time));
 }
 
@@ -253,14 +266,14 @@ function frame(stage: Stage, view: Window, now: number) {
  * The stage for `doc`'s overlay, or for `target`, made on first use with its size watch and frame
  * loop. Undefined when the canvas has no 2D context.
  */
-export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147483647): Stage | undefined {
+export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147483647, renderer: Renderer = canvas2d): Stage | undefined {
   const key = target ?? doc;
   const kept = stages.get(key);
   if (kept) return kept;
   const view = doc.defaultView;
   const canvas = target ?? doc.createElement("canvas");
-  const context = canvas.getContext("2d");
-  if (!context || !view) return;
+  const painter = view ? renderer(canvas) : undefined;
+  if (!painter || !view) return;
   if (!target) {
     canvas.setAttribute("aria-hidden", "true");
     // Over everything, never in the way of a press. A canvas is a replaced element: `inset: 0`
@@ -274,7 +287,7 @@ export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147
   observer.observe(canvas);
   const stage: Stage = {
     canvas,
-    context,
+    painter,
     particles: [],
     emitters: [],
     width: 0,

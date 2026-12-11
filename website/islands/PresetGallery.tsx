@@ -46,7 +46,7 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
     }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-blume border border-border bg-background p-4">
+    <div className="gallery-card flex flex-col gap-2 rounded-blume border border-border bg-background p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-foreground">
           {entry.meta.glyph ? `${entry.meta.glyph} ` : ""}

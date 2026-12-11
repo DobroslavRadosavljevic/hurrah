@@ -1,13 +1,30 @@
 ---
 title: Constants
-description: "DEFAULTS, COLORS, LIMIT and seeded()."
+description: "DEFAULTS, COLORS, LIMIT, the renderers and seeded()."
 ---
 
 | Export | Value |
 | --- | --- |
-| `DEFAULTS` | The default of every number option: `count` 80, `angle` 90, `spread` 70, `speed` 1, `scale` 1, `duration` 3400, `gravity` 1, `drag` 0.94, `wind` 0, `sway` 1, `spin` 1, `flip` 1, `emit` 0.07, `fade` 0.6, `rate` 60 |
+| `DEFAULTS` | The default of every number option: `count` 80, `angle` 90, `spread` 70, `speed` 1, `scale` 1, `duration` 3400, `gravity` 1, `drag` 0.94, `wind` 0, `sway` 1, `spin` 1, `flip` 1, `roll` 1, `shade` 0.4, `emit` 0.07, `fade` 0.6, `rate` 60 |
 | `COLORS` | The default palette: `#ff5e7e`, `#ffb020`, `#ffe14d`, `#3ddc97`, `#38bdf8`, `#8b5cf6`, `#f472b6` |
-| `LIMIT` | `5000`: the most particles one canvas holds at once |
+| `LIMIT` | `5000`: the most particles one 2D canvas holds at once. A WebGL canvas holds 50,000 |
+| `canvas2d` | The default [Renderer](#renderers): the 2D canvas |
+| `webgl` | The WebGL2 [Renderer](#renderers). See [WebGL renderer](/guides/webgl) |
+
+## Renderers
+
+```ts
+type Renderer = (canvas: HTMLCanvasElement) => Painter | undefined;
+
+interface Painter {
+  begin(width: number, height: number): void;
+  draw(p: Particle, look: Look, a: number, b: number, c: number, d: number, x: number, y: number, ratio: number): void;
+  end(): void;
+  readonly limit: number;
+}
+```
+
+A renderer makes a painter for a canvas, or returns `undefined` when the canvas cannot do it. The engine works out each particle's look and its matrix: `a`, `b`, `c`, `d` map the particle's own CSS px to device px, and `x`, `y` is its center in device px. The painter only paints. Pass a renderer as the `renderer` option.
 
 ## seeded
 

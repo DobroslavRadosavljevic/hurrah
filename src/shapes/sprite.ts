@@ -1,4 +1,6 @@
+import type { Cell } from "../atlas.ts";
 import type { Shape, ShapeOptions } from "../types.ts";
+import { loaded, sizeOf } from "./image.ts";
 
 /**
  * An animated picture: `frames` cells of one sheet (a URL or any canvas image source) in a grid of
@@ -10,38 +12,34 @@ export function sprite(
   source: string | CanvasImageSource,
   { frames, columns = frames, fps = 12, ...options }: ShapeOptions & { frames: number; columns?: number; fps?: number },
 ): Shape {
-  let sheet: CanvasImageSource | undefined = typeof source === "string" ? undefined : source;
-  const load = () => {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = source as string;
-    return img;
-  };
-  if (!sheet && typeof Image !== "undefined") sheet = load();
+  const url = typeof source === "string" ? source : undefined;
+  if (url && typeof Image !== "undefined") loaded(url);
   const rows = Math.ceil(frames / columns);
+  // One cell object per frame, made once the sheet is known: no allocation per draw.
+  let cells: Cell[] | undefined;
   return {
     size: 24,
     flip: false,
     ...options,
-    draw(context, { w, h, age, seed }) {
-      sheet ??= load();
-      const full = sheet as CanvasImageSource & { width: number; height: number; naturalWidth?: number };
-      if (full instanceof HTMLImageElement && !full.naturalWidth) return;
-      const cellWidth = full.width / columns;
-      const cellHeight = full.height / rows;
-      const frame = Math.floor(Math.max(0, age) * fps + seed * frames) % frames;
-      const height = options.aspect === undefined ? w * (cellHeight / cellWidth) : h;
-      context.drawImage(
-        full,
-        (frame % columns) * cellWidth,
-        Math.floor(frame / columns) * cellHeight,
-        cellWidth,
-        cellHeight,
-        -w / 2,
-        -height / 2,
-        w,
-        height,
-      );
+    picture({ age, seed }) {
+      if (!cells) {
+        const sheet = url ? loaded(url) : (source as CanvasImageSource);
+        if (!sheet) return;
+        const { width, height } = sizeOf(sheet);
+        if (!width) return;
+        const cellWidth = width / columns;
+        const cellHeight = height / rows;
+        cells = Array.from({ length: frames }, (_, frame) => ({
+          source: sheet,
+          x: (frame % columns) * cellWidth,
+          y: Math.floor(frame / columns) * cellHeight,
+          width: cellWidth,
+          height: cellHeight,
+          padX: 0,
+          padY: 0,
+        }));
+      }
+      return cells[Math.floor(Math.max(0, age) * fps + seed * frames) % frames];
     },
   };
 }

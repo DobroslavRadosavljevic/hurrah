@@ -1,21 +1,19 @@
 /**
  * Checks the engine's API in a real browser: child bursts and their promise, events, seeds, depth
- * order, object reuse, landing, attract, repel, spawners, sample and seek, sequences, a rate
- * function and follow. Runs `api-check-page.js` inside the demo (it imports the demo's own module
+ * order, object reuse, landing, attract, repel, spawners, sample and form, sequences, a rate
+ * function, follow, fields, pop, morphing, the WebGL limit and ribbons. Runs `api-check-page.js` inside the demo (it imports the demo's own module
  * instances) and compares the results. Needs `bun run demo` on port 4321 and agent-browser.
  * About 10s; stops at 90s.
  */
+import { browser } from "./browser.ts";
+
 setTimeout(() => {
   console.error("api-check: over 90s, stopped.");
   process.exit(1);
 }, 90_000).unref();
 
 const PAGE = "http://localhost:4321/#confetti";
-const run = (...args: string[]) => {
-  const out = Bun.spawnSync(["agent-browser", ...args], { env: { ...process.env, AGENT_BROWSER_SESSION: "particle-burst-api-check" } });
-  if (out.exitCode !== 0) throw new Error(`agent-browser ${args[0]} failed: ${out.stderr.toString()}`);
-  return out.stdout.toString().trim();
-};
+const run = browser("particle-burst-api-check");
 
 run("open", PAGE);
 run("wait", "1500");
@@ -39,11 +37,16 @@ const checks: [string, boolean][] = [
   ["ring spawns on its radius", result.ringRadius === 0],
   ["outline spawns on the edge", result.outlineOnEdge === true],
   ["sample finds the text's pixels", (result.samplePoints as number) > 0],
-  ["seek flies particles into the shape", (result.seekInside as number) >= 55],
+  ["form flies particles into the shape", (result.formInside as number) >= 55],
   ["sequence fires on time", result.sequenceAt300 === true],
   ["a rate function shapes a stream", result.rateRamp.early === 0 && result.rateRamp.late > 20],
   ["follow tracks a moving element", result.followMoved === true],
-  ["the new exports exist", result.exports === true],
+  ["a field moves particles already in flight", result.fieldMoved === true],
+  ["a press pops the particle under it only", result.popped === true],
+  ["form morphs from one shape to the next", (result.morphed as { firstLeft: number; thenRight: number }).firstLeft >= 35 && (result.morphed as { thenRight: number }).thenRight >= 35],
+  ["webgl holds past the 2D limit", JSON.stringify(result.webgl) === JSON.stringify({ limit: 50000, held: 6000, gl: true })],
+  ["a ribbon keeps its links at their length", result.ribbonLinks === true],
+  ["the exports exist", result.exports === true],
 ];
 for (const [name, ok] of checks) console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
 const failed = checks.filter(([, ok]) => !ok).length;

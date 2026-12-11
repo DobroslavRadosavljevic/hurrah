@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { at } from "../src/behaviors/curve.ts";
-import { align, bounce, burst, on, rect, seeded, stream, trail } from "../src/index.ts";
+import { align, burst, collide, on, rect, seeded, stream, trail } from "../src/index.ts";
 import type { Batch } from "../src/spawn.ts";
 import { ALIVE, DEAD, OUT, signal, step } from "../src/stage.ts";
 import type { Particle } from "../src/types.ts";
@@ -17,6 +17,9 @@ const particle = (overrides: Partial<Particle> = {}): Particle => ({
   spin: 0,
   flip: 0,
   flipSpeed: 0,
+  roll: 0,
+  rollSpeed: 0,
+  shade: 0,
   sway: 0,
   swaySpeed: 0,
   swayWidth: 0,
@@ -81,11 +84,26 @@ describe("step", () => {
     expect(seen[0]).toBeLessThan(100);
   });
 
-  test("bounce keeps a falling particle on the floor", () => {
-    const p = particle({ y: 990, vy: 20, behaviors: [bounce()] });
+  test("collide keeps a falling particle on the floor", () => {
+    const p = particle({ y: 990, vy: 20, behaviors: [collide({ edges: ["floor"] })] });
     step(p, 1000, 1000);
     expect(p.y).toBeLessThanOrEqual(1000);
     expect(p.vy).toBeLessThan(0);
+  });
+
+  test("collide stops particles on an element's top and side, and lets out one that starts inside", () => {
+    const card = { getBoundingClientRect: () => ({ left: 200, top: 300, right: 400, bottom: 400 }) } as unknown as Element;
+    const behaviors = [collide({ with: [card], bounce: 0 })];
+    const falling = particle({ x: 300, y: 280, px: 300, py: 280, vy: 30, gravity: 0, behaviors });
+    step(falling, 1000, 1000);
+    expect(falling.y).toBeLessThan(300);
+    expect(falling.vy).toBe(-0);
+    const sideways = particle({ x: 180, y: 350, px: 180, py: 350, vx: 30, vy: 0, gravity: 0, behaviors });
+    step(sideways, 1000, 1000);
+    expect(sideways.x).toBeLessThan(200);
+    const inside = particle({ x: 300, y: 350, px: 300, py: 350, vx: 0, vy: -5, gravity: 0, behaviors });
+    step(inside, 1000, 1000);
+    expect(inside.vy).toBeLessThan(0);
   });
 
   test("trail stores the last places in a ring", () => {
@@ -114,9 +132,9 @@ test("a seed gives the same numbers every time", () => {
   expect(seeded(43)()).not.toBe(first[0]);
 });
 
-test("on() hears events, and bounce sends land on a hard hit", () => {
+test("on() hears events, and collide sends land on a hard hit", () => {
   const heard: string[] = [];
-  const p = particle({ y: 990, vy: 20, behaviors: [bounce(), on("land", () => heard.push("land"))] });
+  const p = particle({ y: 990, vy: 20, behaviors: [collide({ edges: ["floor"] }), on("land", () => heard.push("land"))] });
   step(p, 1000, 1000);
   expect(heard).toEqual(["land"]);
   signal(p, "custom");

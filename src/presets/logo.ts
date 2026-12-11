@@ -1,4 +1,4 @@
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { burst } from "../burst.ts";
 import { preset, type Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
@@ -33,7 +33,7 @@ export const logo: Preset<LogoOptions> = preset<LogoOptions>({ count: 60, spread
           spin: false,
           weight: 1,
           physics: { gravity: 0.75, drag: 0.95, sway: 1.6 },
-          behaviors: [sizeOverLife(0.5, 1, 1, 1)],
+          behaviors: [over({ size: [0.5, 1, 1, 1] })],
         }),
         rect({ weight: 2 }),
         circle({ weight: 1 }),

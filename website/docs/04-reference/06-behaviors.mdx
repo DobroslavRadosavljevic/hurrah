@@ -9,9 +9,7 @@ Each behavior is a function that returns a [Behavior](/reference/types#behavior)
 
 | Behavior | Options |
 | --- | --- |
-| `alphaOverLife(...stops)` | Opacity stops, spread evenly from birth to death |
-| `sizeOverLife(...stops)` | Size stops |
-| `colorOverLife(...colors)` | CSS colors, `var()` too |
+| `over({ alpha, size, color, ease })` | Stops spread evenly from birth to death: opacity, size, CSS colors (`var()` too); `ease` bends time |
 | `fadeIn(seconds = 0.25)` | Fade-in time |
 | `twinkle({ speed = 3, depth = 0.7 })` | Flickers a second; how far it dims, 0 to 1 |
 | `glow()` | none |
@@ -26,14 +24,14 @@ Each behavior is a function that returns a [Behavior](/reference/types#behavior)
 | `attract(target, { strength = 0.6, radius = 14, absorb = true })` | Pull; arrive distance; end on arrival |
 | `repel(target = "pointer", { radius = 120, strength = 1.4 })` | Reach; push |
 | `vortex(target, { strength = 0.5, pull = 0 })` | Swirl (positive is counterclockwise); pull in |
-| `seek(shape, { strength = 0.06, damping = 0.82 })` | Spring; share of speed kept each step |
+| `wind({ x = 0.1, y = 0, gusts = 0.6 })` | Push in px a step²; gust depth, 0 to 1. Best as a `field()` |
+| `form(shapes, { hold = 1.6, then = "scatter", strength = 0.06, damping = 0.82 })` | Shapes from `sample()`; seconds per shape; `"scatter"` or `"stay"` after the last; spring; share of speed kept each step |
 
 ## Collisions
 
 | Behavior | Options |
 | --- | --- |
-| `bounce({ bounce = 0.45, friction = 0.85 })` | Share of speed kept on a hit; slide slowdown |
-| `land({ on, bounce = 0.2, friction = 0.7 })` | Elements, a list, or a function that returns them |
+| `collide({ with, edges = [], bounce = 0.4, friction = 0.8 })` | Elements hit on every side (an element, a list, or a function); canvas edges (`"floor"`, `"walls"`, `"ceiling"`); share of speed kept on a hit; share of slide, spin and sway kept |
 
 ## Events
 
@@ -41,6 +39,15 @@ Each behavior is a function that returns a [Behavior](/reference/types#behavior)
 | --- | --- |
 | `on(name, listener)` | Event name; function |
 | `explode(options)` | [ChildOptions](/reference/events#children), or a function of the particle |
+| `pop({ reach = 1 })` | How far a press reaches, times the particle's size (plus 8px) |
+
+## Fields
+
+```ts
+function field(behavior: Behavior, options?: { canvas?: HTMLCanvasElement }): () => void;
+```
+
+Puts a behavior in force on every particle in flight, or on one canvas's. Runs its `step` and `look`, not `init` or `event`. Returns a function that removes it. See [Fields](/guides/motion#fields-forces-on-every-particle).
 
 ## Targets
 

@@ -1,6 +1,6 @@
 ---
 title: Shapes
-description: Strips, dots, SVG paths, emoji, images, animated sprites, and your own shapes.
+description: Strips and dots that tumble in 3D, ribbons, SVG paths, emoji, images, animated sprites, and your own shapes.
 ---
 
 A shape is what a particle looks like. Pass a list in `shapes`. Each particle picks one, by `weight`.
@@ -20,6 +20,33 @@ circle({ size: [5, 10] });
 - `aspect` is the height as a share of the width.
 - `radius` rounds the corners of a strip. `radius: 0` uses `fillRect`, the fastest fill.
 
+## 3D tumble
+
+Paper turns on two axes as it falls: `flip` over its long axis and `roll` over its short one. The engine draws the turn as seen from the front. A strip shows its thin edge as it turns, and its back side is darker. Set `shade` to change how much darker. Every shape that flips tumbles. Shapes with `flip: false` (emoji, images) stay flat.
+
+<Demo id="tumble" />
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `flip` | `1` | The speed of the turn over the long axis |
+| `roll` | `1` | The speed of the turn over the short axis. `0` flips on one axis only |
+| `shade` | `0.4` | How much darker the back side is, 0 to 1. `0` turns shading off |
+
+## Ribbons
+
+`ribbon()` draws a paper streamer. The ribbon trails behind the particle, sags, flutters, and twists. Where it turns over, it shows its darker back side.
+
+<Demo id="ribbon" />
+
+```ts
+ribbon({ size: [5, 7], length: 100, segments: 12, twist: 0.45 });
+```
+
+- `size` is the ribbon's width and `length` its length, in CSS px.
+- `segments` is how many links it has. More links make a smoother ribbon and cost more.
+- `twist` is how far the ribbon turns from one link to the next, in radians.
+- A ribbon draws on the 2D canvas only, not with `webgl`.
+
 ## SVG paths
 
 `path()` draws SVG path data. The package includes `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC` and `RING`.
@@ -34,7 +61,7 @@ path([DISC, { d: RING, color: "var(--rim)", rule: "evenodd" }], { viewBox: [0, 0
 
 ## Emoji and text
 
-`text()` draws an emoji or a short text. It draws each one once into a bitmap, at the size it needs, and then only scales it.
+`text()` draws an emoji or a short text. It draws each one once into a shared bitmap (the atlas), at the size it needs. Each frame then copies those pixels.
 
 <Demo id="shape-text" />
 
@@ -73,7 +100,7 @@ Every built-in shape also takes:
 
 ## Your own shape
 
-A shape is a plain object with a `draw` function. The engine sets the transform and the fill color. Draw `p.w` by `p.h` around 0,0, in CSS px:
+A shape is a plain object with a `draw` function. The engine sets the transform and the fill color. Draw `p.w` by `p.h` around 0,0, in CSS px. A shape can give a `picture(particle, color, drawn)` instead, to copy part of a bitmap:
 
 ```ts
 import { burst, type Shape } from "particle-burst";

@@ -1,6 +1,5 @@
 import { attract } from "../behaviors/attract.ts";
-import { colorOverLife } from "../behaviors/color-over-life.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { vortex } from "../behaviors/vortex.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
@@ -35,8 +34,7 @@ export const blackhole: Preset = preset(
       behaviors: [
         vortex(center, { strength: 0.42 }),
         attract(center, { strength: 0.22, radius: 10 }),
-        colorOverLife("#fde68a", "#a855f7", "#1e1b4b"),
-        sizeOverLife(1, 0.4),
+        over({ color: ["#fde68a", "#a855f7", "#1e1b4b"], size: [1, 0.4] }),
         ...(options.behaviors ?? []),
       ],
     });

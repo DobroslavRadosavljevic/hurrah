@@ -1,4 +1,4 @@
-import { bounce } from "../behaviors/bounce.ts";
+import { collide } from "../behaviors/collide.ts";
 import { DISC, RING } from "../figures.ts";
 import { preset, type Preset } from "../preset.ts";
 import { path } from "../shapes/path.ts";
@@ -24,5 +24,5 @@ export const jackpot: Preset = preset({
     text("💰", { size: [20, 28], physics: { gravity: 1.1, drag: 0.93 } }),
     text("💎", { size: [16, 22], physics: { gravity: 1.25 } }),
   ],
-  behaviors: [bounce({ bounce: 0.45, friction: 0.8 })],
+  behaviors: [collide({ edges: ["floor"], bounce: 0.45 })],
 });

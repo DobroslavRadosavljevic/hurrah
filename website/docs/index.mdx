@@ -3,7 +3,7 @@ title: Introduction
 description: A small particle engine for the web. Confetti, fireworks, snow, or any particle you define. No dependencies.
 ---
 
-particle-burst throws particles across your page: confetti, hearts, coins, snow, fireworks, or shapes you draw yourself. It has no dependencies. An app that uses only `burst()` ships 3.4 kB gzip.
+particle-burst throws particles across your page: confetti, hearts, coins, snow, fireworks, or shapes you draw yourself. It has no dependencies. An app that uses only `burst()` ships 4.3 kB gzip.
 
 Press the button. This is the whole API you need to start:
 
@@ -12,10 +12,11 @@ Press the button. This is the whole API you need to start:
 ## What it does
 
 - **One call, no setup.** Call `burst()` from any click handler. There is no provider and no component to mount.
-- **39 presets.** Import one preset, and your bundle gets that preset and the engine only.
-- **Real paper physics.** Drag and gravity give a steady fall. Strips sway and flip like paper.
+- **42 presets.** Import one preset, and your bundle gets that preset and the engine only.
+- **Real paper physics.** Drag and gravity give a steady fall. Strips sway and tumble in 3D, with a darker back side. Streamers are real ribbons that twist.
+- **Particles that react.** They hit your cards and buttons, form words and morph between shapes, pop when clicked, and feel wind that blows across every effect.
 - **A small engine you can extend.** Shapes, behaviors and start shapes are plain objects. Write your own in a few lines.
-- **Fast.** One shared canvas, fixed 60 Hz steps, and no allocation per frame. 1,000 particles hold 60 fps at 4× CPU slowdown.
+- **Fast.** One shared canvas, fixed 60 Hz steps, and no allocation per frame. 1,000 particles hold 60 fps at 4× CPU slowdown. The WebGL renderer draws up to 50,000.
 - **Safe on the server.** On the server, every call does nothing and resolves at once.
 
 ## Start here
@@ -28,15 +29,15 @@ Press the button. This is the whole API you need to start:
     Fire a burst, use a preset, and run a stream.
   </Card>
   <Card title="Presets" href="/guides/presets" icon="sparkles">
-    Try all 39 presets on this page.
+    Try all 42 presets on this page.
   </Card>
   <Card title="Behaviors" href="/guides/looks" icon="wand-sparkles">
-    Trails, glow, color over life, attraction, landing and more.
+    Trails, glow, color over life, wind, collisions, shapes that morph, and more.
   </Card>
 </CardGroup>
 
 ## All pages
 
-**Guides:** [Presets](/guides/presets), [Bursts](/guides/bursts), [Streams](/guides/streams), [Shapes](/guides/shapes), [Looks over time](/guides/looks), [Motion and forces](/guides/motion), [Collisions](/guides/collisions), [Events and child bursts](/guides/events), [Start shapes](/guides/start-shapes), [Timelines](/guides/timelines), [Canvas and layers](/guides/canvas), [Custom behaviors](/guides/custom-behaviors), [Performance](/guides/performance).
+**Guides:** [Presets](/guides/presets), [Bursts](/guides/bursts), [Streams](/guides/streams), [Shapes](/guides/shapes), [Looks over time](/guides/looks), [Motion and forces](/guides/motion), [Collisions](/guides/collisions), [Events and child bursts](/guides/events), [Start shapes](/guides/start-shapes), [Timelines](/guides/timelines), [Canvas and layers](/guides/canvas), [Custom behaviors](/guides/custom-behaviors), [Performance](/guides/performance), [WebGL renderer](/guides/webgl).
 
 **Reference:** [burst](/reference/burst), [stream](/reference/stream), [Events and children](/reference/events), [sequence](/reference/sequence), [Shape functions](/reference/shapes), [Behaviors](/reference/behaviors), [Spawners](/reference/spawners), [World](/reference/world), [preset and streamPreset](/reference/presets), [Types](/reference/types), [Constants](/reference/constants).

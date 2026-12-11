@@ -8,38 +8,12 @@
  */
 import { Glob } from "bun";
 
+import { devtools } from "./browser.ts";
+
 const DEMOS = [...new Glob("*.ts").scanSync(new URL("../src/presets", import.meta.url).pathname)].map((file) => file.slice(0, -3)).sort();
-const PAGE = "http://localhost:4321/";
-setTimeout(() => {
-  console.error("trace: over 90s, stopped.");
-  process.exit(1);
-}, 90_000).unref();
-
-const run = (...args: string[]) => {
-  const out = Bun.spawnSync(["agent-browser", ...args], { env: { ...process.env, AGENT_BROWSER_SESSION: "particle-burst-trace" } });
-  if (out.exitCode !== 0) throw new Error(`agent-browser ${args.join(" ")} failed: ${out.stderr.toString()}`);
-  return out.stdout.toString().trim().replaceAll('"', "");
-};
-run("open", PAGE);
-const http = run("get", "cdp-url").replace(/^ws/, "http").replace(/\/devtools\/browser\/.*/, "");
-const targets = (await (await fetch(`${http}/json/list`)).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
-const page = targets.find((target) => target.type === "page" && target.url.startsWith(PAGE));
-if (!page) throw new Error(`No browser tab on ${PAGE}; is \`bun run demo\` running?`);
-
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((ready) => (socket.onopen = ready));
-const waiting = new Map<number, (message: { result?: { result?: { value?: unknown } } }) => void>();
-socket.onmessage = (event) => {
-  const message = JSON.parse(String(event.data));
-  waiting.get(message.id)?.(message);
-};
-let next = 0;
-const send = (method: string, params: object = {}) =>
-  new Promise<{ result?: { result?: { value?: unknown } } }>((done) => {
-    waiting.set(++next, done);
-    socket.send(JSON.stringify({ id: next, method, params }));
-  });
-
+const page = await devtools("http://localhost:4321/", "particle-burst-trace");
+const { send } = page;
+const run = page.run;
 await send("Emulation.setCPUThrottlingRate", { rate: 4 });
 const asked = process.argv.slice(2);
 for (const name of asked.length > 0 ? asked : DEMOS) {
@@ -73,7 +47,6 @@ for (const name of asked.length > 0 ? asked : DEMOS) {
   console.log(answer.result?.result?.value);
 }
 await send("Emulation.setCPUThrottlingRate", { rate: 1 });
-socket.close();
 run("close");
 
 export {};

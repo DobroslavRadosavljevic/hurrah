@@ -1,4 +1,4 @@
-import { bounce } from "../behaviors/bounce.ts";
+import { collide } from "../behaviors/collide.ts";
 import { STAR } from "../figures.ts";
 import { preset, type Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
@@ -23,5 +23,5 @@ export const pinata: Preset = preset({
     text("🍭", { size: [18, 24], physics: { gravity: 0.7, drag: 0.93 } }),
     text("🍬", { size: [16, 22], physics: { gravity: 0.9 } }),
   ],
-  behaviors: [bounce({ bounce: 0.5, friction: 0.82 })],
+  behaviors: [collide({ edges: ["floor"], bounce: 0.5, friction: 0.82 })],
 });

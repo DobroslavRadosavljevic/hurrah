@@ -1,6 +1,7 @@
 import { GithubLogoIcon, MoonIcon, SunIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 
+import { ENTRIES } from "../catalog.ts";
 import { CopyButton } from "./copy-button.tsx";
 
 const INSTALL = "bun add particle-burst";
@@ -20,7 +21,7 @@ export function Header() {
         <span className="brand-name">particle-burst</span>
         <span className="chip">v0.1.0</span>
       </a>
-      <p className="tagline">39 effects. Zero dependencies. Each preset is about 4 kB.</p>
+      <p className="tagline">{ENTRIES.length} effects. Zero dependencies. Each preset is about 5 kB.</p>
       <div className="header-actions">
         <div className="install">
           <code>{INSTALL}</code>

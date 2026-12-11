@@ -1,38 +1,41 @@
 import {
-  HEART,
-  SPARKLE,
-  STAR,
   align,
-  alphaOverLife,
   attract,
-  bounce,
   burst,
+  children,
   circle,
-  colorOverLife,
+  collide,
   explode,
   fadeIn,
+  field,
+  form,
   glow,
+  HEART,
   image,
-  land,
   line,
   on,
   outline,
+  over,
   path,
+  pop,
   rect,
   repel,
+  ribbon,
   ring,
   sample,
-  seek,
   sequence,
-  sizeOverLife,
+  SPARKLE,
   sprite,
+  STAR,
   stream,
   text,
   trail,
   turbulence,
   twinkle,
-  vortex,
   type Stream,
+  vortex,
+  webgl,
+  wind,
 } from "particle-burst";
 import { logo } from "particle-burst/presets/logo";
 
@@ -193,22 +196,22 @@ export const DEMOS: Record<string, DemoSpec> = {
       burst({ from: button, canvas, count: 14, speed: 0.5, gravity: -0.15, drag: 0.97, sway: 2, duration: 4000, shapes: butterflies ? [butterflies] : undefined, behaviors: [turbulence({ strength: 0.08 })] }),
     code: () => `const butterfly = sprite("/butterfly-sheet.png", { frames: 4, fps: 10 });\nburst({ from: button, shapes: [butterfly], gravity: -0.15 });`,
   },
-  "alpha-over-life": {
+  "over-alpha": {
     label: "Fade in and out",
-    run: ({ canvas, button }) => burst({ from: button, canvas, fade: 0, behaviors: [alphaOverLife(0, 1, 1, 0)] }),
-    code: () => `burst({ from: button, fade: 0, behaviors: [alphaOverLife(0, 1, 1, 0)] });`,
+    run: ({ canvas, button }) => burst({ from: button, canvas, fade: 0, behaviors: [over({ alpha: [0, 1, 1, 0] })] }),
+    code: () => `burst({ from: button, fade: 0, behaviors: [over({ alpha: [0, 1, 1, 0] })] });`,
   },
-  "size-over-life": {
+  "over-size": {
     label: "Shrink away",
-    run: ({ canvas, button }) => burst({ from: button, canvas, behaviors: [sizeOverLife(1.6, 1, 0)] }),
-    code: () => `burst({ from: button, behaviors: [sizeOverLife(1.6, 1, 0)] });`,
+    run: ({ canvas, button }) => burst({ from: button, canvas, behaviors: [over({ size: [1.6, 1, 0] })] }),
+    code: () => `burst({ from: button, behaviors: [over({ size: [1.6, 1, 0] })] });`,
   },
-  "color-over-life": {
+  "over-color": {
     label: "Cool down",
     dark: true,
     run: ({ canvas, button }) =>
-      burst({ from: button, canvas, count: 70, gravity: -0.2, speed: 0.6, shapes: [circle({ size: [3, 5], flip: false })], behaviors: [colorOverLife("#fff3b0", "#ffb020", "#ff4d2e", "#5a1208")] }),
-    code: () => `burst({ from: button, behaviors: [colorOverLife("#fff3b0", "#ffb020", "#ff4d2e", "#5a1208")] });`,
+      burst({ from: button, canvas, count: 70, gravity: -0.2, speed: 0.6, shapes: [circle({ size: [3, 5], flip: false })], behaviors: [over({ color: ["#fff3b0", "#ffb020", "#ff4d2e", "#5a1208"] })] }),
+    code: () => `burst({ from: button, behaviors: [over({ color: ["#fff3b0", "#ffb020", "#ff4d2e", "#5a1208"] })] });`,
   },
   "fade-in": {
     label: "Appear",
@@ -283,19 +286,20 @@ export const DEMOS: Record<string, DemoSpec> = {
     label: "Drain",
     dark: true,
     run: ({ canvas, button }) =>
-      burst({ canvas, from: ring(button, 110, { outward: false }), count: 120, speed: 0.05, gravity: 0, emit: 0.3, duration: 3200, shapes: [circle({ size: [2, 4], flip: false })], behaviors: [vortex(button, { strength: 0.4 }), attract(button, { strength: 0.2, radius: 10 }), colorOverLife("#fde68a", "#a855f7", "#1e1b4b")] }),
+      burst({ canvas, from: ring(button, 110, { outward: false }), count: 120, speed: 0.05, gravity: 0, emit: 0.3, duration: 3200, shapes: [circle({ size: [2, 4], flip: false })], behaviors: [vortex(button, { strength: 0.4 }), attract(button, { strength: 0.2, radius: 10 }), over({ color: ["#fde68a", "#a855f7", "#1e1b4b"] })] }),
     code: () => `burst({ from: ring(button, 110), gravity: 0, behaviors: [vortex(button), attract(button)] });`,
   },
-  seek: {
+  form: {
     label: "Spell it",
-    target: { kind: "word", label: "HELLO" },
+    target: { kind: "word", label: "HELLO, then WORLD" },
     run: ({ canvas, button, target }) => {
-      const word = sample("HELLO", { box: target!, gap: 5 });
-      return burst({ from: button, canvas, count: word.points.length / 2, speed: 0.9, gravity: 0, duration: 5000, shapes: [circle({ size: 3.5, flip: false })], behaviors: [seek(word)] });
+      const hello = sample("HELLO", { box: target!, gap: 5 });
+      const world = sample("WORLD", { box: target!, gap: 5 });
+      return burst({ from: button, canvas, count: 260, speed: 0.9, gravity: 0, duration: 5200, shapes: [circle({ size: 3.5, flip: false })], behaviors: [form([hello, world], { hold: 1.6 })] });
     },
-    code: () => `const word = sample("HELLO", { box: heading });\nburst({ from: button, count: word.points.length / 2, gravity: 0, behaviors: [seek(word)] });`,
+    code: () => `const hello = sample("HELLO", { box: heading });\nconst world = sample("WORLD", { box: heading });\nburst({ from: button, count: 260, gravity: 0, duration: 5200, behaviors: [form([hello, world])] });`,
   },
-  bounce: {
+  "collide-floor": {
     label: "Drop coins",
     run: ({ canvas, button, say }) => {
       let hits = 0;
@@ -308,17 +312,97 @@ export const DEMOS: Record<string, DemoSpec> = {
         duration: 4000,
         colors: ["#f5c542", "#e0a526"],
         shapes: [circle({ size: [8, 12] })],
-        behaviors: [bounce({ bounce: 0.5 }), on("land", () => say(`${++hits} landings`))],
+        behaviors: [collide({ edges: ["floor", "walls"], bounce: 0.5 }), on("land", () => say(`${++hits} landings`))],
       });
     },
-    code: () => `burst({ from: button, behaviors: [bounce({ bounce: 0.5 }), on("land", playClink)] });`,
+    code: () => `burst({ from: button, behaviors: [collide({ edges: ["floor", "walls"], bounce: 0.5 }), on("land", playClink)] });`,
   },
-  land: {
+  "collide-card": {
     label: "Drop",
     target: { kind: "card", label: "Card" },
     run: ({ canvas, target }) =>
-      burst({ canvas, from: { x: canvas.clientWidth * 0.2, y: -10, width: canvas.clientWidth * 0.6, height: 0 }, count: 60, angle: -90, spread: 20, speed: 0.1, emit: 0.8, duration: 4500, behaviors: [land({ on: target! })] }),
-    code: () => `burst({ from: topEdge, angle: -90, behaviors: [land({ on: card })] });`,
+      burst({ canvas, from: { x: canvas.clientWidth * 0.2, y: -10, width: canvas.clientWidth * 0.6, height: 0 }, count: 60, angle: -90, spread: 20, speed: 0.1, emit: 0.8, duration: 4500, behaviors: [collide({ with: target!, bounce: 0.2, friction: 0.6 })] }),
+    code: () => `burst({ from: topEdge, angle: -90, behaviors: [collide({ with: card, bounce: 0.2, friction: 0.6 })] });`,
+  },
+  tumble: {
+    label: "Fire",
+    controls: [
+      { key: "flip", label: "flip", min: 0, max: 2, step: 0.1, value: 1 },
+      { key: "roll", label: "roll", min: 0, max: 3, step: 0.1, value: 1 },
+      { key: "shade", label: "shade", min: 0, max: 1, step: 0.05, value: 0.4 },
+    ],
+    run: ({ canvas, button, values }) => burst({ from: button, canvas, count: 60, scale: 1.8, speed: 0.8, ...values }),
+    code: (v) => `burst({ from: button, flip: ${fmt(v.flip!)}, roll: ${fmt(v.roll!)}, shade: ${fmt(v.shade!)} });`,
+  },
+  ribbon: {
+    label: "Streamers",
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 18, speed: 1.05, drag: 0.95, gravity: 0.75, duration: 4200, shapes: [ribbon({ size: [5, 7], length: 100 })] }),
+    code: () => `burst({ from: button, shapes: [ribbon({ size: [5, 7], length: 100 })] });`,
+  },
+  wind: {
+    label: "Start",
+    run: ({ canvas, say }) => {
+      const snow = stream({
+        canvas,
+        from: { x: -canvas.clientWidth * 0.5, y: -10, width: canvas.clientWidth * 1.5, height: 0 },
+        rate: 50,
+        angle: -90,
+        spread: 30,
+        speed: 0.05,
+        gravity: 0.12,
+        drag: 0.98,
+        duration: 5000,
+        colors: ["#ffffff", "#dbeafe"],
+        shapes: [circle({ size: [3, 6], flip: false })],
+      });
+      // The field starts a second in, so you see it take the snow that is already falling.
+      const start = setTimeout(() => {
+        const stop = field(wind({ x: 0.12, gusts: 0.9 }), { canvas });
+        say("Wind on: it moves the flakes already in the air.");
+        void snow.done.then(stop);
+      }, 1000);
+      void snow.done.then(() => clearTimeout(start));
+      return snow;
+    },
+    dark: true,
+    code: () => `const snow = stream({ from: topEdge, rate: 50, angle: -90 });\nconst stop = field(wind({ x: 0.12, gusts: 0.9 }));`,
+  },
+  pop: {
+    label: "Blow bubbles",
+    run: ({ canvas, button, say }) => {
+      let popped = 0;
+      return burst({
+        from: button,
+        canvas,
+        count: 14,
+        spread: 100,
+        speed: 0.35,
+        gravity: -0.25,
+        drag: 0.95,
+        sway: 2,
+        emit: 0.6,
+        duration: 6000,
+        colors: ["rgb(56 189 248 / 0.35)", "rgb(244 114 182 / 0.35)"],
+        shapes: [circle({ size: [18, 30], flip: false })],
+        behaviors: [
+          pop(),
+          on("pop", (bubble) => {
+            say(`${++popped} popped`);
+            children(bubble, { count: 10, spread: 360, even: true, speed: 0.3, gravity: 0.4, duration: 450, colors: ["#ffffff"], shapes: [circle({ size: [2, 3], flip: false })] });
+          }),
+        ],
+      });
+    },
+    code: () => `burst({ shapes: [bubble], behaviors: [pop(), on("pop", (p) => children(p, { count: 10, spread: 360 }))] });`,
+  },
+  webgl: {
+    label: "Fire",
+    dark: true,
+    controls: [{ key: "count", label: "count", min: 1000, max: 20000, step: 1000, value: 8000 }],
+    run: ({ canvas, button, values }) =>
+      burst({ from: button, canvas, renderer: webgl, count: values.count, spread: 360, speed: 1.2, scale: 0.7, duration: 3200 }),
+    code: (v) => `import { burst, webgl } from "particle-burst";\nburst({ from: button, renderer: webgl, count: ${v.count}, spread: 360 });`,
   },
   explode: {
     label: "Launch",

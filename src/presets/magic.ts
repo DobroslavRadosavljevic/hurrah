@@ -1,5 +1,4 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { turbulence } from "../behaviors/turbulence.ts";
 import { twinkle } from "../behaviors/twinkle.ts";
 import { SPARKLE } from "../figures.ts";
@@ -24,8 +23,8 @@ export const magic: Preset = preset({
   shapes: [path(SPARKLE, { size: [8, 16], flip: false }), circle({ size: [2, 4], flip: false, weight: 2 })],
   behaviors: [
     twinkle({ speed: 4, depth: 0.6 }),
-    colorOverLife("#f0abfc", "#a78bfa", "#67e8f9"),
+    over({ color: ["#f0abfc", "#a78bfa", "#67e8f9"] }),
     turbulence({ strength: 0.06 }),
-    sizeOverLife(0.4, 1, 0),
+    over({ size: [0.4, 1, 0] }),
   ],
 });

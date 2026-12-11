@@ -5,23 +5,31 @@ description: Behaviors that change a particle's opacity, size, color and blend o
 
 A behavior is a feature a particle has. Pass a list in `behaviors`. This page covers the behaviors that change how a particle looks. Each one lives in its own module, so your bundle keeps only the ones you import.
 
-## Opacity over life
+## Change over life with over()
 
-`alphaOverLife(...stops)` sets the opacity through stops spread evenly from birth to death. `alphaOverLife(0, 1, 1, 0)` fades in, holds, and fades out.
+`over({ alpha, size, color, ease })` changes how particles look over their life. Each key takes stops spread evenly from birth to death. Set one key or all three in one behavior.
 
-<Demo id="alpha-over-life" />
+### Opacity
 
-## Size over life
+`over({ alpha: [0, 1, 1, 0] })` fades in, holds, and fades out. The stops multiply the end fade.
 
-`sizeOverLife(...stops)` sets the size the same way. `sizeOverLife(1, 0)` shrinks away.
+<Demo id="over-alpha" />
 
-<Demo id="size-over-life" />
+### Size
 
-## Color over life
+`over({ size: [1, 0] })` shrinks away. The stops multiply the particle's size.
 
-`colorOverLife(...colors)` moves each particle through a color ramp. Any CSS color works, `var()` too. The ramp is prepared once as 32 colors, so a frame only picks one.
+<Demo id="over-size" />
 
-<Demo id="color-over-life" />
+### Color
+
+`over({ color: [...] })` moves each particle through a color ramp, in place of its own color. Any CSS color works, `var()` too. The ramp is prepared once as 32 colors, so a frame only picks one.
+
+<Demo id="over-color" />
+
+### Ease
+
+`ease` bends time before the stops are read. `ease: (t) => t * t` stays near the first stop longer, then moves fast at the end.
 
 ## Fade in
 
@@ -61,6 +69,6 @@ Behaviors run in order. Each one changes the same look.
 burst({
   spread: 360,
   even: true,
-  behaviors: [trail({ length: 8 }), glow(), colorOverLife("#fff", "#38bdf8", "#1e3a8a"), sizeOverLife(1, 0.3)],
+  behaviors: [trail({ length: 8 }), glow(), over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] })],
 });
 ```

@@ -1,6 +1,6 @@
 import { resolveColors } from "./colors.ts";
 import { confettiShapes } from "./shapes/confetti.ts";
-import { LIMIT, pool, stageOf, type Stage } from "./stage.ts";
+import { pool, stageOf, type Stage } from "./stage.ts";
 import type { Area, Behavior, EmitOptions, Owner, Particle, Physics, Range, Shape, Spawner } from "./types.ts";
 
 /** A bright palette that reads on light and dark pages. */
@@ -8,7 +8,7 @@ export const COLORS: readonly string[] = ["#ff5e7e", "#ffb020", "#ffe14d", "#3dd
 
 /** What each number option is when nothing sets it. */
 export const DEFAULTS: Readonly<
-  Physics & { count: number; angle: number; spread: number; scale: number; duration: number; emit: number; fade: number; rate: number }
+  Physics & { count: number; angle: number; spread: number; scale: number; duration: number; emit: number; fade: number; rate: number; shade: number }
 > = {
   count: 80,
   angle: 90,
@@ -22,6 +22,8 @@ export const DEFAULTS: Readonly<
   sway: 1,
   spin: 1,
   flip: 1,
+  roll: 1,
+  shade: 0.4,
   emit: 0.07,
   fade: 0.6,
   rate: 60,
@@ -73,6 +75,7 @@ export type Batch = {
   scale: number;
   duration: number;
   fade: number;
+  shade: number;
   owner: Owner;
   /** Particles made so far: colors go in turn and an even spread takes the next slot. */
   made: number;
@@ -91,7 +94,7 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
   const { from, canvas } = options;
   const element = from instanceof Element ? from : undefined;
   const doc = element?.ownerDocument ?? canvas?.ownerDocument ?? document;
-  const stage = stageOf(doc, canvas, options.zIndex);
+  const stage = stageOf(doc, canvas, options.zIndex, options.renderer);
   if (!stage) return;
 
   const spawner = typeof from === "function" ? from : undefined;
@@ -109,6 +112,7 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
     sway: options.sway ?? DEFAULTS.sway,
     spin: options.spin ?? DEFAULTS.spin,
     flip: options.flip ?? DEFAULTS.flip,
+    roll: options.roll ?? DEFAULTS.roll,
   };
   const behaviors = options.behaviors ?? [];
   const kinds = (options.shapes ?? confettiShapes).map((shape) => ({
@@ -135,6 +139,7 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
     scale: options.scale ?? DEFAULTS.scale,
     duration: (options.duration ?? DEFAULTS.duration) / 1000,
     fade: options.fade ?? DEFAULTS.fade,
+    shade: options.shade ?? DEFAULTS.shade,
     owner,
     made: 0,
   };
@@ -142,7 +147,7 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
 
 /**
  * Makes up to `count` particles of `batch` and returns how many it made (fewer when the canvas is
- * at `LIMIT`). Each waits up to `delay` seconds before it leaves. With `slots` (a burst's count),
+ * full). Each waits up to `delay` seconds before it leaves. With `slots` (a burst's count),
  * an even spread puts particle i at (i + 0.5) / slots of the fan: a clean ring. A stream does not
  * know its count, so it steps by the golden ratio, which fills the fan evenly at any count.
  *
@@ -153,7 +158,7 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
 export function make(batch: Batch, count: number, delay: number, slots?: number): number {
   const { stage, kinds, owner, random } = batch;
   const particles = stage.particles;
-  const room = Math.max(0, Math.min(count, LIMIT - particles.length));
+  const room = Math.max(0, Math.min(count, stage.painter.limit - particles.length));
   if (batch.follow) batch.area = centerOf(batch.follow, batch.canvas);
   const { area, spawner } = batch;
   const offset = spawner && batch.canvas ? batch.canvas.getBoundingClientRect() : { x: 0, y: 0 };
@@ -190,6 +195,10 @@ export function make(batch: Batch, count: number, delay: number, slots?: number)
     p.spin = turns ? (random() * 2 - 1) * 0.12 * physics.spin : 0;
     p.flip = flips ? random() * Math.PI : 0;
     p.flipSpeed = flips ? (0.06 + random() * 0.1) * physics.flip : 0;
+    // The second 3D axis turns slower and either way, so strips tumble instead of only flipping.
+    p.roll = flips ? random() * Math.PI : 0;
+    p.rollSpeed = flips ? (random() * 2 - 1) * 0.06 * physics.roll : 0;
+    p.shade = flips ? batch.shade : 0;
     p.sway = random() * TAU;
     p.swaySpeed = 0.05 + random() * 0.06;
     // The sway scales with the particle: a small burst from an icon swings less.

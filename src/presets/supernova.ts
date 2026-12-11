@@ -1,6 +1,5 @@
-import { colorOverLife } from "../behaviors/color-over-life.ts";
+import { over } from "../behaviors/over.ts";
 import { glow } from "../behaviors/glow.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
 import { trail } from "../behaviors/trail.ts";
 import { preset, type Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
@@ -24,7 +23,6 @@ export const supernova: Preset = preset({
   behaviors: [
     trail({ length: 5, width: 0.7, alpha: 0.4 }),
     glow(),
-    colorOverLife("#ffffff", "#e9d5ff", "#a855f7", "#312e81"),
-    sizeOverLife(1.4, 0.2),
+    over({ color: ["#ffffff", "#e9d5ff", "#a855f7", "#312e81"], size: [1.4, 0.2] }),
   ],
 });

@@ -1,9 +1,11 @@
+import type { Cell } from "../atlas.ts";
 import type { Shape, ShapeOptions } from "../types.ts";
 
-/** One load per URL, shared by every `image()` of that URL: a logo used in many bursts loads once. */
+/** One load per URL, shared by every `image()` and `sprite()` of that URL: a logo used in many bursts loads once. */
 const loads = new Map<string, { picture: HTMLImageElement; broken: boolean }>();
 
-const loadOf = (url: string) => {
+/** The loaded picture at `url`, or undefined while it loads or when it failed (it is then never drawn). */
+export const loaded = (url: string): HTMLImageElement | undefined => {
   let load = loads.get(url);
   if (!load) {
     const picture = new Image();
@@ -15,34 +17,37 @@ const loadOf = (url: string) => {
     picture.src = url;
     loads.set(url, (load = entry));
   }
-  return load;
+  return load.broken || !load.picture.complete || !load.picture.naturalWidth ? undefined : load.picture;
+};
+
+/** A source's size: an image's natural size, else its width and height. */
+export const sizeOf = (source: CanvasImageSource): { width: number; height: number } => {
+  const picture = source as CanvasImageSource & { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number };
+  return { width: picture.naturalWidth || picture.width || 0, height: picture.naturalHeight || picture.height || 0 };
 };
 
 /**
  * A picture: a URL (loaded once per URL, drawn once it has loaded) or any canvas image source
  * (an `<img>`, a canvas, an `ImageBitmap`). Without `aspect`, it keeps the picture's own shape, so
  * a wide logo stays wide. SVG files work too, also ones with no width and height of their own
- * (drawn square until the browser knows their shape). It does not flip by default.
+ * (drawn square). It does not flip by default.
  */
 export function image(source: string | CanvasImageSource, options: ShapeOptions = {}): Shape {
   const url = typeof source === "string" ? source : undefined;
-  if (url && typeof Image !== "undefined") loadOf(url);
+  if (url && typeof Image !== "undefined") loaded(url);
+  let cell: Cell | undefined;
   return {
     size: 16,
     flip: false,
     ...options,
-    draw(context, { w, h }) {
-      let picture = source as CanvasImageSource & { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number };
-      if (url) {
-        const load = loadOf(url);
-        // Not loaded yet, or broken (`drawImage` throws on a broken image).
-        if (load.broken || !load.picture.complete) return;
-        picture = load.picture;
-      }
-      const width = picture.naturalWidth || picture.width || 0;
-      const height = picture.naturalHeight || picture.height || 0;
-      const tall = options.aspect === undefined ? (width && height ? (w * height) / width : w) : h;
-      context.drawImage(picture, -w / 2, -tall / 2, w, tall);
+    picture() {
+      if (cell) return cell;
+      const picture = url ? loaded(url) : (source as CanvasImageSource);
+      if (!picture) return;
+      const { width, height } = sizeOf(picture);
+      // An SVG with no size of its own reports 0 until drawn: draw it square.
+      const side = width && height ? { width, height } : { width: 1, height: 1 };
+      return (cell = { source: picture, x: 0, y: 0, ...side, padX: 0, padY: 0 });
     },
   };
 }

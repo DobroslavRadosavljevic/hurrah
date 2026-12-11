@@ -25,7 +25,7 @@ description: Start particles on a ring, a line, an element's outline, or the pix
 
 ## The pixels of a word or a picture
 
-`sample(source, { box, gap, font })` finds the solid pixels of a text or an image, laid out in a box. Use it as `from` to make particles appear in that shape. Give it to `seek()` to fly particles into it. See [Seek a shape](/guides/motion#seek-a-shape).
+`sample(source, { box, gap, font })` finds the solid pixels of a text or an image, laid out in a box. Use it as `from` to make particles appear in that shape. Give it to `form()` to fly particles into it and morph to the next shape. See [Form shapes and morph](/guides/motion#form-shapes-and-morph).
 
 ```ts
 const logo = sample(logoImage, { box: header, gap: 4 });
