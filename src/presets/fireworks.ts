@@ -1,10 +1,11 @@
+import { explode } from "../behaviors/explode.ts";
+import { sizeOverLife } from "../behaviors/size-over-life.ts";
+import { trail } from "../behaviors/trail.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
 import { preset, type Preset } from "../preset.ts";
+import { sequence } from "../sequence.ts";
 import { circle } from "../shapes/circle.ts";
-import type { BurstOptions } from "../types.ts";
-import { sizeOverLife } from "../behaviors/size-over-life.ts";
-import { trail } from "../behaviors/trail.ts";
 
 const PALETTES = [
   ["#ff5e7e", "#ffd1dc"],
@@ -14,44 +15,55 @@ const PALETTES = [
   ["#3ddc97", "#d1fae5"],
 ];
 
+const spark = circle({ size: [3, 5], flip: false });
+
 /**
- * A short show: shells burst in an even ring with trails at random places over the top of the page, each in its own
- * two colors, one after another for about 2.5 seconds.
+ * A real show: six shells rise from the bottom of the page on short trails, one every 0.35s, and
+ * each bursts at its peak into an even ring of sparks in its own two colors. The shell is one
+ * particle whose life ends near its peak; `explode` turns its death into the ring, which keeps a
+ * little of the shell's speed. Timed on the engine's clock (`sequence`), so it pauses with the tab.
+ * Your options shape the shells; pass `from` to launch them all from one place.
  */
 export const fireworks: Preset = preset(
   {
-    count: 70,
-    spread: 360,
-    even: true,
-    behaviors: [trail({ length: 8, width: 0.5, alpha: 0.45 }), sizeOverLife(1, 0.4)],
-    speed: 0.62,
-    gravity: 0.32,
-    drag: 0.93,
-    duration: 2000,
+    count: 1,
+    angle: 90,
+    spread: 8,
+    speed: 1.5,
+    gravity: 1,
+    drag: 0.965,
+    sway: 0,
     emit: 0,
-    sway: 0.3,
-    shapes: [circle({ size: [3, 5], flip: false })],
+    duration: 1000,
+    fade: 0,
+    colors: ["#fff4d6"],
+    shapes: [circle({ size: 3.5, flip: false })],
+    behaviors: [
+      trail({ length: 10, width: 0.6, alpha: 0.5 }),
+      explode((shell) => ({
+        count: 70,
+        spread: 360,
+        even: true,
+        speed: 0.62,
+        gravity: 0.32,
+        drag: 0.93,
+        sway: 0.3,
+        duration: 1800,
+        inherit: 0.2,
+        colors: PALETTES[Math.floor(shell.seed * PALETTES.length)],
+        shapes: [spark],
+        behaviors: [trail({ length: 6, width: 0.5, alpha: 0.4 }), sizeOverLife(1, 0.3)],
+      })),
+    ],
   },
-  (options: BurstOptions) => {
+  (options) => {
     const { width, height } = sizeOf(options);
-    const shells: Promise<void>[] = [];
-    const fire = (index: number) => {
-      const area = options.from && !(options.from instanceof Element) ? options.from : undefined;
-      shells.push(
-        burst({
-          colors: PALETTES[index % PALETTES.length],
-          ...options,
-          from: area ?? { x: width * (0.15 + Math.random() * 0.7), y: height * (0.15 + Math.random() * 0.35) },
-        }),
-      );
-    };
-    return new Promise<unknown>((done) => {
-      for (let index = 0; index < 6; index++) {
-        setTimeout(() => {
-          fire(index);
-          if (index === 5) void Promise.all(shells).then(done);
-        }, index * 420);
-      }
-    });
+    return sequence(
+      Array.from({ length: 6 }, (_, index) => [
+        index * 350,
+        () => burst({ ...options, from: options.from ?? { x: width * (0.15 + Math.random() * 0.7), y: height + 10 } }),
+      ]),
+      { canvas: options.canvas },
+    );
   },
 );

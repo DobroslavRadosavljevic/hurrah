@@ -1,7 +1,7 @@
 import { resolveColors } from "./colors.ts";
 import { confettiShapes } from "./shapes/confetti.ts";
-import { LIMIT, stageOf, type Stage } from "./stage.ts";
-import type { Area, Behavior, EmitOptions, Owner, Particle, Physics, Range, Shape } from "./types.ts";
+import { LIMIT, pool, stageOf, type Stage } from "./stage.ts";
+import type { Area, Behavior, EmitOptions, Owner, Particle, Physics, Range, Shape, Spawner } from "./types.ts";
 
 /** A bright palette that reads on light and dark pages. */
 export const COLORS: readonly string[] = ["#ff5e7e", "#ffb020", "#ffe14d", "#3ddc97", "#38bdf8", "#8b5cf6", "#f472b6"];
@@ -27,12 +27,23 @@ export const DEFAULTS: Readonly<
   rate: 60,
 };
 
-/** Short local names, so the minifier shortens every call to one letter. */
-const random = Math.random;
 const TAU = Math.PI * 2;
 
-/** A number from a fixed value or a `[min, max]` range. */
-const pick = (range: Range): number => (typeof range === "number" ? range : range[0] + random() * (range[1] - range[0]));
+/**
+ * A small seeded random source (mulberry32): the same seed gives the same numbers in the same
+ * order, so a seeded burst plays the same every time. 32-bit state, one multiply-xorshift a call.
+ * @see https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
+export function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 
 /** One shape of a batch with everything resolved once: its colors, physics and behaviors. */
 type Kind = { shape: Shape; colors: readonly string[]; physics: Physics; behaviors: readonly Behavior[] };
@@ -45,6 +56,14 @@ type Kind = { shape: Shape; colors: readonly string[]; physics: Physics; behavio
 export type Batch = {
   stage: Stage;
   area: Area;
+  /** Set when `from` is a spawner: called per particle instead of `area`. */
+  spawner: Spawner | undefined;
+  /** Set with `follow`: the element whose center is measured again on each `make`. */
+  follow: Element | undefined;
+  canvas: HTMLCanvasElement | undefined;
+  random: () => number;
+  velocity: { x: number; y: number } | undefined;
+  depth: number;
   page: boolean;
   kinds: readonly Kind[];
   total: number;
@@ -59,6 +78,13 @@ export type Batch = {
   made: number;
 };
 
+/** The center of `element`, in the canvas's own px (viewport px for the page overlay). */
+const centerOf = (element: Element, canvas: HTMLCanvasElement | undefined): Area => {
+  const box = element.getBoundingClientRect();
+  const frame = canvas?.getBoundingClientRect();
+  return { x: box.left + box.width / 2 - (frame?.left ?? 0), y: box.top + box.height / 2 - (frame?.top ?? 0) };
+};
+
 /** Resolves `options` into a batch, or undefined where nothing can draw (a server, no canvas). */
 export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
   if (typeof window === "undefined" || options.signal?.aborted) return;
@@ -68,14 +94,10 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
   const stage = stageOf(doc, canvas, options.zIndex);
   if (!stage) return;
 
-  let area: Area;
-  if (element) {
-    const box = element.getBoundingClientRect();
-    const frame = canvas?.getBoundingClientRect();
-    area = { x: box.left + box.width / 2 - (frame?.left ?? 0), y: box.top + box.height / 2 - (frame?.top ?? 0) };
-  } else {
-    area = (from as Area | undefined) ?? { x: stage.width / 2, y: stage.height / 2 };
-  }
+  const spawner = typeof from === "function" ? from : undefined;
+  const area: Area = element
+    ? centerOf(element, canvas)
+    : ((spawner ? undefined : (from as Area | undefined)) ?? { x: stage.width / 2, y: stage.height / 2 });
 
   const host = element ?? canvas ?? doc.body;
   const palette = resolveColors(options.colors ?? COLORS, host);
@@ -98,6 +120,12 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
   return {
     stage,
     area,
+    spawner,
+    follow: options.follow ? element : undefined,
+    canvas,
+    random: options.seed === undefined ? Math.random : seeded(options.seed),
+    velocity: options.velocity,
+    depth: options.depth ?? 0,
     page: options.anchor === "page" && stage.overlay,
     kinds,
     total: kinds.reduce((sum, kind) => sum + (kind.shape.weight ?? 1), 0),
@@ -117,62 +145,76 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
  * at `LIMIT`). Each waits up to `delay` seconds before it leaves. With `slots` (a burst's count),
  * an even spread puts particle i at (i + 0.5) / slots of the fan: a clean ring. A stream does not
  * know its count, so it steps by the golden ratio, which fills the fan evenly at any count.
+ *
+ * Particles are reused from `pool` and written field by field (no object literal, no allocation).
+ * They are inserted by `depth`, so the draw order is the depth order; the common case, everything
+ * at depth 0, only appends.
  */
 export function make(batch: Batch, count: number, delay: number, slots?: number): number {
-  const { stage, area, kinds, owner } = batch;
-  const room = Math.max(0, Math.min(count, LIMIT - stage.particles.length));
-  for (let made = 0; made < room; made++) {
+  const { stage, kinds, owner, random } = batch;
+  const particles = stage.particles;
+  const room = Math.max(0, Math.min(count, LIMIT - particles.length));
+  if (batch.follow) batch.area = centerOf(batch.follow, batch.canvas);
+  const { area, spawner } = batch;
+  const offset = spawner && batch.canvas ? batch.canvas.getBoundingClientRect() : { x: 0, y: 0 };
+  // Where these go in the depth order: after every particle at the same depth or lower.
+  let at = particles.length;
+  while (at > 0 && particles[at - 1]!.depth > batch.depth) at--;
+  const made: Particle[] = at < particles.length ? [] : particles;
+  const pick = (range: Range) => (typeof range === "number" ? range : range[0] + random() * (range[1] - range[0]));
+  for (let n = 0; n < room; n++) {
     const index = batch.made++;
     let roll = random() * batch.total;
     let which = 0;
     while (which < kinds.length - 1 && (roll -= kinds[which]!.shape.weight ?? 1) >= 0) which++;
     const { shape, colors, physics, behaviors } = kinds[which]!;
+    const spot = spawner?.(random, index, offset);
     const share = batch.even ? (slots ? (index + 0.5) / slots : (index * 0.618034) % 1) : random();
-    const direction = batch.center + (share * 2 - 1) * batch.half;
+    const center = spot?.angle === undefined ? batch.center : (spot.angle * Math.PI) / 180;
+    const direction = center + (share * 2 - 1) * batch.half;
     const velocity = (11 + random() * 9) * physics.speed;
     const life = batch.duration * (0.7 + random() * 0.3);
     const w = pick(shape.size ?? 8);
     // A point jitters 4px each way, so a burst from one pixel still reads as a puff.
-    const x = area.x + (area.width ? random() * area.width : (random() * 2 - 1) * 4);
-    const y = area.y + (area.height ? random() * area.height : (random() * 2 - 1) * 4);
+    const x = spot ? spot.x : area.x + (area.width ? random() * area.width : (random() * 2 - 1) * 4);
+    const y = spot ? spot.y : area.y + (area.height ? random() * area.height : (random() * 2 - 1) * 4);
     const turns = shape.spin !== false;
     const flips = shape.flip !== false;
-    const particle: Particle = {
-      x,
-      y,
-      px: x,
-      py: y,
-      // Screen y grows down, so "up" (90°) is a negative y speed.
-      vx: Math.cos(direction) * velocity,
-      vy: -Math.sin(direction) * velocity,
-      angle: turns ? random() * TAU : 0,
-      spin: turns ? (random() * 2 - 1) * 0.12 * physics.spin : 0,
-      flip: flips ? random() * Math.PI : 0,
-      flipSpeed: flips ? (0.06 + random() * 0.1) * physics.flip : 0,
-      sway: random() * TAU,
-      swaySpeed: 0.05 + random() * 0.06,
-      // The sway scales with the particle: a small burst from an icon swings less.
-      swayWidth: (0.4 + random() * 0.7) * physics.sway * batch.scale,
-      age: -random() * delay,
-      life,
-      fade: Math.min(batch.fade, life * 0.4),
-      w,
-      h: w * pick(shape.aspect ?? 1),
-      color: colors[index % colors.length] ?? "#888",
-      scale: batch.scale,
-      drag: physics.drag,
-      gravity: 0.22 * physics.gravity,
-      wind: physics.wind,
-      seed: random(),
-      page: batch.page,
-      shape,
-      behaviors,
-      state: undefined,
-      owner,
-    };
-    for (const behavior of behaviors) behavior.init?.(particle);
-    stage.particles.push(particle);
+    const p = pool.pop() ?? ({} as Particle);
+    p.x = p.px = x;
+    p.y = p.py = y;
+    // Screen y grows down, so "up" (90°) is a negative y speed.
+    p.vx = Math.cos(direction) * velocity + (batch.velocity?.x ?? 0);
+    p.vy = -Math.sin(direction) * velocity + (batch.velocity?.y ?? 0);
+    p.angle = turns ? random() * TAU : 0;
+    p.spin = turns ? (random() * 2 - 1) * 0.12 * physics.spin : 0;
+    p.flip = flips ? random() * Math.PI : 0;
+    p.flipSpeed = flips ? (0.06 + random() * 0.1) * physics.flip : 0;
+    p.sway = random() * TAU;
+    p.swaySpeed = 0.05 + random() * 0.06;
+    // The sway scales with the particle: a small burst from an icon swings less.
+    p.swayWidth = (0.4 + random() * 0.7) * physics.sway * batch.scale;
+    p.age = -random() * delay;
+    p.life = life;
+    p.fade = Math.min(batch.fade, life * 0.4);
+    p.w = w;
+    p.h = w * pick(shape.aspect ?? 1);
+    p.color = colors[index % colors.length] ?? "#888";
+    p.scale = batch.scale;
+    p.drag = physics.drag;
+    p.gravity = 0.22 * physics.gravity;
+    p.wind = physics.wind;
+    p.seed = random();
+    p.page = batch.page;
+    p.depth = batch.depth;
+    p.shape = shape;
+    p.behaviors = behaviors;
+    p.owner = owner;
+    p.batch = batch;
+    for (const behavior of behaviors) behavior.init?.(p);
+    made.push(p);
   }
+  if (made !== particles) particles.splice(at, 0, ...made);
   owner.left += room;
   return room;
 }

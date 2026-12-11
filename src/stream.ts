@@ -6,7 +6,8 @@ import type { Owner, Stream, StreamOptions } from "./types.ts";
  * Emits particles steadily, `rate` a second, until `stop()`, the `for` time, or the signal. For
  * snow that falls while a page is open, sparks from a dragged item, a fountain under a button.
  * It runs on the engine's own 60 Hz clock, not on timers, so it pauses with the tab and spawns
- * the same amount on any screen. `done` resolves when the last particle is gone.
+ * the same amount on any screen. `rate` can be a function of time (a build-up), and with
+ * `follow` the stream measures its `from` element on every step, so it follows a dragged item. `done` resolves when the last particle is gone.
  * ```ts
  * const snow = stream({ ...snowfall, rate: 40 });
  * snow.stop();
@@ -24,7 +25,7 @@ export function stream(options: StreamOptions = {}): Stream {
     settle();
     return { stop() {}, done };
   }
-  const perStep = (options.rate ?? DEFAULTS.rate) / 60;
+  const rate = options.rate ?? DEFAULTS.rate;
   const steps = options.for === undefined ? Infinity : (options.for / 1000) * 60;
   let carry = 0;
   let ran = 0;
@@ -36,7 +37,8 @@ export function stream(options: StreamOptions = {}): Stream {
         release(owner);
         return false;
       }
-      carry += perStep;
+      // A rate function gets the seconds since the stream started, on the engine's clock.
+      carry += (typeof rate === "number" ? rate : Math.max(0, rate(ran / 60))) / 60;
       const count = Math.floor(carry);
       carry -= count;
       // Spread the step's particles over its 1/60s, so a fast stream does not come out in clumps.

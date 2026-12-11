@@ -1,3 +1,5 @@
+import type { Batch } from "./spawn.ts";
+
 /** A fixed number, or a `[min, max]` range picked per particle. */
 export type Range = number | readonly [min: number, max: number];
 
@@ -7,8 +9,23 @@ export type Range = number | readonly [min: number, max: number];
  */
 export type Area = Readonly<{ x: number; y: number; width?: number; height?: number }>;
 
-/** Where particles start: an element (from its center) or a point or box. */
-export type Origin = Element | Area;
+/**
+ * Where one particle starts, from a spawner: a place, and optionally its own direction in degrees
+ * (the burst's `spread` then fans around it): a ring throws outward, an outline away from the edge.
+ */
+export type SpawnPoint = { x: number; y: number; angle?: number };
+
+/**
+ * A start shape: called once per particle with the burst's random source, the particle's index,
+ * and where the canvas sits in the viewport (0, 0 for the page overlay), so a spawner measured
+ * from an element can return the canvas's own px. `ring()`, `line()`, `outline()` and `sample()`
+ * are spawners; any function of this shape is one too, and it can move over time (it is called
+ * when each particle is made).
+ */
+export type Spawner = (random: () => number, index: number, offset: { x: number; y: number }) => SpawnPoint;
+
+/** Where particles start: an element (from its center), a point or box, or a spawner. */
+export type Origin = Element | Area | Spawner;
 
 /**
  * How a particle moves. A burst sets these for all its particles; a shape's `physics` overrides
@@ -47,6 +64,13 @@ export interface Behavior {
    * particle early.
    */
   step?(particle: Particle, width: number, height: number): boolean | void;
+  /**
+   * When something happens to the particle: `death` (its life ended, or a behavior ended it),
+   * `out` (it left the canvas), `land` (it hit a floor or an element, from `bounce` and `land`),
+   * `arrive` (it reached an `attract` target), or any name a behavior sends with `signal()`.
+   * Not sent when its burst was aborted or cleared.
+   */
+  event?(particle: Particle, name: string): void;
   /** Every frame, before the draw: change the look (fade, size, color, blend). */
   look?(particle: Particle, look: Look): void;
   /**
@@ -98,10 +122,18 @@ export interface Particle {
   page: boolean;
   shape: Shape;
   behaviors: readonly Behavior[];
-  /** Free space for behaviors' per-particle data, made by the first behavior that needs it. */
+  /** Draw order: higher draws on top. From the burst's `depth`. */
+  depth: number;
+  /**
+   * Free space for behaviors' per-particle data, made by the first behavior that needs it. Particle
+   * objects are reused after they die, and so is this: a behavior's `init` writes its own keys
+   * fresh (it may reuse a buffer it finds there, as `trail` does).
+   */
   state: Record<string, unknown> | undefined;
   /** @internal The burst it belongs to. */
   owner: Owner;
+  /** @internal The batch that made it: its canvas, anchor and random source. */
+  batch: Batch;
 }
 
 /** @internal A burst or stream still in flight: its particles left, and the promise to settle. */
@@ -144,6 +176,14 @@ export type ShapeOptions = Pick<Shape, "size" | "aspect" | "weight" | "colors" |
 export interface EmitOptions extends Partial<Physics> {
   /** Where it starts. Default: the center of the viewport (or of `canvas`). */
   from?: Origin;
+  /** Measure a `from` element again each time particles are made: a stream that follows a dragged item. */
+  follow?: boolean;
+  /** A speed every particle starts with on top of its own throw, px a step: throw from something moving. */
+  velocity?: { x: number; y: number };
+  /** Draw order: particles with a higher depth draw on top of lower ones. Default 0. */
+  depth?: number;
+  /** A seed for the random choices: the same seed gives the same burst every time. Default: random. */
+  seed?: number;
   /** What to throw. Default: confetti (strips and dots). */
   shapes?: readonly Shape[];
   /**
@@ -186,8 +226,8 @@ export interface BurstOptions extends EmitOptions {
 }
 
 export interface StreamOptions extends EmitOptions {
-  /** Particles per second. Default 60. */
-  rate?: number;
+  /** Particles per second, or a function of the seconds since it started (a build-up, a pulse). Default 60. */
+  rate?: number | ((seconds: number) => number);
   /** How long it runs, in ms. Default: until `stop()` or the signal aborts. */
   for?: number;
 }

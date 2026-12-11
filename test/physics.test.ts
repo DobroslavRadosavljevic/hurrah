@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { at } from "../src/behaviors/curve.ts";
-import { bounce, burst, rect, stream, trail } from "../src/index.ts";
-import { step } from "../src/stage.ts";
+import { align, bounce, burst, on, rect, seeded, stream, trail } from "../src/index.ts";
+import type { Batch } from "../src/spawn.ts";
+import { ALIVE, DEAD, OUT, signal, step } from "../src/stage.ts";
 import type { Particle } from "../src/types.ts";
 
 const particle = (overrides: Partial<Particle> = {}): Particle => ({
@@ -33,8 +34,10 @@ const particle = (overrides: Partial<Particle> = {}): Particle => ({
   page: false,
   shape: rect(),
   behaviors: [],
+  depth: 0,
   state: undefined,
   owner: { left: 1, done: () => {} },
+  batch: { stage: { left: 0, top: 0 } } as unknown as Batch,
   ...overrides,
 });
 
@@ -54,27 +57,27 @@ describe("step", () => {
 
   test("a particle waiting for its turn only ages", () => {
     const p = particle({ age: -0.05 });
-    expect(step(p, 1000, 1000)).toBe(true);
+    expect(step(p, 1000, 1000)).toBe(ALIVE);
     expect(p.y).toBe(100);
   });
 
   test("ends with its life, under the bottom, and past a side", () => {
-    expect(step(particle({ age: 10 }), 1000, 1000)).toBe(false);
-    expect(step(particle({ y: 1041 }), 1000, 1000)).toBe(false);
-    expect(step(particle({ x: -101 }), 1000, 1000)).toBe(false);
-    expect(step(particle({ x: 1101 }), 1000, 1000)).toBe(false);
+    expect(step(particle({ age: 10 }), 1000, 1000)).toBe(DEAD);
+    expect(step(particle({ y: 1041 }), 1000, 1000)).toBe(OUT);
+    expect(step(particle({ x: -101 }), 1000, 1000)).toBe(OUT);
+    expect(step(particle({ x: 1101 }), 1000, 1000)).toBe(OUT);
   });
 
   test("a rising particle ends once it is over the top with nothing to pull it back", () => {
-    expect(step(particle({ y: -41, vy: -1, gravity: -0.05 }), 1000, 1000)).toBe(false);
+    expect(step(particle({ y: -41, vy: -1, gravity: -0.05 }), 1000, 1000)).toBe(OUT);
     // Thrown up but falling back (gravity down): it stays, confetti comes back into view.
-    expect(step(particle({ y: -41, vy: -1, gravity: 0.22 }), 1000, 1000)).toBe(true);
+    expect(step(particle({ y: -41, vy: -1, gravity: 0.22 }), 1000, 1000)).toBe(ALIVE);
   });
 
   test("a behavior's step runs after the physics and can end the particle", () => {
     const seen: number[] = [];
     const p = particle({ behaviors: [{ step: (q) => void seen.push(q.y) }, { step: () => false }] });
-    expect(step(p, 1000, 1000)).toBe(false);
+    expect(step(p, 1000, 1000)).toBe(DEAD);
     expect(seen[0]).toBeLessThan(100);
   });
 
@@ -100,6 +103,34 @@ describe("step", () => {
     for (let index = 0; index < 400; index++) step(p, 1e9, 1e9);
     expect(p.vx).toBeCloseTo(1, 3);
   });
+});
+
+test("a seed gives the same numbers every time", () => {
+  const a = seeded(42);
+  const b = seeded(42);
+  const first = [a(), a(), a()];
+  expect([b(), b(), b()]).toEqual(first);
+  expect(first.every((value) => value >= 0 && value < 1)).toBe(true);
+  expect(seeded(43)()).not.toBe(first[0]);
+});
+
+test("on() hears events, and bounce sends land on a hard hit", () => {
+  const heard: string[] = [];
+  const p = particle({ y: 990, vy: 20, behaviors: [bounce(), on("land", () => heard.push("land"))] });
+  step(p, 1000, 1000);
+  expect(heard).toEqual(["land"]);
+  signal(p, "custom");
+  expect(heard).toEqual(["land"]);
+  // An aborted burst's particles send nothing.
+  p.owner.left = 0;
+  signal(p, "land");
+  expect(heard).toEqual(["land"]);
+});
+
+test("align points a particle the way it moves", () => {
+  const p = particle({ vx: 0, vy: -10, gravity: 0, behaviors: [align()] });
+  step(p, 1000, 1000);
+  expect(p.angle).toBeCloseTo(-Math.PI / 2, 1);
 });
 
 test("stops spread evenly over a life", () => {

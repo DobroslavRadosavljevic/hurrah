@@ -7,6 +7,19 @@ const MAX_RATIO = 2;
 export const LIMIT = 5000;
 
 /**
+ * Dead particle objects, kept for the next burst: making 80 particles then reuses objects instead
+ * of allocating them, so a page that bursts often makes no garbage for the collector. Capped at
+ * `LIMIT`, the most a canvas holds anyway.
+ */
+export const pool: Particle[] = [];
+
+/**
+ * Counts frames on every stage. Behaviors that measure the page (an element's box) keep the
+ * frame they measured in and measure again only in a new one: one layout read per frame at most.
+ */
+export const clock: { frame: number } = { frame: 0 };
+
+/**
  * Something that adds particles while the stage runs: a stream. `tick` runs once per step and
  * returns false when it is done. `owner` lets `clear()` stop it.
  */
@@ -35,6 +48,14 @@ export type Stage = {
   scrollX: number;
   scrollY: number;
   overlay: boolean;
+  /** Where the canvas sits in the viewport, per frame (0, 0 for the overlay): for page targets. */
+  left: number;
+  top: number;
+  /**
+   * Work that adds particles, queued while the step loop runs (a child burst from a dying
+   * particle) and run right after it, so the loop never sees the list change under it.
+   */
+  queue: (() => void)[];
   stop: () => void;
 };
 
@@ -63,27 +84,25 @@ function fit(stage: Stage, view: Window) {
   stage.dirty = false;
 }
 
+/** What `step` says about a particle: it lives on, it died, or it left the canvas. */
+export const ALIVE = 0;
+export const DEAD = 1;
+export const OUT = 2;
+
 /**
  * One 60 Hz step (so a 120 Hz screen runs the same physics as a 60 Hz one): a drag on the speed
  * and a gravity and wind added to it, so a fall reaches a steady speed of gravity / (1 - drag)
- * instead of speeding up. False once the particle is done: its life is over, or it left the
- * canvas where nothing shows (40px under the bottom, 100px past a side, or 40px over the top while
- * it rises with no pull to bring it back). A particle waiting for its turn only ages.
+ * instead of speeding up. Returns `DEAD` once its life is over or a behavior ends it, `OUT` once
+ * it left the canvas where nothing shows (40px under the bottom, 100px past a side, or 40px over
+ * the top while it rises with no pull to bring it back). A particle waiting for its turn only ages.
  */
-export function step(p: Particle, width: number, height: number): boolean {
+export function step(p: Particle, width: number, height: number): number {
   p.px = p.x;
   p.py = p.y;
   p.age += 1 / 60;
-  if (p.age < 0) return true;
-  if (
-    p.age >= p.life ||
-    p.y > height + 40 ||
-    p.x < -100 ||
-    p.x > width + 100 ||
-    (p.y < -40 && p.vy <= 0 && p.gravity <= 0)
-  ) {
-    return false;
-  }
+  if (p.age < 0) return ALIVE;
+  if (p.age >= p.life) return DEAD;
+  if (p.y > height + 40 || p.x < -100 || p.x > width + 100 || (p.y < -40 && p.vy <= 0 && p.gravity <= 0)) return OUT;
   p.vx = p.vx * p.drag + p.wind;
   p.vy = p.vy * p.drag + p.gravity;
   p.sway += p.swaySpeed;
@@ -91,8 +110,16 @@ export function step(p: Particle, width: number, height: number): boolean {
   p.y += p.vy;
   p.angle += p.spin;
   p.flip += p.flipSpeed;
-  for (const behavior of p.behaviors) if (behavior.step?.(p, width, height) === false) return false;
-  return true;
+  for (const behavior of p.behaviors) if (behavior.step?.(p, width, height) === false) return DEAD;
+  return ALIVE;
+}
+
+/**
+ * Tells every behavior of `p` that `name` happened (`land`, `arrive`, or your own), unless its
+ * burst was aborted. Behaviors such as `bounce` and `attract` send it; `on()` listens.
+ */
+export function signal(p: Particle, name: string): void {
+  if (p.owner.left > 0) for (const behavior of p.behaviors) behavior.event?.(p, name);
 }
 
 /** Ends one particle's (or a stream's) hold on its owner; the promise settles at the last. */
@@ -115,14 +142,21 @@ const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };
  * One frame. First the page scroll for anchored particles; then the whole 60 Hz steps the time
  * since the last frame holds (capped at 6, 0.1s, so a tab that comes back does not fast-forward),
  * each running the streams and then every particle; then one draw of every particle, placed
- * between its last two steps. Dead particles are swap-removed: order does not matter and
- * `splice` would shift. `fillStyle` and the blend are written only when they change.
+ * between its last two steps. Dead particles are compacted out in order and go back to the pool;
+ * queued child bursts run after each step. `fillStyle` and the blend are written only when they
+ * change.
  */
 function frame(stage: Stage, view: Window, now: number) {
   const { particles, context, emitters } = stage;
   stage.carry += stage.last ? Math.min((now - stage.last) * 0.06, 6) : 0;
   stage.last = now;
   if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) fit(stage, view);
+  clock.frame++;
+  if (!stage.overlay) {
+    const box = stage.canvas.getBoundingClientRect();
+    stage.left = box.left;
+    stage.top = box.top;
+  }
   if (stage.overlay) {
     const dx = view.scrollX - stage.scrollX;
     const dy = view.scrollY - stage.scrollY;
@@ -146,18 +180,26 @@ function frame(stage: Stage, view: Window, now: number) {
         if (index < emitters.length) emitters[index] = tail;
       }
     }
-    for (let index = particles.length - 1; index >= 0; index--) {
+    // Compacted in place, in order: the draw order (oldest under newest, by depth) never jumps.
+    // Swap-removing moved the last particle into the hole, and overlapping ones flipped.
+    let kept = 0;
+    for (let index = 0; index < particles.length; index++) {
       const p = particles[index]!;
-      if (p.owner.left <= 0 || !step(p, stage.width, stage.height)) {
-        const tail = particles.pop()!;
-        if (index < particles.length) particles[index] = tail;
-        release(p.owner);
+      const fate = p.owner.left > 0 ? step(p, stage.width, stage.height) : DEAD;
+      if (fate === ALIVE) {
+        particles[kept++] = p;
+        continue;
       }
+      signal(p, fate === OUT ? "out" : "death");
+      release(p.owner);
+      if (pool.length < LIMIT) pool.push(p);
     }
+    particles.length = kept;
+    if (stage.queue.length > 0) for (const work of stage.queue.splice(0)) work();
   }
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, stage.canvas.width, stage.canvas.height);
-  if (particles.length === 0 && emitters.length === 0) {
+  if (particles.length === 0 && emitters.length === 0 && stage.queue.length === 0) {
     stage.stop();
     return;
   }
@@ -244,6 +286,9 @@ export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147
     scrollX: view.scrollX,
     scrollY: view.scrollY,
     overlay: !target,
+    left: 0,
+    top: 0,
+    queue: [],
     // Only a frame calls this, when its stage is empty, so no frame of this stage is still queued
     // and a new stage for the same key is never removed by an old one.
     stop() {
