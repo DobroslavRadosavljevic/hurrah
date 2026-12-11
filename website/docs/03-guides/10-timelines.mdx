@@ -8,8 +8,8 @@ description: Fire effects in order on the engine's clock.
 <Demo id="sequence" />
 
 ```ts
-import { burst, sequence } from "particle-burst";
-import { fireworks } from "particle-burst/presets/fireworks";
+import { burst, sequence } from "hurrah";
+import { fireworks } from "hurrah/presets/fireworks";
 
 await sequence([
   [0, () => burst({ from: { x: 0, y: innerHeight }, angle: 60 })],

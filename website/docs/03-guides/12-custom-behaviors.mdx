@@ -16,7 +16,7 @@ A behavior is a plain object with optional hooks. The engine calls each hook at 
 ## A magnet
 
 ```ts
-import type { Behavior } from "particle-burst";
+import type { Behavior } from "hurrah";
 
 /** Pulls every particle toward a point. */
 export const magnet = (x: number, y: number, strength = 0.02): Behavior => ({
@@ -67,7 +67,7 @@ export const countBounces = (): Behavior => ({
 `locate(target, particle)` returns where a target is now, in the canvas's px. `boxOf(element, particle)` returns an element's box. Both measure each element at most once a frame.
 
 ```ts
-import { locate, type Behavior, type Target } from "particle-burst";
+import { locate, type Behavior, type Target } from "hurrah";
 
 export const orbit = (target: Target): Behavior => ({
   step(p) {

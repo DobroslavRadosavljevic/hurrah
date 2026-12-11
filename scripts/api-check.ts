@@ -13,7 +13,7 @@ setTimeout(() => {
 }, 90_000).unref();
 
 const PAGE = "http://localhost:4321/#confetti";
-const run = browser("particle-burst-api-check");
+const run = browser("hurrah-api-check");
 
 run("open", PAGE);
 run("wait", "1500");

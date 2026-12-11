@@ -12,7 +12,7 @@ Press any card to fire its preset on this page. A stream preset runs until you p
 Import a preset from its own path and call it. It returns what `burst()` returns: a promise.
 
 ```ts
-import { confetti } from "particle-burst/presets/confetti";
+import { confetti } from "hurrah/presets/confetti";
 
 await confetti({ from: button });
 ```
@@ -36,7 +36,7 @@ The `logo` preset throws your logo with confetti in your brand colors. The logos
 <Demo id="logo" />
 
 ```ts
-import { logo } from "particle-burst/presets/logo";
+import { logo } from "hurrah/presets/logo";
 
 logo({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
 ```
@@ -55,7 +55,7 @@ Use your own logo, or a logo you have the right to use. The package ships no com
 The `spell` preset throws confetti out of the button. The confetti spells each word in turn, then bursts apart. It uses as many pieces as the longest word needs, at most 900.
 
 ```ts
-import { spell } from "particle-burst/presets/spell";
+import { spell } from "hurrah/presets/spell";
 
 spell({ from: button, words: ["THANK", "YOU"], box: heading });
 ```
@@ -69,7 +69,7 @@ spell({ from: button, words: ["THANK", "YOU"], box: heading });
 The `pile` preset drops confetti from the top edge onto the elements you name. The confetti piles up and slides off their edges.
 
 ```ts
-import { pile } from "particle-burst/presets/pile";
+import { pile } from "hurrah/presets/pile";
 
 pile({ on: ".card" });
 ```
@@ -81,7 +81,7 @@ pile({ on: ".card" });
 The `assemble` preset throws confetti out of the button. The confetti assembles into your logo, holds it, then bursts apart. Use a logo with a transparent background, so its shape reads.
 
 ```ts
-import { assemble } from "particle-burst/presets/assemble";
+import { assemble } from "hurrah/presets/assemble";
 
 assemble({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
 ```
@@ -104,7 +104,7 @@ assemble({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
 `snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen`, `confetti-rain`, `fountain` and `sparkler` are streams. `blizzard` and `downpour` draw thousands of particles with the [WebGL renderer](/guides/webgl). They return the stream, so you can stop it.
 
 ```ts
-import { snowfall } from "particle-burst/presets/snowfall";
+import { snowfall } from "hurrah/presets/snowfall";
 
 const snow = snowfall();
 snow.stop();
@@ -123,7 +123,7 @@ A preset ships 4.5 to 7.7 kB gzip with the engine included. A preset never impor
 `preset()` turns options into a reusable effect. `streamPreset()` does the same for a stream.
 
 ```ts
-import { HEART, over, path, preset } from "particle-burst";
+import { HEART, over, path, preset } from "hurrah";
 
 export const valentine = preset({
   count: 50,
@@ -136,7 +136,7 @@ export const valentine = preset({
 A preset that fires more than one burst passes a function as the second argument. The function gets the merged options:
 
 ```ts
-import { burst, preset } from "particle-burst";
+import { burst, preset } from "hurrah";
 
 export const twin = preset({ count: 60 }, (options) =>
   Promise.all([burst({ ...options, angle: 60 }), burst({ ...options, angle: 120 })]),

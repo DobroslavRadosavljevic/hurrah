@@ -1,4 +1,4 @@
-import type { Preset, Stream, StreamPreset } from "particle-burst";
+import type { Preset, Stream, StreamPreset } from "hurrah";
 import { useRef, useState } from "react";
 
 import { CATEGORIES, PRESETS } from "../../catalog/presets.ts";
@@ -57,7 +57,7 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
         </span>
       </div>
       <span className="flex-1 text-sm text-muted-foreground">{entry.meta.blurb}</span>
-      <code className="block truncate font-mono text-xs text-muted-foreground">particle-burst/presets/{entry.name}</code>
+      <code className="block truncate font-mono text-xs text-muted-foreground">hurrah/presets/{entry.name}</code>
       <button
         ref={button}
         type="button"

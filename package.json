@@ -1,7 +1,7 @@
 {
-  "name": "particle-burst",
+  "name": "hurrah",
   "version": "0.1.0",
-  "description": "Confetti and any other particle burst on one canvas. Zero dependencies, about 2 kB.",
+  "description": "A small particle engine: confetti, fireworks, snow, ribbons and any particle you define, on one canvas. Zero dependencies, about 4 kB.",
   "keywords": ["confetti", "particles", "canvas", "burst", "celebration", "emoji", "animation"],
   "license": "MIT",
   "author": "Dobroslav Radosavljevič",

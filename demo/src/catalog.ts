@@ -1,4 +1,4 @@
-import { COLORS, type Preset, type StreamPreset } from "particle-burst";
+import { COLORS, type Preset, type StreamPreset } from "hurrah";
 
 import { CATEGORIES, PRESETS as META, type Category } from "../../catalog/presets.ts";
 import sizes from "./sizes.json";

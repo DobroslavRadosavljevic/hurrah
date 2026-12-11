@@ -37,7 +37,7 @@ burst({ from: logo, count: logo.points.length / 2, speed: 0.05, gravity: 0 });
 A spawner gets a random source, the particle's index, and the canvas's place in the viewport. It returns `{ x, y, angle? }`.
 
 ```ts
-import { burst, type Spawner } from "particle-burst";
+import { burst, type Spawner } from "hurrah";
 
 const spiral: Spawner = (random, index) => {
   const turn = index * 0.3;

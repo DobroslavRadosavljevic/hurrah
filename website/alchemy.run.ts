@@ -11,7 +11,7 @@ import * as Effect from "effect/Effect";
  * @see https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/
  */
 export default Alchemy.Stack(
-  "particle-burst-docs",
+  "hurrah-docs",
   {
     providers: Cloudflare.providers(),
     state: Cloudflare.state(),
@@ -19,7 +19,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const site = yield* Cloudflare.Website.StaticSite("Docs", {
       // A fixed name gives a clean workers.dev URL; the derived one ends in a random suffix.
-      name: "particle-burst-docs",
+      name: "hurrah-docs",
       command: "bun run build",
       outdir: "dist",
       assets: {

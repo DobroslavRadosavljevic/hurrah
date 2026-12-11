@@ -1,4 +1,4 @@
-import { DEFAULTS, type BurstOptions } from "particle-burst";
+import { DEFAULTS, type BurstOptions } from "hurrah";
 
 import type { Entry } from "../catalog.ts";
 
@@ -61,7 +61,7 @@ export function codeFor(entry: Entry, overrides: Overrides): string {
       : inline.length <= 38
         ? inline
         : `${entry.id}({\n${parts.map((part) => `  ${part},`).join("\n")}\n});`;
-  const from = `"particle-burst/presets/${entry.name}"`;
+  const from = `"hurrah/presets/${entry.name}"`;
   // One line when it fits the inspector's code box (about 38 characters), else broken after "from".
   const head = `import { ${entry.id} } from`;
   const line = `${head} ${from};`.length <= 38 ? `${head} ${from};` : `${head}\n  ${from};`;

@@ -8,7 +8,7 @@ description: Emit particles steadily, change the rate over time, and follow a mo
 <Demo id="stream" />
 
 ```ts
-import { stream } from "particle-burst";
+import { stream } from "hurrah";
 
 const rain = stream({ rate: 40, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
 
@@ -42,7 +42,7 @@ stream({ from: draggedItem, follow: true, rate: 90 });
 `clear()` stops every stream and removes every particle on every canvas.
 
 ```ts
-import { clear } from "particle-burst";
+import { clear } from "hurrah";
 
 clear();
 ```

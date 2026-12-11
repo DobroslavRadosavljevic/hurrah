@@ -36,8 +36,8 @@ import {
   vortex,
   webgl,
   wind,
-} from "particle-burst";
-import { logo } from "particle-burst/presets/logo";
+} from "hurrah";
+import { logo } from "hurrah/presets/logo";
 
 /** A slider of a demo: which value it sets, its range, and where it starts. */
 export type Control = { key: string; label: string; min: number; max: number; step: number; value: number };
@@ -402,7 +402,7 @@ export const DEMOS: Record<string, DemoSpec> = {
     controls: [{ key: "count", label: "count", min: 1000, max: 20000, step: 1000, value: 8000 }],
     run: ({ canvas, button, values }) =>
       burst({ from: button, canvas, renderer: webgl, count: values.count, spread: 360, speed: 1.2, scale: 0.7, duration: 3200 }),
-    code: (v) => `import { burst, webgl } from "particle-burst";\nburst({ from: button, renderer: webgl, count: ${v.count}, spread: 360 });`,
+    code: (v) => `import { burst, webgl } from "hurrah";\nburst({ from: button, renderer: webgl, count: ${v.count}, spread: 360 });`,
   },
   explode: {
     label: "Launch",

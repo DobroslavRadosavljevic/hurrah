@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ENTRIES } from "../catalog.ts";
 import { CopyButton } from "./copy-button.tsx";
 
-const INSTALL = "bun add particle-burst";
+const INSTALL = "bun add hurrah";
 
 export function Header() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
@@ -18,7 +18,7 @@ export function Header() {
     <header className="header">
       <a className="brand" href="#">
         <img src="/mark.png" alt="" width={28} height={28} />
-        <span className="brand-name">particle-burst</span>
+        <span className="brand-name">hurrah</span>
         <span className="chip">v0.1.0</span>
       </a>
       <p className="tagline">{ENTRIES.length} effects. Zero dependencies. Each preset is about 5 kB.</p>
@@ -29,7 +29,7 @@ export function Header() {
         </div>
         <a
           className="icon-button"
-          href="https://github.com/DobroslavRadosavljevic/particle-burst"
+          href="https://github.com/DobroslavRadosavljevic/hurrah"
           target="_blank"
           rel="noreferrer"
           aria-label="GitHub repository (opens in a new tab)"

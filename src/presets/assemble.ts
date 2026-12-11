@@ -34,7 +34,7 @@ export const assemble: Preset<AssembleOptions> = preset<AssembleOptions>(
       picture.src = image;
       // A picture that fails to load gives no shape, and nothing fires: say why.
       await picture.decode().catch((error: unknown) => {
-        throw new Error(`particle-burst assemble: could not load ${image}`, { cause: error });
+        throw new Error(`hurrah assemble: could not load ${image}`, { cause: error });
       });
       source = picture;
     }

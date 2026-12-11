@@ -1,4 +1,4 @@
-import type { Stream } from "particle-burst";
+import type { Stream } from "hurrah";
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { DEMOS } from "../lib/demos.ts";

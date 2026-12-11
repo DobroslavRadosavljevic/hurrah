@@ -14,8 +14,8 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "paths": {
-      "particle-burst": ["../src/index.ts"],
-      "particle-burst/presets/*": ["../src/presets/*.ts"]
+      "hurrah": ["../src/index.ts"],
+      "hurrah/presets/*": ["../src/presets/*.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

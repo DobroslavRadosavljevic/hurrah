@@ -1,12 +1,12 @@
 ---
 title: Installation
-description: Add particle-burst to your project and use it with any framework.
+description: Add hurrah to your project and use it with any framework.
 ---
 
 ## Install the package
 
 ```package-install
-npm i particle-burst
+npm i hurrah
 ```
 
 The package is plain ES modules with TypeScript types. It has no dependencies.
@@ -18,7 +18,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
 <Tabs param="framework">
   <Tab title="JavaScript">
     ```ts
-    import { burst } from "particle-burst";
+    import { burst } from "hurrah";
 
     document.querySelector("#save")?.addEventListener("click", (event) => {
       void burst({ from: event.currentTarget as Element });
@@ -27,7 +27,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
   </Tab>
   <Tab title="React">
     ```tsx
-    import { burst } from "particle-burst";
+    import { burst } from "hurrah";
 
     export function SaveButton() {
       return <button onClick={(event) => void burst({ from: event.currentTarget })}>Save</button>;
@@ -37,7 +37,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
   <Tab title="Vue">
     ```vue
     <script setup lang="ts">
-    import { burst } from "particle-burst";
+    import { burst } from "hurrah";
     </script>
 
     <template>
@@ -48,7 +48,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
   <Tab title="Svelte">
     ```svelte
     <script lang="ts">
-      import { burst } from "particle-burst";
+      import { burst } from "hurrah";
     </script>
 
     <button onclick={(event) => burst({ from: event.currentTarget })}>Save</button>
@@ -62,7 +62,7 @@ You can import the package on the server. With no `window`, `burst()`, `stream()
 
 ## Browser support
 
-particle-burst uses Canvas 2D, `ResizeObserver`, `Path2D` and `roundRect`. All current versions of Chrome, Edge, Firefox and Safari support them.
+hurrah uses Canvas 2D, `ResizeObserver`, `Path2D` and `roundRect`. All current versions of Chrome, Edge, Firefox and Safari support them.
 
 ## Accessibility
 

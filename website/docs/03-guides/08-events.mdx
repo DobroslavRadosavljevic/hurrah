@@ -3,7 +3,7 @@ title: Events and child bursts
 description: Hooks for sounds, haptics and counters, and bursts that start from a particle.
 ---
 
-Things that happen to a particle are events. particle-burst plays no sounds. It gives you hooks.
+Things that happen to a particle are events. hurrah plays no sounds. It gives you hooks.
 
 | Event | When |
 | --- | --- |
@@ -25,7 +25,7 @@ An aborted or cleared burst sends no events.
 <Demo id="collide-floor" />
 
 ```ts
-import { burst, collide, on } from "particle-burst";
+import { burst, collide, on } from "hurrah";
 
 burst({ behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
 ```
@@ -69,7 +69,7 @@ burst({
 `children(particle, options)` starts a burst where a particle is. Call it from any behavior hook. This rain drop splashes when it hits the floor:
 
 ```ts
-import { children, type Behavior } from "particle-burst";
+import { children, type Behavior } from "hurrah";
 
 const splash: Behavior = {
   step(p, _, height) {
@@ -85,7 +85,7 @@ const splash: Behavior = {
 `signal(particle, name)` sends an event to every behavior of the particle.
 
 ```ts
-import { on, signal, type Behavior } from "particle-burst";
+import { on, signal, type Behavior } from "hurrah";
 
 const halfway: Behavior = {
   // Particle objects are reused, so init resets the flag.

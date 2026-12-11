@@ -1,4 +1,4 @@
-import type { Area } from "particle-burst";
+import type { Area } from "hurrah";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ENTRIES } from "./catalog.ts";

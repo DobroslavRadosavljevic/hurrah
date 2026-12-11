@@ -49,7 +49,7 @@ void main() {
  * and are skipped; a shape that changes as it ages shows its first look (it is cached); blends
  * other than `lighter` (`glow`) draw as normal. Use the 2D renderer for those effects.
  * ```ts
- * import { burst, webgl } from "particle-burst";
+ * import { burst, webgl } from "hurrah";
  * burst({ count: 20000, renderer: webgl });
  * ```
  * When the browser has no WebGL2, the canvas gets no painter and bursts on it draw nothing, as on a
@@ -72,7 +72,7 @@ export const webgl: Renderer = (canvas) => {
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`particle-burst webgl: ${gl.getShaderInfoLog(shader)}`);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`hurrah webgl: ${gl.getShaderInfoLog(shader)}`);
     return shader;
   };
   const setup = () => {
@@ -80,7 +80,7 @@ export const webgl: Renderer = (canvas) => {
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`particle-burst webgl: ${gl.getProgramInfoLog(program)}`);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`hurrah webgl: ${gl.getProgramInfoLog(program)}`);
     gl.useProgram(program);
     size = gl.getUniformLocation(program, "size");
     texel = gl.getUniformLocation(program, "texel");

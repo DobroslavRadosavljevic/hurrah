@@ -1,13 +1,13 @@
-# particle-burst
+# hurrah
 
 A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 4.3 kB gzip. Each of the 49 presets ships about 4.5 to 7.7 kB with the engine included. Paper tumbles in 3D, streamers are real ribbons, particles hit your page's elements, form words and morph between shapes, pop on click, and feel wind across every effect. A WebGL renderer draws up to 50,000 particles.
 
 ```sh
-bun add particle-burst
+bun add hurrah
 ```
 
 ```ts
-import { burst } from "particle-burst";
+import { burst } from "hurrah";
 
 button.addEventListener("click", (event) => {
   void burst({ from: event.currentTarget as Element });
@@ -27,15 +27,15 @@ The engine has five kinds of parts. Each lives in its own module, so a bundle ke
 | **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `ribbon` (a twisting streamer), `path`, `text`, `image`, `sprite` (animated)    |
 | **Behaviors**| What a particle does over its life                                 | Look: `over`, `fadeIn`, `twinkle`, `glow`, `trail`, `align`. Motion: `turbulence`, `wind`, `attract`, `repel`, `vortex`, `form`. Collisions: `collide`. Events: `on`, `explode`, `pop`. Any behavior can act on every particle as a `field()` |
 | **Renderers**| What draws the particles                                           | `canvas2d` (default, 5,000 particles), `webgl` (50,000)                                          |
-| **Presets**  | A ready config: shapes + behaviors + physics                       | 49 (41 bursts, 8 streams), each at `particle-burst/presets/<name>`                                |
+| **Presets**  | A ready config: shapes + behaviors + physics                       | 49 (41 bursts, 8 streams), each at `hurrah/presets/<name>`                                |
 
 To add a feature, you write one of these, not a change to the engine.
 
 ## Presets
 
 ```ts
-import { fireworks } from "particle-burst/presets/fireworks";
-import { hearts } from "particle-burst/presets/hearts";
+import { fireworks } from "hurrah/presets/fireworks";
+import { hearts } from "hurrah/presets/hearts";
 
 fireworks();
 hearts({ from: likeButton, count: 60 }); // your options go on top of the preset's own
@@ -53,7 +53,7 @@ hearts({ from: likeButton, count: 60 }); // your options go on top of the preset
 A stream preset returns the stream, so you can stop it:
 
 ```ts
-import { snowfall } from "particle-burst/presets/snowfall";
+import { snowfall } from "hurrah/presets/snowfall";
 
 const snow = snowfall();
 snow.stop(); // `snow.done` resolves when the last flake is gone
@@ -62,7 +62,7 @@ snow.stop(); // `snow.done` resolves when the last flake is gone
 Make your own the same way:
 
 ```ts
-import { HEART, over, path, preset } from "particle-burst";
+import { HEART, over, path, preset } from "hurrah";
 
 // `streamPreset()` makes a stream preset the same way.
 export const valentine = preset({
@@ -112,7 +112,7 @@ export const valentine = preset({
 ## Streams
 
 ```ts
-import { stream, circle, turbulence } from "particle-burst";
+import { stream, circle, turbulence } from "hurrah";
 
 const snow = stream({
   from: { x: 0, y: -10, width: innerWidth, height: 0 },
@@ -132,7 +132,7 @@ A stream runs on the engine's own 60 Hz clock, not on timers. It spawns the same
 A behavior is a plain object with optional hooks. A burst's `behaviors` apply to every particle; a shape's `behaviors` apply to that shape only.
 
 ```ts
-import { burst, glow, over, trail } from "particle-burst";
+import { burst, glow, over, trail } from "hurrah";
 
 burst({
   spread: 360, even: true, speed: 0.6, gravity: 0.3,
@@ -164,7 +164,7 @@ burst({
 Write your own:
 
 ```ts
-import type { Behavior } from "particle-burst";
+import type { Behavior } from "hurrah";
 
 /** Pulls every particle toward a point, like a magnet. */
 export const attract = (x: number, y: number, strength = 0.02): Behavior => ({
@@ -190,7 +190,7 @@ export const attract = (x: number, y: number, strength = 0.02): Behavior => ({
 Things that happen to a particle are events: `death` (its life ended), `out` (it left the canvas), `hit` and `land` (from `collide`), `arrive` (from `attract`), `form` (from `form`), `pop` (from `pop`), or any name you send with `signal(particle, name)`. The engine plays no sound; these are the hooks for sound, haptics and counters.
 
 ```ts
-import { burst, collide, explode, on } from "particle-burst";
+import { burst, collide, explode, on } from "hurrah";
 
 burst({ behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
 
@@ -205,7 +205,7 @@ burst({ count: 1, angle: 90, speed: 1.5, duration: 1000, behaviors: [explode({ c
 Behaviors can react to the page. A target is an element (its center), a point, `"pointer"`, or a function that returns a point. Elements are measured at most once a frame.
 
 ```ts
-import { attract, burst, collide, repel, vortex } from "particle-burst";
+import { attract, burst, collide, repel, vortex } from "hurrah";
 
 burst({ gravity: 0, behaviors: [attract(walletIcon)] }); // coins fly into the wallet, then send "arrive"
 burst({ behaviors: [collide({ with: document.querySelectorAll(".card") })] }); // confetti hits cards, lands on top and slides off
@@ -220,7 +220,7 @@ burst({ gravity: 0, behaviors: [vortex(button), attract(button)] }); // a drain 
 `from` can be a spawner: a function called for each particle that returns where it starts and, optionally, its own direction.
 
 ```ts
-import { burst, form, outline, ring, sample } from "particle-burst";
+import { burst, form, outline, ring, sample } from "hurrah";
 
 burst({ from: ring(button, 80) }); // on a circle, thrown outward
 burst({ from: outline(card) }); // on the card's edge, thrown away from each side
@@ -232,9 +232,9 @@ burst({ count: 400, gravity: 0, duration: 6000, behaviors: [form([word, logo])] 
 ## Timelines and live values
 
 ```ts
-import { sequence, stream } from "particle-burst";
-import { cannons } from "particle-burst/presets/cannons";
-import { fireworks } from "particle-burst/presets/fireworks";
+import { sequence, stream } from "hurrah";
+import { cannons } from "hurrah/presets/cannons";
+import { fireworks } from "hurrah/presets/fireworks";
 
 await sequence([[0, () => cannons()], [600, () => fireworks()]]); // on the engine clock, not timers
 stream({ from: draggedItem, follow: true, rate: (seconds) => Math.min(120, seconds * 60) }); // follows, builds up
@@ -245,7 +245,7 @@ stream({ from: draggedItem, follow: true, rate: (seconds) => Math.min(120, secon
 The default renderer is the 2D canvas, up to 5,000 particles. For snowstorms and galaxies, draw with WebGL2, up to 50,000:
 
 ```ts
-import { burst, webgl } from "particle-burst";
+import { burst, webgl } from "hurrah";
 
 burst({ count: 20000, spread: 360, renderer: webgl });
 ```
@@ -259,7 +259,7 @@ On the 2D canvas, vector shapes are drawn as paths each frame, not copied from t
 A shape is a plain object. The engine sets the transform and `fillStyle`, then calls `draw` with the particle's center at 0,0 and 1 unit = 1 CSS px:
 
 ```ts
-import { burst, type Shape } from "particle-burst";
+import { burst, type Shape } from "hurrah";
 
 const square: Shape = {
   size: [6, 10], // width in px: a number or [min, max]
@@ -282,7 +282,7 @@ Shapes also take:
 A shape that changes `fillStyle` must set it back before it returns.
 
 ```ts
-import { circle, confettiShapes, DISC, HEART, image, path, rect, RING, text, twinkle } from "particle-burst";
+import { circle, confettiShapes, DISC, HEART, image, path, rect, RING, text, twinkle } from "hurrah";
 
 rect({ radius: 0 }); // paper strip; radius 0 uses fillRect, the cheapest fill
 circle({ size: [3, 6] }); // dot
@@ -327,7 +327,7 @@ The demo runs on `src/` directly, with the same import paths a user writes. Its 
 
 The docs live in `website/`: [Blume](https://useblume.dev) pages in `website/docs/`, live demo islands in `website/islands/`, deployed to Cloudflare Workers with [Alchemy](https://alchemy.run).
 
-Live: https://particle-burst-docs.dobroslav-radosavljevic.workers.dev
+Live: https://hurrah-docs.dobroslav-radosavljevic.workers.dev
 
 ```sh
 cd website && bun install

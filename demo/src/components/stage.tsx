@@ -12,7 +12,7 @@ import {
   SnowflakeIcon,
   SparkleIcon,
 } from "@phosphor-icons/react/ssr";
-import { clear, type Area } from "particle-burst";
+import { clear, type Area } from "hurrah";
 import { useState, type ReactNode, type RefObject } from "react";
 
 import type { Target } from "../app.tsx";

@@ -8,7 +8,7 @@ description: Fire a burst, use a preset, and run a stream.
 `burst()` throws particles from an element or a point. It returns a promise that resolves when the last particle is gone.
 
 ```ts
-import { burst } from "particle-burst";
+import { burst } from "hurrah";
 
 await burst({ from: button });
 console.log("All the confetti is gone.");
@@ -31,7 +31,7 @@ See [Bursts](/guides/bursts) for every option, with live sliders.
 A preset is a ready effect. Each preset has its own import path, so you ship only the presets you use.
 
 ```ts
-import { fireworks } from "particle-burst/presets/fireworks";
+import { fireworks } from "hurrah/presets/fireworks";
 
 fireworks();
 ```
@@ -39,7 +39,7 @@ fireworks();
 Your options go on top of the preset's own options:
 
 ```ts
-import { hearts } from "particle-burst/presets/hearts";
+import { hearts } from "hurrah/presets/hearts";
 
 hearts({ from: likeButton, count: 60 });
 ```
@@ -51,7 +51,7 @@ See all 38 in [Presets](/guides/presets).
 A stream emits particles steadily until you stop it.
 
 ```ts
-import { stream } from "particle-burst";
+import { stream } from "hurrah";
 
 const snow = stream({ rate: 30, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
 

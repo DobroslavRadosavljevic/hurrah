@@ -8,7 +8,7 @@
  */
 import { devtools } from "./browser.ts";
 
-const page = await devtools("http://localhost:4321/bench.html", "particle-burst-bench");
+const page = await devtools("http://localhost:4321/bench.html", "hurrah-bench");
 await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 const asked = process.argv.slice(2);
 const cases = asked.length > 0 ? asked : ["direct:2000", "cache:2000", "webgl:2000", "direct:5000", "cache:5000", "webgl:5000"];
