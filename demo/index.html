@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>particle-burst</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f4f1;
+        --panel: #fffdfa;
+        --ink: #23201c;
+        --muted: #6f685f;
+        --line: #e4ded5;
+        --accent: #ff5e7e;
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1b1916;
+          --panel: #24211d;
+          --ink: #f1ece4;
+          --muted: #a59d92;
+          --line: #38332d;
+        }
+      }
+      body { margin: 0; background: var(--bg); color: var(--ink); }
+      main { max-width: 880px; margin: 0 auto; padding: 48px 24px; }
+      h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+      p { color: var(--muted); margin: 0 0 28px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+      button {
+        font: inherit; color: inherit; cursor: pointer; text-align: left;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        padding: 14px 16px; min-height: 44px; transition: background-color 150ms, transform 150ms;
+      }
+      button:hover { background: color-mix(in oklab, var(--panel), var(--ink) 4%); }
+      button:active { transform: scale(0.97); }
+      button small { display: block; color: var(--muted); }
+      .stage { margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; }
+      .stage canvas { display: block; width: 100%; height: 260px; }
+      .stats { margin-top: 16px; font: 12px/1.5 ui-monospace, monospace; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>particle-burst</h1>
+      <p>Zero dependencies. Every button below calls <code>burst()</code> with a different config.</p>
+      <div class="grid">
+        <button data-demo="confetti">Confetti<small>The default burst</small></button>
+        <button data-demo="emoji">Emoji<small>text("🎉"), text("✨")</small></button>
+        <button data-demo="hearts">Hearts<small>path() in token colors</small></button>
+        <button data-demo="snow">Snow<small>An area over the top edge</small></button>
+        <button data-demo="cannons">Cannons<small>Two corners, angled in</small></button>
+        <button data-demo="fireworks">Fireworks<small>Full spread, low gravity</small></button>
+        <button data-demo="bubbles">Bubbles<small>Negative gravity</small></button>
+        <button data-demo="canvas">Into a canvas<small>The box below</small></button>
+        <button data-demo="stress">Stress test<small>1,000 particles</small></button>
+        <button data-demo="abort">Abort<small>Stops after 600ms</small></button>
+      </div>
+      <div class="stage"><canvas id="target"></canvas></div>
+      <div class="stats" id="stats" aria-live="polite">Click a button.</div>
+    </main>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>
