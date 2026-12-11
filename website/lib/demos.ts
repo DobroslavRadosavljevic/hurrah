@@ -1,0 +1,371 @@
+import {
+  HEART,
+  SPARKLE,
+  STAR,
+  align,
+  alphaOverLife,
+  attract,
+  bounce,
+  burst,
+  circle,
+  colorOverLife,
+  explode,
+  fadeIn,
+  glow,
+  image,
+  land,
+  line,
+  on,
+  outline,
+  path,
+  rect,
+  repel,
+  ring,
+  sample,
+  seek,
+  sequence,
+  sizeOverLife,
+  sprite,
+  stream,
+  text,
+  trail,
+  turbulence,
+  twinkle,
+  vortex,
+  type Stream,
+} from "particle-burst";
+
+/** A slider of a demo: which value it sets, its range, and where it starts. */
+export type Control = { key: string; label: string; min: number; max: number; step: number; value: number };
+
+/** What a demo's `run` gets: where to draw, what to fire from, and the slider values. */
+export type DemoContext = {
+  canvas: HTMLCanvasElement;
+  /** The demo's fire button. */
+  button: HTMLButtonElement;
+  /** The demo's target element, when the demo has one. */
+  target: HTMLElement | null;
+  values: Record<string, number>;
+  /** Writes a line under the demo: a count, a status. */
+  say: (message: string) => void;
+};
+
+/**
+ * One live section of a docs page. `run` fires it (a burst returns a promise; a stream returns
+ * the stream, and the demo shows Start and Stop). `code` is the snippet shown under it, built
+ * from the slider values so it always matches what plays.
+ */
+export type DemoSpec = {
+  label: string;
+  run: (context: DemoContext) => Promise<unknown> | Stream;
+  code: (values: Record<string, number>) => string;
+  controls?: Control[];
+  /** A dark stage, for effects that add light (glow). */
+  dark?: boolean;
+  /** An element in the stage the demo aims at, lands on, or spells. */
+  target?: { kind: "chip" | "card" | "word"; label: string };
+  /** Fire once when it first shows. */
+  auto?: boolean;
+};
+
+const fmt = (value: number) => String(Math.round(value * 1000) / 1000);
+
+/** The butterfly sprite sheet in `public/`: 4 frames in one row. */
+const butterflies = typeof Image === "undefined" ? undefined : sprite("/butterfly-sheet.png", { frames: 4, fps: 10, size: [22, 30] });
+const mark = typeof Image === "undefined" ? undefined : image("/mark.png", { size: [16, 24], flip: false });
+
+export const DEMOS: Record<string, DemoSpec> = {
+  quick: {
+    label: "Celebrate",
+    auto: true,
+    run: ({ canvas, button }) => burst({ from: button, canvas }),
+    code: () => `burst({ from: button });`,
+  },
+  aim: {
+    label: "Fire",
+    controls: [
+      { key: "angle", label: "angle", min: -180, max: 180, step: 1, value: 90 },
+      { key: "spread", label: "spread", min: 0, max: 360, step: 1, value: 70 },
+      { key: "count", label: "count", min: 1, max: 300, step: 1, value: 80 },
+    ],
+    run: ({ canvas, button, values }) => burst({ from: button, canvas, ...values }),
+    code: (v) => `burst({ from: button, angle: ${v.angle}, spread: ${v.spread}, count: ${v.count} });`,
+  },
+  physics: {
+    label: "Fire",
+    controls: [
+      { key: "speed", label: "speed", min: 0.1, max: 2, step: 0.05, value: 1 },
+      { key: "gravity", label: "gravity", min: -1, max: 3, step: 0.05, value: 1 },
+      { key: "drag", label: "drag", min: 0.85, max: 0.995, step: 0.005, value: 0.94 },
+      { key: "wind", label: "wind", min: -0.1, max: 0.1, step: 0.005, value: 0 },
+    ],
+    run: ({ canvas, button, values }) => burst({ from: button, canvas, ...values }),
+    code: (v) => `burst({ from: button, speed: ${fmt(v.speed!)}, gravity: ${fmt(v.gravity!)}, drag: ${fmt(v.drag!)}, wind: ${fmt(v.wind!)} });`,
+  },
+  even: {
+    label: "Ring",
+    controls: [{ key: "count", label: "count", min: 6, max: 120, step: 1, value: 36 }],
+    run: ({ canvas, button, values }) =>
+      burst({ from: button, canvas, count: values.count, spread: 360, even: true, speed: 0.6, gravity: 0.2, shapes: [circle({ size: 5, flip: false })] }),
+    code: (v) => `burst({ from: button, count: ${v.count}, spread: 360, even: true, speed: 0.6 });`,
+  },
+  emit: {
+    label: "Puff",
+    controls: [{ key: "emit", label: "emit", min: 0, max: 2, step: 0.05, value: 0.07 }],
+    run: ({ canvas, button, values }) => burst({ from: button, canvas, emit: values.emit }),
+    code: (v) => `burst({ from: button, emit: ${fmt(v.emit!)} });`,
+  },
+  seed: {
+    label: "Fire seed",
+    controls: [{ key: "seed", label: "seed", min: 1, max: 50, step: 1, value: 7 }],
+    run: ({ canvas, button, values }) => burst({ from: button, canvas, seed: values.seed, count: 40 }),
+    code: (v) => `burst({ from: button, seed: ${v.seed} }); // the same burst every time`,
+  },
+  stream: {
+    label: "Start",
+    controls: [{ key: "rate", label: "rate", min: 5, max: 200, step: 5, value: 40 }],
+    run: ({ canvas, values }) =>
+      stream({
+        canvas,
+        from: { x: 0, y: -10, width: canvas.clientWidth, height: 0 },
+        rate: values.rate,
+        angle: -90,
+        spread: 30,
+        speed: 0.08,
+        gravity: 0.3,
+        duration: 4000,
+      }),
+    code: (v) => `const rain = stream({ from: topEdge, rate: ${v.rate}, angle: -90 });\nrain.stop();`,
+  },
+  "rate-fn": {
+    label: "Start",
+    run: ({ canvas, button }) =>
+      stream({ canvas, from: button, rate: (seconds) => Math.min(200, seconds * 80), for: 3000, angle: 90, spread: 30, speed: 0.9 }),
+    code: () => `stream({ from: button, rate: (seconds) => Math.min(200, seconds * 80), for: 3000 });`,
+  },
+  follow: {
+    label: "Start",
+    target: { kind: "chip", label: "Drag me" },
+    run: ({ canvas, target }) =>
+      stream({
+        canvas,
+        from: target!,
+        follow: true,
+        rate: 90,
+        spread: 360,
+        speed: 0.25,
+        gravity: 0.4,
+        duration: 1400,
+        shapes: [circle({ size: [3, 5], flip: false })],
+      }),
+    code: () => `stream({ from: item, follow: true, rate: 90, spread: 360 });`,
+  },
+  "shape-rect": {
+    label: "Strips",
+    run: ({ canvas, button }) => burst({ from: button, canvas, shapes: [rect({ size: [6, 10], aspect: [1.4, 2] })] }),
+    code: () => `burst({ from: button, shapes: [rect({ size: [6, 10], aspect: [1.4, 2] })] });`,
+  },
+  "shape-path": {
+    label: "Hearts and stars",
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 50, colors: ["#ff3b6b", "#ffb020", "#f472b6"], shapes: [path(HEART, { size: [12, 18], flip: false }), path(STAR, { size: [10, 16] })] }),
+    code: () => `burst({ from: button, shapes: [path(HEART), path(STAR)] });`,
+  },
+  "shape-text": {
+    label: "Emoji",
+    run: ({ canvas, button }) => burst({ from: button, canvas, count: 30, shapes: [text("🎉"), text("🥳"), text("✨")] }),
+    code: () => `burst({ from: button, shapes: [text("🎉"), text("🥳"), text("✨")] });`,
+  },
+  "shape-image": {
+    label: "Logos",
+    run: ({ canvas, button }) => burst({ from: button, canvas, count: 24, shapes: mark ? [mark] : undefined }),
+    code: () => `burst({ from: button, shapes: [image("/mark.png", { size: [16, 24] })] });`,
+  },
+  "shape-sprite": {
+    label: "Butterflies",
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 14, speed: 0.5, gravity: -0.15, drag: 0.97, sway: 2, duration: 4000, shapes: butterflies ? [butterflies] : undefined, behaviors: [turbulence({ strength: 0.08 })] }),
+    code: () => `const butterfly = sprite("/butterfly-sheet.png", { frames: 4, fps: 10 });\nburst({ from: button, shapes: [butterfly], gravity: -0.15 });`,
+  },
+  "alpha-over-life": {
+    label: "Fade in and out",
+    run: ({ canvas, button }) => burst({ from: button, canvas, fade: 0, behaviors: [alphaOverLife(0, 1, 1, 0)] }),
+    code: () => `burst({ from: button, fade: 0, behaviors: [alphaOverLife(0, 1, 1, 0)] });`,
+  },
+  "size-over-life": {
+    label: "Shrink away",
+    run: ({ canvas, button }) => burst({ from: button, canvas, behaviors: [sizeOverLife(1.6, 1, 0)] }),
+    code: () => `burst({ from: button, behaviors: [sizeOverLife(1.6, 1, 0)] });`,
+  },
+  "color-over-life": {
+    label: "Cool down",
+    dark: true,
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 70, gravity: -0.2, speed: 0.6, shapes: [circle({ size: [3, 5], flip: false })], behaviors: [colorOverLife("#fff3b0", "#ffb020", "#ff4d2e", "#5a1208")] }),
+    code: () => `burst({ from: button, behaviors: [colorOverLife("#fff3b0", "#ffb020", "#ff4d2e", "#5a1208")] });`,
+  },
+  "fade-in": {
+    label: "Appear",
+    run: ({ canvas, button }) => burst({ from: button, canvas, emit: 0.6, behaviors: [fadeIn(0.4)] }),
+    code: () => `burst({ from: button, behaviors: [fadeIn(0.4)] });`,
+  },
+  twinkle: {
+    label: "Twinkle",
+    controls: [
+      { key: "speed", label: "speed", min: 0.5, max: 10, step: 0.5, value: 4 },
+      { key: "depth", label: "depth", min: 0, max: 1, step: 0.05, value: 0.7 },
+    ],
+    run: ({ canvas, button, values }) =>
+      burst({ from: button, canvas, count: 40, speed: 0.5, gravity: 0.05, duration: 3000, colors: ["#f5c542", "#ffe9a8"], shapes: [path(SPARKLE, { size: [10, 16], flip: false })], behaviors: [twinkle({ speed: values.speed, depth: values.depth })] }),
+    code: (v) => `burst({ from: button, behaviors: [twinkle({ speed: ${fmt(v.speed!)}, depth: ${fmt(v.depth!)} })] });`,
+  },
+  glow: {
+    label: "Glow",
+    dark: true,
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 120, spread: 360, speed: 0.5, gravity: 0.1, colors: ["#38bdf8", "#a855f7", "#f472b6"], shapes: [circle({ size: [4, 8], flip: false })], behaviors: [glow()] }),
+    code: () => `burst({ from: button, spread: 360, behaviors: [glow()] });`,
+  },
+  trail: {
+    label: "Trails",
+    dark: true,
+    controls: [{ key: "length", label: "length", min: 2, max: 24, step: 1, value: 10 }],
+    run: ({ canvas, button, values }) =>
+      burst({ from: button, canvas, count: 40, spread: 360, even: true, speed: 0.8, gravity: 0.4, drag: 0.95, shapes: [circle({ size: 3, flip: false })], behaviors: [trail({ length: values.length }), glow()] }),
+    code: (v) => `burst({ from: button, spread: 360, even: true, behaviors: [trail({ length: ${v.length} }), glow()] });`,
+  },
+  align: {
+    label: "Arrows",
+    run: ({ canvas, button }) =>
+      burst({ from: button, canvas, count: 30, speed: 1.1, shapes: [rect({ size: 2, aspect: [6, 8], radius: 1, flip: false })], behaviors: [align({ offset: -90 })] }),
+    code: () => `burst({ from: button, shapes: [rect({ size: 2, aspect: 7, flip: false })], behaviors: [align({ offset: -90 })] });`,
+  },
+  turbulence: {
+    label: "Gusts",
+    controls: [{ key: "strength", label: "strength", min: 0, max: 0.4, step: 0.01, value: 0.12 }],
+    run: ({ canvas, values }) =>
+      burst({ canvas, from: { x: 0, y: -10, width: canvas.clientWidth, height: 0 }, count: 60, angle: -90, speed: 0.05, gravity: 0.15, drag: 0.98, emit: 2, duration: 6000, behaviors: [turbulence({ strength: values.strength })] }),
+    code: (v) => `burst({ from: topEdge, angle: -90, behaviors: [turbulence({ strength: ${fmt(v.strength!)} })] });`,
+  },
+  attract: {
+    label: "Pay out",
+    target: { kind: "chip", label: "Wallet" },
+    run: ({ canvas, button, target, say }) => {
+      let arrived = 0;
+      say("0 arrived");
+      return burst({
+        from: button,
+        canvas,
+        count: 30,
+        speed: 0.8,
+        gravity: 0,
+        duration: 4000,
+        colors: ["#f5c542", "#e0a526"],
+        shapes: [circle({ size: [6, 9] })],
+        behaviors: [attract(target!, { strength: 0.5 }), on("arrive", () => say(`${++arrived} arrived`))],
+      });
+    },
+    code: () => `burst({ from: button, gravity: 0, behaviors: [attract(wallet), on("arrive", count)] });`,
+  },
+  repel: {
+    label: "Start",
+    run: ({ canvas }) =>
+      stream({ canvas, from: { x: 0, y: 0, width: canvas.clientWidth, height: canvas.clientHeight }, rate: 20, spread: 360, speed: 0.02, gravity: 0, drag: 0.92, duration: 5000, shapes: [circle({ size: [3, 6], flip: false })], behaviors: [fadeIn(0.5), repel("pointer", { radius: 90, strength: 1.2 })] }),
+    code: () => `stream({ from: wholeBox, gravity: 0, behaviors: [repel("pointer", { radius: 90 })] });\n// Move the pointer through the box.`,
+  },
+  vortex: {
+    label: "Drain",
+    dark: true,
+    run: ({ canvas, button }) =>
+      burst({ canvas, from: ring(button, 110, { outward: false }), count: 120, speed: 0.05, gravity: 0, emit: 0.3, duration: 3200, shapes: [circle({ size: [2, 4], flip: false })], behaviors: [vortex(button, { strength: 0.4 }), attract(button, { strength: 0.2, radius: 10 }), colorOverLife("#fde68a", "#a855f7", "#1e1b4b")] }),
+    code: () => `burst({ from: ring(button, 110), gravity: 0, behaviors: [vortex(button), attract(button)] });`,
+  },
+  seek: {
+    label: "Spell it",
+    target: { kind: "word", label: "HELLO" },
+    run: ({ canvas, button, target }) => {
+      const word = sample("HELLO", { box: target!, gap: 5 });
+      return burst({ from: button, canvas, count: word.points.length / 2, speed: 0.9, gravity: 0, duration: 5000, shapes: [circle({ size: 3.5, flip: false })], behaviors: [seek(word)] });
+    },
+    code: () => `const word = sample("HELLO", { box: heading });\nburst({ from: button, count: word.points.length / 2, gravity: 0, behaviors: [seek(word)] });`,
+  },
+  bounce: {
+    label: "Drop coins",
+    run: ({ canvas, button, say }) => {
+      let hits = 0;
+      return burst({
+        from: button,
+        canvas,
+        count: 24,
+        speed: 1,
+        gravity: 1.3,
+        duration: 4000,
+        colors: ["#f5c542", "#e0a526"],
+        shapes: [circle({ size: [8, 12] })],
+        behaviors: [bounce({ bounce: 0.5 }), on("land", () => say(`${++hits} landings`))],
+      });
+    },
+    code: () => `burst({ from: button, behaviors: [bounce({ bounce: 0.5 }), on("land", playClink)] });`,
+  },
+  land: {
+    label: "Drop",
+    target: { kind: "card", label: "Card" },
+    run: ({ canvas, target }) =>
+      burst({ canvas, from: { x: canvas.clientWidth * 0.2, y: -10, width: canvas.clientWidth * 0.6, height: 0 }, count: 60, angle: -90, spread: 20, speed: 0.1, emit: 0.8, duration: 4500, behaviors: [land({ on: target! })] }),
+    code: () => `burst({ from: topEdge, angle: -90, behaviors: [land({ on: card })] });`,
+  },
+  explode: {
+    label: "Launch",
+    dark: true,
+    run: ({ canvas, button }) =>
+      burst({
+        from: button,
+        canvas,
+        count: 1,
+        spread: 6,
+        speed: 1.25,
+        drag: 0.96,
+        duration: 900,
+        fade: 0,
+        colors: ["#fff4d6"],
+        shapes: [circle({ size: 3.5, flip: false })],
+        behaviors: [
+          trail({ length: 10 }),
+          explode({ count: 60, spread: 360, even: true, speed: 0.55, gravity: 0.3, drag: 0.93, duration: 1600, inherit: 0.2, colors: ["#ff5e7e", "#ffd1dc"], shapes: [circle({ size: 3, flip: false })], behaviors: [trail({ length: 5 }), glow()] }),
+        ],
+      }),
+    code: () => `burst({ count: 1, duration: 900, behaviors: [trail(), explode({ count: 60, spread: 360, even: true })] });`,
+  },
+  ring: {
+    label: "Ring",
+    run: ({ canvas, button }) => burst({ canvas, from: ring(button, 40), count: 60, spread: 0, speed: 0.5, gravity: 0.2 }),
+    code: () => `burst({ from: ring(button, 40), spread: 0 });`,
+  },
+  line: {
+    label: "Curtain",
+    run: ({ canvas }) => {
+      const y = canvas.clientHeight - 4;
+      return burst({ canvas, from: line({ x: 0, y }, { x: canvas.clientWidth, y }, { angle: 90 }), count: 120, spread: 20, speed: 0.7, emit: 0.5 });
+    },
+    code: () => `burst({ from: line(bottomLeft, bottomRight, { angle: 90 }), count: 120 });`,
+  },
+  outline: {
+    label: "Outline",
+    target: { kind: "card", label: "Card" },
+    run: ({ canvas, target }) => burst({ canvas, from: outline(target!), count: 80, spread: 20, speed: 0.25, gravity: 0.1, shapes: [circle({ size: [2, 4], flip: false })] }),
+    code: () => `burst({ from: outline(card), spread: 20, speed: 0.25 });`,
+  },
+  sequence: {
+    label: "Play show",
+    run: ({ canvas, button }) =>
+      sequence(
+        [
+          [0, () => burst({ canvas, from: { x: 0, y: canvas.clientHeight }, angle: 60, spread: 40, speed: 1.1, count: 60 })],
+          [300, () => burst({ canvas, from: { x: canvas.clientWidth, y: canvas.clientHeight }, angle: 120, spread: 40, speed: 1.1, count: 60 })],
+          [900, () => burst({ canvas, from: button, spread: 360, even: true, count: 50, speed: 0.6, shapes: [path(STAR, { size: [10, 14] })] })],
+        ],
+        { canvas },
+      ),
+    code: () => `sequence([\n  [0, () => burst({ from: bottomLeft, angle: 60 })],\n  [300, () => burst({ from: bottomRight, angle: 120 })],\n  [900, () => burst({ from: button, spread: 360, shapes: [path(STAR)] })],\n]);`,
+  },
+};

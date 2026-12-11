@@ -1,0 +1,50 @@
+---
+title: Start shapes
+description: Start particles on a ring, a line, an element's outline, or the pixels of a word.
+---
+
+`from` can be a spawner: a function that returns where each particle starts and, if you want, its own direction. The burst's `spread` then fans around that direction.
+
+## Ring
+
+`ring(center, radius, { outward })` starts particles on a circle and throws each one straight out. With `spread: 0`, the ring grows as one clean circle.
+
+<Demo id="ring" />
+
+## Line
+
+`line(a, b, { angle })` starts particles anywhere on a line: a curtain, a ground line, the edge of a progress bar.
+
+<Demo id="line" />
+
+## Outline
+
+`outline(element, { outward })` starts particles on the edge of an element's box. Each one leaves away from its side.
+
+<Demo id="outline" />
+
+## The pixels of a word or a picture
+
+`sample(source, { box, gap, font })` finds the solid pixels of a text or an image, laid out in a box. Use it as `from` to make particles appear in that shape. Give it to `seek()` to fly particles into it. See [Seek a shape](/guides/motion#seek-a-shape).
+
+```ts
+const logo = sample(logoImage, { box: header, gap: 4 });
+burst({ from: logo, count: logo.points.length / 2, speed: 0.05, gravity: 0 });
+```
+
+## Your own spawner
+
+A spawner gets a random source, the particle's index, and the canvas's place in the viewport. It returns `{ x, y, angle? }`.
+
+```ts
+import { burst, type Spawner } from "particle-burst";
+
+const spiral: Spawner = (random, index) => {
+  const turn = index * 0.3;
+  return { x: 300 + Math.cos(turn) * index, y: 300 + Math.sin(turn) * index, angle: (turn * 180) / Math.PI };
+};
+
+burst({ from: spiral, count: 120, spread: 0, speed: 0.3 });
+```
+
+A spawner is called each time a particle is made, so it can move over time.

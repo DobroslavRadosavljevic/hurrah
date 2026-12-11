@@ -1,0 +1,30 @@
+---
+title: Timelines
+description: Fire effects in order on the engine's clock.
+---
+
+`sequence(beats)` fires effects at set times. A beat is `[ms, fire]`. It runs on the engine's own clock, not on timers, so it pauses with the tab and stays in time with the particles.
+
+<Demo id="sequence" />
+
+```ts
+import { burst, sequence } from "particle-burst";
+import { fireworks } from "particle-burst/presets/fireworks";
+
+await sequence([
+  [0, () => burst({ from: { x: 0, y: innerHeight }, angle: 60 })],
+  [300, () => burst({ from: { x: innerWidth, y: innerHeight }, angle: 120 })],
+  [900, () => fireworks()],
+]);
+```
+
+The promise resolves when every beat has fired and everything it started is done. A beat can return a promise, a stream, or nothing.
+
+## Values that change
+
+Some values can change while particles fly:
+
+- A stream's `rate` can be a function of time. See [Streams](/guides/streams#a-rate-that-changes).
+- `follow: true` measures a `from` element each time particles are made.
+- A spawner is called for each particle, so it can move.
+- An `attract`, `repel` or `vortex` target can be a function that returns a new point each step.

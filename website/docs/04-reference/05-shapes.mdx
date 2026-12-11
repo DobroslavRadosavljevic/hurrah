@@ -1,0 +1,35 @@
+---
+title: Shape functions
+description: "rect, circle, path, text, image, sprite and confettiShapes."
+---
+
+Every shape function takes the shared [ShapeOptions](#shapeoptions) and returns a [Shape](/reference/types#shape).
+
+| Function | Default size | Extra options |
+| --- | --- | --- |
+| `rect(options)` | `[5, 10]`, aspect `[1.4, 2]` | `radius` (default `0.8`; `0` uses `fillRect`) |
+| `circle(options)` | `[5, 10]` | none. An `aspect` other than 1 makes an ellipse |
+| `path(parts, options)` | `12`, aspect from the `viewBox` | `viewBox` (default `[0, 0, 24, 24]`) |
+| `text(value, options)` | `[14, 24]`, no flip | `font`, `tint` (draw in the burst's colors) |
+| `image(source, options)` | `16`, no flip | none. Set `aspect` to the picture's height / width |
+| `sprite(source, options)` | `24`, no flip | `frames`, `columns` (default `frames`), `fps` (default 12) |
+
+`confettiShapes` is the default list: `rect({ weight: 3 })` and `circle()`.
+
+## path parts
+
+```ts
+type PathPart = string | { d: string; color?: string; rule?: CanvasFillRule };
+```
+
+Parts fill in order. A part with its own `color` (any CSS color, `var()` too) paints in it. Without a color, it paints in the particle's color.
+
+## ShapeOptions
+
+<AutoTypeTable path="../src/types.ts" name="Shape" />
+
+`ShapeOptions` is the same list without `draw`.
+
+## Figures
+
+Path data in a 24 by 24 `viewBox`: `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC`, `RING`.

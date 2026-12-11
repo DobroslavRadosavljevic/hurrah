@@ -1,0 +1,38 @@
+---
+title: Events and children
+description: "children(), signal(), on() and explode()."
+---
+
+## children
+
+```ts
+function children(parent: Particle, options?: ChildOptions): void;
+```
+
+Starts a burst where `parent` is now. The children draw on the parent's canvas with its anchor and depth. They take its color unless `colors` is set. They count toward the parent burst's promise. Safe to call from any hook: the burst is made right after the current step. Default: 30 children that all leave at once.
+
+<AutoTypeTable path="../src/children.ts" name="ChildOptions" />
+
+## signal
+
+```ts
+function signal(particle: Particle, name: string): void;
+```
+
+Sends the event `name` to every behavior of `particle`. Particles of an aborted burst send nothing.
+
+## on
+
+```ts
+function on(name: string, listener: (particle: Particle) => void): Behavior;
+```
+
+A behavior that calls `listener` when the event happens: `death`, `out`, `land`, `arrive`, or your own name.
+
+## explode
+
+```ts
+function explode(options?: ChildOptions | ((particle: Particle) => ChildOptions)): Behavior;
+```
+
+A behavior that starts `children()` when a particle's life ends. It does not explode on `out`.

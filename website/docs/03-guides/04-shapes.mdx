@@ -1,0 +1,98 @@
+---
+title: Shapes
+description: Strips, dots, SVG paths, emoji, images, animated sprites, and your own shapes.
+---
+
+A shape is what a particle looks like. Pass a list in `shapes`. Each particle picks one, by `weight`.
+
+## Strips and dots
+
+`rect()` draws a paper strip. `circle()` draws a dot. The default burst uses three strips for each dot.
+
+<Demo id="shape-rect" />
+
+```ts
+rect({ size: [6, 10], aspect: [1.4, 2], radius: 0.8 });
+circle({ size: [5, 10] });
+```
+
+- `size` is the width in CSS px: a number or a `[min, max]` range.
+- `aspect` is the height as a share of the width.
+- `radius` rounds the corners of a strip. `radius: 0` uses `fillRect`, the fastest fill.
+
+## SVG paths
+
+`path()` draws SVG path data. The package includes `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC` and `RING`.
+
+<Demo id="shape-path" />
+
+A path can have parts with their own colors, with `var()` too:
+
+```ts
+path([DISC, { d: RING, color: "var(--rim)", rule: "evenodd" }], { viewBox: [0, 0, 24, 24] });
+```
+
+## Emoji and text
+
+`text()` draws an emoji or a short text. It draws each one once into a bitmap, at the size it needs, and then only scales it.
+
+<Demo id="shape-text" />
+
+```ts
+text("+1", { tint: true }); // in the burst's colors
+```
+
+## Images
+
+`image()` draws a picture from a URL or any canvas image source.
+
+<Demo id="shape-image" />
+
+## Animated sprites
+
+`sprite()` plays the frames of a sprite sheet. Each particle starts on its own frame.
+
+<Demo id="shape-sprite" />
+
+```ts
+sprite("/butterfly-sheet.png", { frames: 4, columns: 4, fps: 10 });
+```
+
+## Shape options
+
+Every built-in shape also takes:
+
+| Option | What it does |
+| --- | --- |
+| `weight` | How often the shape is picked next to the others |
+| `colors` | Its own palette |
+| `flip: false` | No 3D flip |
+| `spin: false` | No turn |
+| `physics` | Its own physics, for example heavy coins and floating bills in one burst |
+| `behaviors` | Its own behaviors |
+
+## Your own shape
+
+A shape is a plain object with a `draw` function. The engine sets the transform and the fill color. Draw `p.w` by `p.h` around 0,0, in CSS px:
+
+```ts
+import { burst, type Shape } from "particle-burst";
+
+const diamond: Shape = {
+  size: [8, 12],
+  draw(context, p) {
+    context.beginPath();
+    context.moveTo(0, -p.h / 2);
+    context.lineTo(p.w / 2, 0);
+    context.lineTo(0, p.h / 2);
+    context.lineTo(-p.w / 2, 0);
+    context.fill();
+  },
+};
+
+burst({ shapes: [diamond] });
+```
+
+:::note
+If your shape changes `fillStyle`, set it back before `draw` returns. The engine writes `fillStyle` only when the color changes.
+:::

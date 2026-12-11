@@ -1,0 +1,51 @@
+---
+title: Behaviors
+description: Every built-in behavior and its options.
+---
+
+Each behavior is a function that returns a [Behavior](/reference/types#behavior). Pass it in `behaviors` on a burst, a stream or a shape.
+
+## Looks
+
+| Behavior | Options |
+| --- | --- |
+| `alphaOverLife(...stops)` | Opacity stops, spread evenly from birth to death |
+| `sizeOverLife(...stops)` | Size stops |
+| `colorOverLife(...colors)` | CSS colors, `var()` too |
+| `fadeIn(seconds = 0.25)` | Fade-in time |
+| `twinkle({ speed = 3, depth = 0.7 })` | Flickers a second; how far it dims, 0 to 1 |
+| `glow()` | none |
+| `trail({ length = 10, width = 0.6, alpha = 0.5 })` | Places kept; width as a share of the particle; opacity |
+| `align({ offset = 0 })` | Degrees to turn the shape first |
+
+## Forces
+
+| Behavior | Options |
+| --- | --- |
+| `turbulence({ strength = 0.12, scale = 0.008 })` | Push in px a step²; gust width (smaller is wider) |
+| `attract(target, { strength = 0.6, radius = 14, absorb = true })` | Pull; arrive distance; end on arrival |
+| `repel(target = "pointer", { radius = 120, strength = 1.4 })` | Reach; push |
+| `vortex(target, { strength = 0.5, pull = 0 })` | Swirl (positive is counterclockwise); pull in |
+| `seek(shape, { strength = 0.06, damping = 0.82 })` | Spring; share of speed kept each step |
+
+## Collisions
+
+| Behavior | Options |
+| --- | --- |
+| `bounce({ bounce = 0.45, friction = 0.85 })` | Share of speed kept on a hit; slide slowdown |
+| `land({ on, bounce = 0.2, friction = 0.7 })` | Elements, a list, or a function that returns them |
+
+## Events
+
+| Behavior | Options |
+| --- | --- |
+| `on(name, listener)` | Event name; function |
+| `explode(options)` | [ChildOptions](/reference/events#children), or a function of the particle |
+
+## Targets
+
+```ts
+type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
+```
+
+See [World](/reference/world).

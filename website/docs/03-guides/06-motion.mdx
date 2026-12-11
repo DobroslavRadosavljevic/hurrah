@@ -1,0 +1,49 @@
+---
+title: Motion and forces
+description: Gusts of wind, attraction, repulsion, swirls, and particles that form a word.
+---
+
+These behaviors push particles. A target can be an element (its center), a point, `"pointer"`, or a function that returns a point. Elements are measured at most once a frame.
+
+## Turbulence
+
+`turbulence({ strength, scale })` adds gusty air that changes with place and time. Petals and leaves drift and curl instead of swinging on one clean curve.
+
+<Demo id="turbulence" />
+
+## Attract
+
+`attract(target, { strength, radius, absorb })` pulls particles toward a target. When a particle comes within `radius`, it sends the `arrive` event. With `absorb` (the default), it ends there.
+
+<Demo id="attract" />
+
+```ts
+burst({ from: button, gravity: 0, behaviors: [attract(walletIcon)] });
+```
+
+## Repel
+
+`repel(target, { radius, strength })` pushes particles away when they come close. The default target is the pointer. Move your pointer through the box:
+
+<Demo id="repel" />
+
+## Vortex
+
+`vortex(target, { strength, pull })` swirls particles around a target. With `attract()` on the same target, it makes a drain.
+
+<Demo id="vortex" />
+
+## Seek a shape
+
+`sample(text or image, { box })` finds the solid pixels of a word or a picture. `seek(sample)` flies each particle to its own place in that shape and holds it there.
+
+<Demo id="seek" height={300} />
+
+```ts
+const word = sample("HELLO", { box: heading });
+burst({ from: button, count: word.points.length / 2, gravity: 0, duration: 5000, behaviors: [seek(word)] });
+```
+
+:::tip
+For a clean pull, set `gravity: 0`. Otherwise gravity and the target pull at the same time.
+:::

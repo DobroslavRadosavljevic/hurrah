@@ -1,0 +1,18 @@
+---
+title: Constants
+description: "DEFAULTS, COLORS, LIMIT and seeded()."
+---
+
+| Export | Value |
+| --- | --- |
+| `DEFAULTS` | The default of every number option: `count` 80, `angle` 90, `spread` 70, `speed` 1, `scale` 1, `duration` 3400, `gravity` 1, `drag` 0.94, `wind` 0, `sway` 1, `spin` 1, `flip` 1, `emit` 0.07, `fade` 0.6, `rate` 60 |
+| `COLORS` | The default palette: `#ff5e7e`, `#ffb020`, `#ffe14d`, `#3ddc97`, `#38bdf8`, `#8b5cf6`, `#f472b6` |
+| `LIMIT` | `5000`: the most particles one canvas holds at once |
+
+## seeded
+
+```ts
+function seeded(seed: number): () => number;
+```
+
+A small seeded random source (mulberry32). The same seed gives the same numbers in the same order. The `seed` option uses it.

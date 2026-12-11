@@ -1,0 +1,80 @@
+---
+title: Bursts
+description: Aim a burst, tune its physics, and control timing, size and randomness.
+---
+
+`burst(options)` throws all its particles at once and returns a promise. Every option has a default. This page shows each group of options with live sliders.
+
+## Where it starts
+
+`from` sets the start:
+
+| Value | Start |
+| --- | --- |
+| An element | Its center |
+| `{ x, y }` | A point in viewport px, or in the canvas's px with `canvas` |
+| `{ x, y, width, height }` | Anywhere in the box, for example the top edge |
+| A spawner | A start shape: see [Start shapes](/guides/start-shapes) |
+| Nothing | The center of the viewport, or of the canvas |
+
+## Aim
+
+`angle` sets the direction in degrees: 90 is up, 0 is right, and -90 is down. `spread` sets the width of the fan. `count` sets how many particles there are.
+
+<Demo id="aim" />
+
+## Physics
+
+Each 60 Hz step multiplies the speed by `drag` and adds `gravity` and `wind`. The fall reaches a steady speed, so pieces drift down like paper.
+
+- `speed` multiplies the start speed of 11 to 20 px a step.
+- `gravity` multiplies the pull of 0.22 px a step². A negative value floats up.
+- `drag` is the share of speed each step keeps.
+- `wind` is a steady push to the side.
+
+<Demo id="physics" />
+
+`sway`, `spin` and `flip` multiply the side-to-side swing, the turn and the 3D flip. Set `flip: 0` for flat pieces.
+
+## An even ring
+
+`even: true` spaces the directions evenly over the fan. With `spread: 360`, the particles make a clean ring.
+
+<Demo id="even" />
+
+## Timing
+
+`emit` sets the time in seconds over which the particles leave. A small value reads as a puff. A large value reads as a short stream.
+
+<Demo id="emit" />
+
+`duration` sets the life of the longest particle in ms. Each particle lives 70% to 100% of it. `fade` sets the fade-out at the end of each life, in seconds.
+
+## Size
+
+`scale` multiplies the size of every particle and its sway.
+
+## The same burst every time
+
+`seed` makes the random choices repeat. The same seed gives the same burst. Use it for screenshots, tests and demos.
+
+<Demo id="seed" />
+
+## Start speed from a moving thing
+
+`velocity` adds a speed to every particle, in px a step. Use it to throw from something that moves.
+
+```ts
+burst({ from: card, velocity: { x: 6, y: 0 } });
+```
+
+## Wait for the end
+
+The promise resolves when the last particle is gone. Child bursts count too.
+
+```ts
+await burst({ from: button });
+showNextStep();
+```
+
+See [Burst](/reference/burst) for the full list of options.

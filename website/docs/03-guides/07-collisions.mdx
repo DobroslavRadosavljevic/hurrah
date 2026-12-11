@@ -1,0 +1,22 @@
+---
+title: Collisions
+description: Particles that bounce on the floor or land on page elements.
+---
+
+## Bounce on the floor
+
+`bounce({ bounce, friction })` makes particles land on the bottom edge and bounce. `bounce` is the share of speed a hit keeps. `friction` slows the slide. Each hard hit sends the `land` event.
+
+<Demo id="bounce" />
+
+## Land on elements
+
+`land({ on, bounce, friction })` makes particles land on the top edge of the elements you name. They rest there and slide off the sides.
+
+<Demo id="land" />
+
+```ts
+burst({ behaviors: [land({ on: document.querySelectorAll(".card") })] });
+```
+
+`land` checks only the elements you name. It never scans the whole page. `on` takes an element, a list, or a function that returns a list.

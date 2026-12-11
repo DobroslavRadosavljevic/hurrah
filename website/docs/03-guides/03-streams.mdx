@@ -1,0 +1,48 @@
+---
+title: Streams
+description: Emit particles steadily, change the rate over time, and follow a moving element.
+---
+
+`stream(options)` emits particles steadily until you stop it. It takes the same options as `burst()`, plus `rate` and `for`.
+
+<Demo id="stream" />
+
+```ts
+import { stream } from "particle-burst";
+
+const rain = stream({ rate: 40, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
+
+rain.stop(); // stops emitting
+await rain.done; // resolves when the last particle is gone
+```
+
+- `rate` is particles a second. The default is 60.
+- `for` is how long it runs, in ms. Without it, it runs until you call `stop()` or abort its `signal`.
+
+A stream runs on the engine's own 60 Hz clock, not on timers. It pauses when the tab is hidden, and it emits the same count on any screen.
+
+## A rate that changes
+
+`rate` can be a function. It gets the seconds since the stream started.
+
+<Demo id="rate-fn" />
+
+## Follow a moving element
+
+With `follow: true`, the stream measures its `from` element each step. Drag the chip:
+
+<Demo id="follow" />
+
+```ts
+stream({ from: draggedItem, follow: true, rate: 90 });
+```
+
+## Stop many at once
+
+`clear()` stops every stream and removes every particle on every canvas.
+
+```ts
+import { clear } from "particle-burst";
+
+clear();
+```

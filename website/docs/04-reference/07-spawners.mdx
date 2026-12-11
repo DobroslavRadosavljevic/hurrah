@@ -1,0 +1,26 @@
+---
+title: Spawners
+description: "ring, line, outline and sample."
+---
+
+A spawner is a `from` value that places each particle. It returns a [Spawner](/reference/types#spawner).
+
+| Spawner | What it does |
+| --- | --- |
+| `ring(center, radius, { outward = true })` | A circle around an element or a point. Thrown straight out |
+| `line(a, b, { angle })` | Anywhere on the line from `a` to `b`, in canvas px |
+| `outline(element, { outward = true })` | The edge of an element's box. Thrown away from each side |
+| `sample(source, { box, gap = 5, font })` | The solid pixels of a text or an image in a box |
+
+## sample
+
+```ts
+function sample(
+  source: string | CanvasImageSource,
+  options: { box: Element | { x: number; y: number; width: number; height: number }; gap?: number; font?: string },
+): Sample;
+
+type Sample = Spawner & { readonly points: Float32Array };
+```
+
+`points` holds x, y pairs in viewport px. `points.length / 2` is the number of places. Text is drawn bold, as large as fits the box. `sample()` reads the pixels once, when you call it.

@@ -302,6 +302,21 @@ bun run trace   # presets at 4x CPU slowdown; 38 at 4 s each passes the 90 s cap
 
 The demo runs on `src/` directly, with the same import paths a user writes. Its preset list comes from the files in `src/presets`.
 
+## Docs site
+
+The docs live in `website/`: [Blume](https://useblume.dev) pages in `website/docs/`, live demo islands in `website/islands/`, deployed to Cloudflare Workers with [Alchemy](https://alchemy.run).
+
+Live: https://particle-burst-docs.dobroslav-radosavljevic.workers.dev
+
+```sh
+cd website && bun install
+bun run dev                          # local docs
+bun run build                        # static site in website/dist
+bun x alchemy deploy --stage prod    # build and deploy (Alchemy's default profile)
+```
+
+The docs import the built package (`file:..`), so run `bun run build` at the root first when the engine changes. Preset titles and blurbs live in `catalog/presets.ts`, shared by the docs and the local demo.
+
 ## License
 
 MIT

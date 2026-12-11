@@ -1,0 +1,69 @@
+---
+title: Installation
+description: Add particle-burst to your project and use it with any framework.
+---
+
+## Install the package
+
+```package-install
+npm i particle-burst
+```
+
+The package is plain ES modules with TypeScript types. It has no dependencies.
+
+## Use it
+
+Import `burst` and call it from an event handler. Pass the element that fired it as `from`.
+
+<Tabs param="framework">
+  <Tab title="JavaScript">
+    ```ts
+    import { burst } from "particle-burst";
+
+    document.querySelector("#save")?.addEventListener("click", (event) => {
+      void burst({ from: event.currentTarget as Element });
+    });
+    ```
+  </Tab>
+  <Tab title="React">
+    ```tsx
+    import { burst } from "particle-burst";
+
+    export function SaveButton() {
+      return <button onClick={(event) => void burst({ from: event.currentTarget })}>Save</button>;
+    }
+    ```
+  </Tab>
+  <Tab title="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { burst } from "particle-burst";
+    </script>
+
+    <template>
+      <button @click="(event) => burst({ from: event.currentTarget as Element })">Save</button>
+    </template>
+    ```
+  </Tab>
+  <Tab title="Svelte">
+    ```svelte
+    <script lang="ts">
+      import { burst } from "particle-burst";
+    </script>
+
+    <button onclick={(event) => burst({ from: event.currentTarget })}>Save</button>
+    ```
+  </Tab>
+</Tabs>
+
+## Server rendering
+
+You can import the package on the server. With no `window`, `burst()`, `stream()` and `sequence()` draw nothing and resolve at once. You do not need a client-only wrapper.
+
+## Browser support
+
+particle-burst uses Canvas 2D, `ResizeObserver`, `Path2D` and `roundRect`. All current versions of Chrome, Edge, Firefox and Safari support them.
+
+## Accessibility
+
+The particles are decoration. The canvas is hidden from screen readers and it never takes a click. Tell the reader what happened in words too, for example "€50 sent to Mila".

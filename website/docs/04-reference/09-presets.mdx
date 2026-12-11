@@ -1,0 +1,35 @@
+---
+title: preset and streamPreset
+description: "preset(), streamPreset() and the list of presets."
+---
+
+## preset
+
+```ts
+function preset(options: BurstOptions, run?: (options: BurstOptions) => Promise<unknown>): Preset;
+
+type Preset = ((options?: BurstOptions) => Promise<void>) & { readonly options: BurstOptions };
+```
+
+Makes a reusable burst. Calling it merges your options over its own. Pass `run` to fire more than one burst.
+
+## streamPreset
+
+```ts
+function streamPreset(options: StreamOptions, run?: (options: StreamOptions) => Stream): StreamPreset;
+
+type StreamPreset = ((options?: StreamOptions) => Stream) & { readonly options: StreamOptions };
+```
+
+## The presets
+
+Import each from `particle-burst/presets/<name>`. The export name is the camel-case name: `confetti-rain` exports `confettiRain`.
+
+| Group | Presets |
+| --- | --- |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks`, `pop`, `streamers`, `glitter`, `sides`, `pride`, `comets`, `supernova`, `pinata` |
+| Reactions | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `shockwave`, `blackhole`, `jackpot`, `magic` |
+| Ambient | `snow`, `rain`, `petals`, `leaves`, `bubbles`, `embers`, `smoke`, `lanterns` |
+| Streams | `snowfall`, `fireflies`, `pollen`, `confetti-rain`, `fountain`, `sparkler` |
+
+Try them in [Presets](/guides/presets).

@@ -1,0 +1,25 @@
+---
+title: stream
+description: "stream(options): emit particles steadily until stopped."
+---
+
+```ts
+function stream(options?: StreamOptions): Stream;
+```
+
+Emits particles at `rate` a second until `stop()`, the `for` time, or the signal. It runs on the engine's 60 Hz clock.
+
+## StreamOptions
+
+`StreamOptions` has every option in [EmitOptions](/reference/burst#emitoptions), plus `rate` and `for`.
+
+<AutoTypeTable path="../src/types.ts" name="StreamOptions" />
+
+## Stream
+
+```ts
+type Stream = { stop: () => void; done: Promise<void> };
+```
+
+- `stop()` stops emitting. Particles in flight live out their life.
+- `done` resolves when the stream has stopped and its last particle is gone.

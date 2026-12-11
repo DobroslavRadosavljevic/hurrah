@@ -1,0 +1,66 @@
+---
+title: Looks over time
+description: Behaviors that change a particle's opacity, size, color and blend over its life, and draw trails.
+---
+
+A behavior is a feature a particle has. Pass a list in `behaviors`. This page covers the behaviors that change how a particle looks. Each one lives in its own module, so your bundle keeps only the ones you import.
+
+## Opacity over life
+
+`alphaOverLife(...stops)` sets the opacity through stops spread evenly from birth to death. `alphaOverLife(0, 1, 1, 0)` fades in, holds, and fades out.
+
+<Demo id="alpha-over-life" />
+
+## Size over life
+
+`sizeOverLife(...stops)` sets the size the same way. `sizeOverLife(1, 0)` shrinks away.
+
+<Demo id="size-over-life" />
+
+## Color over life
+
+`colorOverLife(...colors)` moves each particle through a color ramp. Any CSS color works, `var()` too. The ramp is prepared once as 32 colors, so a frame only picks one.
+
+<Demo id="color-over-life" />
+
+## Fade in
+
+`fadeIn(seconds)` fades each particle in, so it appears instead of popping in.
+
+<Demo id="fade-in" />
+
+## Twinkle
+
+`twinkle({ speed, depth })` makes the opacity flicker. Each particle has its own phase.
+
+<Demo id="twinkle" />
+
+## Glow
+
+`glow()` adds light instead of covering what is under it. Where particles overlap, they glow brighter. It looks best on dark pages.
+
+<Demo id="glow" />
+
+## Trails
+
+`trail({ length, width, alpha })` draws a tapered tail behind each particle. It keeps the last places in a ring buffer and allocates nothing per frame.
+
+<Demo id="trail" />
+
+## Point where it moves
+
+`align({ offset })` turns each particle to face the way it moves: rain, arrows, comets. Use it on shapes with `flip: false`.
+
+<Demo id="align" />
+
+## Combine them
+
+Behaviors run in order. Each one changes the same look.
+
+```ts
+burst({
+  spread: 360,
+  even: true,
+  behaviors: [trail({ length: 8 }), glow(), colorOverLife("#fff", "#38bdf8", "#1e3a8a"), sizeOverLife(1, 0.3)],
+});
+```

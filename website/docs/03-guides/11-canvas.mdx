@@ -1,0 +1,53 @@
+---
+title: Canvas and layers
+description: Draw on the page overlay or your own canvas, follow the scroll, set the draw order, and stop bursts.
+---
+
+## The page overlay
+
+By default, the first burst adds one fixed canvas over the viewport. Every burst and stream shares it. The canvas is hidden from screen readers and never takes a click. When the last particle is gone, the canvas, its observer and its frame loop are removed. An idle page holds nothing.
+
+`zIndex` sets the overlay's layer. The default is the top layer, `2147483647`.
+
+## Your own canvas
+
+Pass `canvas` to draw into your own canvas element. The particles stay inside it. Points are then in the canvas's own CSS px. Every demo on these pages draws into its own canvas.
+
+```ts
+burst({ canvas: cardCanvas, from: { x: 120, y: 80 } });
+```
+
+The engine sizes the canvas bitmap to its box with a `ResizeObserver`, at up to 2 device pixels per CSS px.
+
+## Follow the page scroll
+
+On the overlay, particles stay where they are on the screen. With `anchor: "page"`, they move with the page when it scrolls, so they stay by the element that fired them.
+
+```ts
+burst({ from: button, anchor: "page" });
+```
+
+## Draw order
+
+`depth` sets the draw order. Particles with a higher depth draw on top. Inside one depth, newer particles draw on top of older ones. The order never jumps while particles fly.
+
+```ts
+burst({ depth: 1, shapes: [path(STAR)] }); // stars on top
+burst({ depth: 0 }); // confetti below
+```
+
+## Stop bursts
+
+Pass an `AbortSignal` to stop one burst. Its particles go on the next frame and its promise resolves.
+
+```ts
+const controller = new AbortController();
+burst({ signal: controller.signal });
+controller.abort();
+```
+
+`clear()` stops everything on every canvas.
+
+## Limits
+
+One canvas holds at most `LIMIT` (5,000) particles at once. When a canvas is full, a burst skips the rest. It never freezes the page.

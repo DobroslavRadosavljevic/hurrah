@@ -1,0 +1,14 @@
+---
+title: sequence
+description: "sequence(beats): fire effects at set times on the engine clock."
+---
+
+```ts
+function sequence(beats: readonly Beat[], options?: { canvas?: HTMLCanvasElement }): Promise<void>;
+
+type Beat = readonly [at: number, fire: () => Promise<unknown> | Stream | void];
+```
+
+Fires each beat at `at` ms from the start, on the engine's 60 Hz clock. It pauses with the tab. The promise resolves when every beat has fired and everything it started is done. A stream counts by its `done`.
+
+Pass `canvas` to run the clock of that canvas. The beats themselves choose where they draw.

@@ -1,0 +1,71 @@
+---
+title: Quick start
+description: Fire a burst, use a preset, and run a stream.
+---
+
+## Fire a burst
+
+`burst()` throws particles from an element or a point. It returns a promise that resolves when the last particle is gone.
+
+```ts
+import { burst } from "particle-burst";
+
+await burst({ from: button });
+console.log("All the confetti is gone.");
+```
+
+<Demo id="quick" />
+
+## Change how it looks
+
+Every option has a default. Set only the options you want to change.
+
+```ts
+burst({ from: button, count: 150, spread: 120, colors: ["#ff5e7e", "#ffb020"] });
+```
+
+See [Bursts](/guides/bursts) for every option, with live sliders.
+
+## Use a preset
+
+A preset is a ready effect. Each preset has its own import path, so you ship only the presets you use.
+
+```ts
+import { fireworks } from "particle-burst/presets/fireworks";
+
+fireworks();
+```
+
+Your options go on top of the preset's own options:
+
+```ts
+import { hearts } from "particle-burst/presets/hearts";
+
+hearts({ from: likeButton, count: 60 });
+```
+
+See all 38 in [Presets](/guides/presets).
+
+## Run a stream
+
+A stream emits particles steadily until you stop it.
+
+```ts
+import { stream } from "particle-burst";
+
+const snow = stream({ rate: 30, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
+
+snow.stop();
+await snow.done; // resolves when the last flake is gone
+```
+
+See [Streams](/guides/streams).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Shapes" href="/guides/shapes" icon="shapes">Strips, dots, SVG paths, emoji, images and sprites.</Card>
+  <Card title="Behaviors" href="/guides/looks" icon="wand-sparkles">Change particles over their life.</Card>
+  <Card title="Events" href="/guides/events" icon="zap">Hooks for sounds, child bursts and counters.</Card>
+  <Card title="Custom behaviors" href="/guides/custom-behaviors" icon="code">Write your own in a few lines.</Card>
+</CardGroup>

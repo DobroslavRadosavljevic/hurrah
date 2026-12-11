@@ -1,0 +1,80 @@
+---
+title: Custom behaviors
+description: Write your own behavior with a few hooks.
+---
+
+A behavior is a plain object with optional hooks. The engine calls each hook at the right time. You write only the hooks you need.
+
+| Hook | When it runs | Use it for |
+| --- | --- | --- |
+| `init(particle)` | Once, when the particle is made | Data for the particle in `particle.state` |
+| `step(particle, width, height)` | Each 60 Hz step, after the physics | Forces and collisions. Return `false` to end the particle |
+| `event(particle, name)` | When an event happens | Child bursts, sounds, counters |
+| `look(particle, look)` | Each frame, before the draw | Change `look.alpha`, `look.scale`, `look.color` and `look.blend` |
+| `under(context, particle, look, ratio)` | Each frame, under the particle, in device px | Trails and halos |
+
+## A magnet
+
+```ts
+import type { Behavior } from "particle-burst";
+
+/** Pulls every particle toward a point. */
+export const magnet = (x: number, y: number, strength = 0.02): Behavior => ({
+  step(p) {
+    p.vx += (x - p.x) * strength * 0.01;
+    p.vy += (y - p.y) * strength * 0.01;
+  },
+});
+```
+
+## A pulse
+
+`look` runs every frame. Change the look, not the particle.
+
+```ts
+export const pulse = (speed = 2): Behavior => ({
+  look(p, look) {
+    look.scale *= 1 + 0.3 * Math.sin((p.age * speed + p.seed) * Math.PI * 2);
+  },
+});
+```
+
+`particle.seed` is a fixed random number from 0 to 1. Use it so each particle differs.
+
+## Keep data per particle
+
+Store data in `particle.state`. Particle objects are reused after they die, and so is their state. Write your keys fresh in `init`.
+
+```ts
+export const countBounces = (): Behavior => ({
+  init(p) {
+    (p.state ??= {}).bounces = 0;
+  },
+  event(p, name) {
+    if (name === "land") (p.state as { bounces: number }).bounces++;
+  },
+});
+```
+
+## Rules for fast behaviors
+
+- Do not allocate in `step` or `look`. They run for every particle, every step or frame.
+- Measure the page at most once a frame. `locate()` and `boxOf()` do this for you.
+- A behavior that sets `fillStyle`, `globalAlpha` or the composite mode in `under` must set them back.
+
+## Find targets
+
+`locate(target, particle)` returns where a target is now, in the canvas's px. `boxOf(element, particle)` returns an element's box. Both measure each element at most once a frame.
+
+```ts
+import { locate, type Behavior, type Target } from "particle-burst";
+
+export const orbit = (target: Target): Behavior => ({
+  step(p) {
+    const at = locate(target, p);
+    if (!at) return;
+    p.vx += (at.y - p.y) * 0.002;
+    p.vy -= (at.x - p.x) * 0.002;
+  },
+});
+```

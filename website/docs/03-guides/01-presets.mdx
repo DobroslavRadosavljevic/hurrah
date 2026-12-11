@@ -1,0 +1,74 @@
+---
+title: Presets
+description: 38 ready effects. Each preset has its own import path and pulls in only itself and the engine.
+---
+
+Press any card to fire its preset on this page. A stream preset runs until you press **Stop**.
+
+<PresetGallery />
+
+## Use a preset
+
+Import a preset from its own path and call it. It returns what `burst()` returns: a promise.
+
+```ts
+import { confetti } from "particle-burst/presets/confetti";
+
+await confetti({ from: button });
+```
+
+Your options go on top of the preset's own options. The preset keeps every option you do not set.
+
+```ts
+confetti({ from: button, count: 200, colors: ["#38bdf8", "#f472b6"] });
+```
+
+Each preset shows its options on `.options`:
+
+```ts
+console.log(confetti.options); // { count: 80, … }
+```
+
+## Stream presets
+
+`snowfall`, `fireflies`, `pollen`, `confetti-rain`, `fountain` and `sparkler` are streams. They return the stream, so you can stop it.
+
+```ts
+import { snowfall } from "particle-burst/presets/snowfall";
+
+const snow = snowfall();
+snow.stop();
+```
+
+## Presets that start at the edges
+
+`cannons`, `fireworks`, `sides`, `pride`, `comets`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `fireflies`, `pollen` and `confetti-rain` start at the edges of the page or across it. They ignore `from`. With `canvas`, they use the edges of that canvas.
+
+## Bundle size
+
+A preset ships 3.6 to 4.8 kB gzip with the engine included. A preset never imports another preset. A test checks this for every preset.
+
+## Make your own preset
+
+`preset()` turns options into a reusable effect. `streamPreset()` does the same for a stream.
+
+```ts
+import { HEART, path, preset, sizeOverLife } from "particle-burst";
+
+export const valentine = preset({
+  count: 50,
+  colors: ["#e11d48", "#fb7185"],
+  shapes: [path(HEART)],
+  behaviors: [sizeOverLife(0.5, 1, 0.8)],
+});
+```
+
+A preset that fires more than one burst passes a function as the second argument. The function gets the merged options:
+
+```ts
+import { burst, preset } from "particle-burst";
+
+export const twin = preset({ count: 60 }, (options) =>
+  Promise.all([burst({ ...options, angle: 60 }), burst({ ...options, angle: 120 })]),
+);
+```

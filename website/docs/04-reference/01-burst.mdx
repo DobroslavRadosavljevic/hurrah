@@ -1,0 +1,36 @@
+---
+title: burst
+description: "burst(options): throw particles at once. Also clear()."
+---
+
+```ts
+function burst(options?: BurstOptions): Promise<void>;
+```
+
+Throws particles and returns a promise. The promise resolves when the last particle is gone, child bursts included. On the server it resolves at once.
+
+## BurstOptions
+
+`BurstOptions` has every option in `EmitOptions` and `Physics`, plus `count` and `emit`.
+
+<AutoTypeTable path="../src/types.ts" name="BurstOptions" />
+
+## EmitOptions
+
+The options `burst()` and `stream()` share.
+
+<AutoTypeTable path="../src/types.ts" name="EmitOptions" />
+
+## Physics
+
+Every value except `drag` and `wind` multiplies the engine's base.
+
+<AutoTypeTable path="../src/types.ts" name="Physics" />
+
+## clear
+
+```ts
+function clear(): void;
+```
+
+Removes every particle and stops every stream on every canvas. Their promises resolve.
