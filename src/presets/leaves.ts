@@ -1,8 +1,9 @@
+import { turbulence } from "../behaviors/turbulence.ts";
 import { fromTop } from "../edges.ts";
 import { LEAF } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { path } from "../shapes/path.ts";
-import { turbulence } from "../behaviors/turbulence.ts";
 
 /** Autumn leaves tumble down from the top edge. */
 export const leaves: Preset = preset(
@@ -22,5 +23,5 @@ export const leaves: Preset = preset(
     colors: ["#e76f24", "#d9480f", "#f4a259", "#c08a2b", "#9c3d10"],
     shapes: [path(LEAF, { size: [14, 22] })],
   },
-  (options) => fromTop(options, 24),
+  async (options) => await fromTop(options, 24)
 );

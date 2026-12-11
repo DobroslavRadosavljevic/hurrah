@@ -1,7 +1,8 @@
-import { over } from "../behaviors/over.ts";
 import { glow } from "../behaviors/glow.ts";
+import { over } from "../behaviors/over.ts";
 import { trail } from "../behaviors/trail.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 
 /**

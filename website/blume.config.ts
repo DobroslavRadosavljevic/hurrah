@@ -1,12 +1,14 @@
-import { defineConfig } from "blume";
 import { fileURLToPath } from "node:url";
+
+import { defineConfig } from "blume";
 
 /** The library's source, one folder up. */
 const source = fileURLToPath(new URL("../src/", import.meta.url));
 
 export default defineConfig({
   title: "hurrah",
-  description: "A small particle engine for the web: confetti, fireworks, snow, or any particle you define. No dependencies.",
+  description:
+    "A small particle engine for the web: confetti, fireworks, snow, or any particle you define. No dependencies.",
   logo: { image: "/mark.png", text: "hurrah" },
   github: { owner: "DobroslavRadosavljevic", repo: "hurrah" },
   theme: {
@@ -34,8 +36,8 @@ export default defineConfig({
             vite: {
               resolve: {
                 alias: [
-                  { find: /^hurrah\/presets\/(.+)$/, replacement: `${source}presets/$1.ts` },
-                  { find: /^hurrah$/, replacement: `${source}index.ts` },
+                  { find: /^hurrah\/presets\/(.+)$/u, replacement: `${source}presets/$1.ts` },
+                  { find: /^hurrah$/u, replacement: `${source}index.ts` },
                 ],
               },
               server: { fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] } },

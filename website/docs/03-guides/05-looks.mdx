@@ -69,6 +69,10 @@ Behaviors run in order. Each one changes the same look.
 burst({
   spread: 360,
   even: true,
-  behaviors: [trail({ length: 8 }), glow(), over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] })],
+  behaviors: [
+    trail({ length: 8 }),
+    glow(),
+    over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] }),
+  ],
 });
 ```

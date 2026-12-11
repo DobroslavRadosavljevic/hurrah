@@ -16,13 +16,27 @@ const KEPT = 1024;
  * each at 4x CPU slowdown, the hex path costs nothing.
  */
 function parse(color: string): [number, number, number, number] {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1];
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/iu.exec(color)?.[1];
   if (hex) {
-    const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
-    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16), 1];
+    const full = hex.length === 3 ? hex.replaceAll(/./gu, "$&$&") : hex;
+    return [
+      Number.parseInt(full.slice(0, 2), 16),
+      Number.parseInt(full.slice(2, 4), 16),
+      Number.parseInt(full.slice(4, 6), 16),
+      1,
+    ];
   }
-  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/.exec(color);
-  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] === undefined ? 1 : Number(rgb[4])];
+  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/u.exec(
+    color
+  );
+  if (rgb) {
+    return [
+      Number(rgb[1]),
+      Number(rgb[2]),
+      Number(rgb[3]),
+      rgb[4] === undefined ? 1 : Number(rgb[4]),
+    ];
+  }
   return toRgba(color);
 }
 
@@ -32,7 +46,9 @@ function parse(color: string): [number, number, number, number] {
  * what makes confetti read as paper in 3D, not as flat cards.
  */
 export function shade(color: string, level: number, depth: number): string {
-  if (level <= 0) return color;
+  if (level <= 0) {
+    return color;
+  }
   const key = depth + color;
   let steps = shades.get(key);
   if (!steps) {
@@ -41,7 +57,9 @@ export function shade(color: string, level: number, depth: number): string {
       const light = 1 - (depth * index) / (LEVELS - 1);
       return `rgb(${Math.round(r * light)} ${Math.round(g * light)} ${Math.round(b * light)} / ${a})`;
     });
-    if (shades.size >= KEPT) shades.clear();
+    if (shades.size >= KEPT) {
+      shades.clear();
+    }
     shades.set(key, steps);
   }
   return steps[level]!;

@@ -9,7 +9,9 @@ export const align = ({ offset = 0 }: { offset?: number } = {}): Behavior => {
   const turn = (offset * Math.PI) / 180;
   return {
     step(p) {
-      if (p.vx || p.vy) p.angle = Math.atan2(p.vy, p.vx) + turn;
+      if (p.vx || p.vy) {
+        p.angle = Math.atan2(p.vy, p.vx) + turn;
+      }
     },
   };
 };

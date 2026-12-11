@@ -47,7 +47,9 @@ const particle = (overrides: Partial<Particle> = {}): Particle => ({
 describe("step", () => {
   test("a throw up slows, turns and falls at the steady speed gravity / (1 - drag)", () => {
     const p = particle();
-    for (let index = 0; index < 400; index++) step(p, 10_000, 100_000);
+    for (let index = 0; index < 400; index++) {
+      step(p, 10_000, 100_000);
+    }
     expect(p.vy).toBeCloseTo(0.22 / 0.06, 3);
   });
 
@@ -79,7 +81,16 @@ describe("step", () => {
 
   test("a behavior's step runs after the physics and can end the particle", () => {
     const seen: number[] = [];
-    const p = particle({ behaviors: [{ step: (q) => void seen.push(q.y) }, { step: () => false }] });
+    const p = particle({
+      behaviors: [
+        {
+          step: (q) => {
+            seen.push(q.y);
+          },
+        },
+        { step: () => false },
+      ],
+    });
     expect(step(p, 1000, 1000)).toBe(DEAD);
     expect(seen[0]).toBeLessThan(100);
   });
@@ -92,16 +103,36 @@ describe("step", () => {
   });
 
   test("collide stops particles on an element's top and side, and lets out one that starts inside", () => {
-    const card = { getBoundingClientRect: () => ({ left: 200, top: 300, right: 400, bottom: 400 }) } as unknown as Element;
+    const card = {
+      getBoundingClientRect: () => ({ left: 200, top: 300, right: 400, bottom: 400 }),
+    } as unknown as Element;
     const behaviors = [collide({ with: [card], bounce: 0 })];
     const falling = particle({ x: 300, y: 280, px: 300, py: 280, vy: 30, gravity: 0, behaviors });
     step(falling, 1000, 1000);
     expect(falling.y).toBeLessThan(300);
     expect(falling.vy).toBe(-0);
-    const sideways = particle({ x: 180, y: 350, px: 180, py: 350, vx: 30, vy: 0, gravity: 0, behaviors });
+    const sideways = particle({
+      x: 180,
+      y: 350,
+      px: 180,
+      py: 350,
+      vx: 30,
+      vy: 0,
+      gravity: 0,
+      behaviors,
+    });
     step(sideways, 1000, 1000);
     expect(sideways.x).toBeLessThan(200);
-    const inside = particle({ x: 300, y: 350, px: 300, py: 350, vx: 0, vy: -5, gravity: 0, behaviors });
+    const inside = particle({
+      x: 300,
+      y: 350,
+      px: 300,
+      py: 350,
+      vx: 0,
+      vy: -5,
+      gravity: 0,
+      behaviors,
+    });
     step(inside, 1000, 1000);
     expect(inside.vy).toBeLessThan(0);
   });
@@ -110,7 +141,9 @@ describe("step", () => {
     const behavior = trail({ length: 3 });
     const p = particle({ behaviors: [behavior] });
     behavior.init!(p);
-    for (let index = 0; index < 5; index++) step(p, 1000, 1000);
+    for (let index = 0; index < 5; index++) {
+      step(p, 1000, 1000);
+    }
     const { points } = (p.state as { track: { points: Float32Array } }).track;
     expect(points.length).toBe(6);
     expect([points[1], points[3], points[5]].every((y) => y! < 100)).toBe(true);
@@ -118,7 +151,9 @@ describe("step", () => {
 
   test("wind pushes sideways up to wind / (1 - drag)", () => {
     const p = particle({ wind: 0.06 });
-    for (let index = 0; index < 400; index++) step(p, 1e9, 1e9);
+    for (let index = 0; index < 400; index++) {
+      step(p, 1e9, 1e9);
+    }
     expect(p.vx).toBeCloseTo(1, 3);
   });
 });
@@ -134,7 +169,16 @@ test("a seed gives the same numbers every time", () => {
 
 test("on() hears events, and collide sends land on a hard hit", () => {
   const heard: string[] = [];
-  const p = particle({ y: 990, vy: 20, behaviors: [collide({ edges: ["floor"] }), on("land", () => heard.push("land"))] });
+  const p = particle({
+    y: 990,
+    vy: 20,
+    behaviors: [
+      collide({ edges: ["floor"] }),
+      on("land", () => {
+        heard.push("land");
+      }),
+    ],
+  });
   step(p, 1000, 1000);
   expect(heard).toEqual(["land"]);
   signal(p, "custom");
@@ -159,7 +203,8 @@ test("stops spread evenly over a life", () => {
 });
 
 test("burst() and stream() do nothing on the server", async () => {
+  await Promise.resolve();
   expect(typeof window).toBe("undefined");
-  await expect(burst()).resolves.toBeUndefined();
-  await expect(stream({ rate: 10 }).done).resolves.toBeUndefined();
+  expect(burst()).resolves.toBeUndefined();
+  expect(stream({ rate: 10 }).done).resolves.toBeUndefined();
 });

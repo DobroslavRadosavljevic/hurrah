@@ -5,6 +5,7 @@
  * no bundler dependency.
  */
 import { rmSync } from "node:fs";
+
 import { Glob } from "bun";
 
 const started = performance.now();
@@ -21,9 +22,16 @@ const result = await Bun.build({
   sourcemap: "linked",
 });
 if (!result.success) {
-  for (const log of result.logs) console.error(log);
+  for (const log of result.logs) {
+    console.error(log);
+  }
   throw new Error("The bundle failed; see the logs above.");
 }
-const types = Bun.spawnSync(["bun", "x", "tsc", "-p", "tsconfig.build.json"], { stdout: "inherit", stderr: "inherit" });
-if (types.exitCode !== 0) throw new Error(`Declarations failed (tsc exit ${String(types.exitCode)}).`);
+const types = Bun.spawnSync(["bun", "x", "tsrs", "-p", "tsconfig.build.json"], {
+  stdout: "inherit",
+  stderr: "inherit",
+});
+if (types.exitCode !== 0) {
+  throw new Error(`Declarations failed (tsrs exit ${String(types.exitCode)}).`);
+}
 console.log(`built dist/ in ${Math.round(performance.now() - started)}ms`);

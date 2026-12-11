@@ -1,6 +1,7 @@
 import { over } from "../behaviors/over.ts";
 import { circle } from "../shapes/circle.ts";
-import { streamPreset, type StreamPreset } from "../stream-preset.ts";
+import { streamPreset } from "../stream-preset.ts";
+import type { StreamPreset } from "../stream-preset.ts";
 
 /**
  * A jet of drops shoots up from an element for 2.5 seconds and arcs back down, deepening from

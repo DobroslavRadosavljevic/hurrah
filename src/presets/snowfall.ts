@@ -1,8 +1,9 @@
 import { turbulence } from "../behaviors/turbulence.ts";
 import { topEdge } from "../edges.ts";
 import { circle } from "../shapes/circle.ts";
+import { streamPreset } from "../stream-preset.ts";
+import type { StreamPreset } from "../stream-preset.ts";
 import { stream } from "../stream.ts";
-import { streamPreset, type StreamPreset } from "../stream-preset.ts";
 
 /**
  * Snow that keeps falling until you stop it: a holiday page, a winter sale. Returns the stream:
@@ -22,5 +23,5 @@ export const snowfall: StreamPreset = streamPreset(
     shapes: [circle({ size: [3, 7], flip: false })],
     behaviors: [turbulence({ strength: 0.05 })],
   },
-  (options) => stream({ ...options, from: topEdge(options, 10) }),
+  (options) => stream({ ...options, from: topEdge(options, 10) })
 );

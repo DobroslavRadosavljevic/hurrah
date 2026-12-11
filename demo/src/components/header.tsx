@@ -16,12 +16,14 @@ export function Header() {
   };
   return (
     <header className="header">
-      <a className="brand" href="#">
+      <a className="brand" href="/">
         <img src="/mark.png" alt="" width={28} height={28} />
         <span className="brand-name">hurrah</span>
         <span className="chip">v0.1.0</span>
       </a>
-      <p className="tagline">{ENTRIES.length} effects. Zero dependencies. Each preset is about 5 kB.</p>
+      <p className="tagline">
+        {ENTRIES.length} effects. Zero dependencies. Each preset is about 5 kB.
+      </p>
       <div className="header-actions">
         <div className="install">
           <code>{INSTALL}</code>

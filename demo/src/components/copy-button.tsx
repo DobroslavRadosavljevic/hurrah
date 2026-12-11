@@ -13,13 +13,22 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       await navigator.clipboard.writeText(text);
       setCopied(true);
       clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
+      timer.current = window.setTimeout(() => {
+        setCopied(false);
+      }, 1600);
     } catch (error) {
       console.error("Could not copy to the clipboard:", error);
     }
   };
   return (
-    <button type="button" className="ghost-button" onClick={copy} data-copied={copied || undefined}>
+    <button
+      type="button"
+      className="ghost-button"
+      onClick={() => {
+        void copy();
+      }}
+      data-copied={copied || undefined}
+    >
       <span className="swap" aria-hidden>
         <CopyIcon size={14} weight="bold" />
         <CheckIcon size={14} weight="bold" />

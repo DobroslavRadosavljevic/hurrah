@@ -10,7 +10,11 @@ import type { Behavior } from "../types.ts";
  * const stop = field(wind({ x: 0.15, gusts: 0.8 }));
  * ```
  */
-export const wind = ({ x = 0.1, y = 0, gusts = 0.6 }: { x?: number; y?: number; gusts?: number } = {}): Behavior => ({
+export const wind = ({
+  x = 0.1,
+  y = 0,
+  gusts = 0.6,
+}: { x?: number; y?: number; gusts?: number } = {}): Behavior => ({
   step(p) {
     // Two slow waves of unrelated lengths (about 4.7s and 2.9s): their sum does not repeat soon,
     // so gusts feel uneven. Light particles (small) are pushed a little more than heavy ones.

@@ -1,4 +1,5 @@
-import { children, type ChildOptions } from "../children.ts";
+import { children } from "../children.ts";
+import type { ChildOptions } from "../children.ts";
 import type { Behavior, Particle } from "../types.ts";
 
 /**
@@ -9,8 +10,12 @@ import type { Behavior, Particle } from "../types.ts";
  * burst({ count: 1, duration: 900, behaviors: [explode({ count: 60, spread: 360, even: true })] });
  * ```
  */
-export const explode = (options: ChildOptions | ((particle: Particle) => ChildOptions) = {}): Behavior => ({
+export const explode = (
+  options: ChildOptions | ((particle: Particle) => ChildOptions) = {}
+): Behavior => ({
   event(p, name) {
-    if (name === "death") children(p, typeof options === "function" ? options(p) : options);
+    if (name === "death") {
+      children(p, typeof options === "function" ? options(p) : options);
+    }
   },
 });

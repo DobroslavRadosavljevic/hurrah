@@ -1,7 +1,8 @@
-import { fromTop } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
-import { circle } from "../shapes/circle.ts";
 import { turbulence } from "../behaviors/turbulence.ts";
+import { fromTop } from "../edges.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
+import { circle } from "../shapes/circle.ts";
 
 /** Soft flakes drift down from the top edge for about four seconds. */
 export const snow: Preset = preset(
@@ -19,5 +20,5 @@ export const snow: Preset = preset(
     colors: ["#ffffff", "#eef6ff", "#dbeafe"],
     shapes: [circle({ size: [3, 7], flip: false })],
   },
-  (options) => fromTop(options, 10),
+  async (options) => await fromTop(options, 10)
 );

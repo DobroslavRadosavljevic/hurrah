@@ -6,7 +6,7 @@ import type { BurstOptions } from "./types.ts";
  * `options` are what it sends to `burst()`, so a settings panel can show them. `Extra` is what a
  * preset takes beyond a burst's options, such as the `image` of the `logo` preset.
  */
-export type Preset<Extra extends object = Record<never, never>> = ((options?: BurstOptions & Extra) => Promise<void>) & {
+export type Preset<Extra = unknown> = ((options?: BurstOptions & Extra) => Promise<void>) & {
   readonly options: BurstOptions;
 };
 
@@ -17,10 +17,12 @@ export type Preset<Extra extends object = Record<never, never>> = ((options?: Bu
  * export const gold = preset({ colors: ["#f5c542", "#e0a526"], count: 60 });
  * ```
  */
-export function preset<Extra extends object = Record<never, never>>(
+export function preset<Extra = unknown>(
   options: BurstOptions,
-  run: (options: BurstOptions & Extra) => Promise<unknown> = burst,
+  run: (options: BurstOptions & Extra) => Promise<unknown> = burst
 ): Preset<Extra> {
-  const fire = (overrides?: BurstOptions & Extra) => run({ ...options, ...overrides } as BurstOptions & Extra).then(() => {});
+  const fire = async (overrides?: BurstOptions & Extra) => {
+    await run({ ...options, ...overrides } as BurstOptions & Extra);
+  };
   return Object.assign(fire, { options });
 }

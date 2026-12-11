@@ -9,6 +9,8 @@ import type { Behavior, Particle } from "../types.ts";
  */
 export const on = (name: string, listener: (particle: Particle) => void): Behavior => ({
   event(p, event) {
-    if (event === name) listener(p);
+    if (event === name) {
+      listener(p);
+    }
   },
 });

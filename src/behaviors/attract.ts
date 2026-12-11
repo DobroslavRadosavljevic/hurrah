@@ -1,6 +1,7 @@
 import { signal } from "../stage.ts";
-import { locate, watchPointer, type Target } from "../world.ts";
 import type { Behavior } from "../types.ts";
+import { locate, watchPointer } from "../world.ts";
+import type { Target } from "../world.ts";
 
 /**
  * Pulls particles toward `target` (an element, a point, `"pointer"`): coins that fly into a
@@ -10,28 +11,41 @@ import type { Behavior } from "../types.ts";
  */
 export const attract = (
   target: Target,
-  { strength = 0.6, radius = 14, absorb = true }: { strength?: number; radius?: number; absorb?: boolean } = {},
+  {
+    strength = 0.6,
+    radius = 14,
+    absorb = true,
+  }: { strength?: number; radius?: number; absorb?: boolean } = {}
 ): Behavior => {
-  if (target === "pointer") watchPointer();
+  if (target === "pointer") {
+    watchPointer();
+  }
   return {
-  step(p) {
-    const at = locate(target, p);
-    if (!at) return;
-    const dx = at.x - p.x;
-    const dy = at.y - p.y;
-    const distance = Math.hypot(dx, dy) || 1;
-    if (distance < radius) {
-      if (!p.state?.arrived) {
-        (p.state ??= {}).arrived = true;
-        signal(p, "arrive");
+    step(p) {
+      const at = locate(target, p);
+      if (!at) {
+        return undefined;
       }
-      if (absorb) return false;
-    }
-    p.vx += (dx / distance) * strength;
-    p.vy += (dy / distance) * strength;
-  },
-  init(p) {
-    if (p.state) p.state.arrived = false;
-  },
+      const dx = at.x - p.x;
+      const dy = at.y - p.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      if (distance < radius) {
+        if (p.state?.arrived !== true) {
+          (p.state ??= {}).arrived = true;
+          signal(p, "arrive");
+        }
+        if (absorb) {
+          return false;
+        }
+      }
+      p.vx += (dx / distance) * strength;
+      p.vy += (dy / distance) * strength;
+      return undefined;
+    },
+    init(p) {
+      if (p.state) {
+        p.state.arrived = false;
+      }
+    },
   };
 };

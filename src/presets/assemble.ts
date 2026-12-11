@@ -1,6 +1,7 @@
 import { form } from "../behaviors/form.ts";
 import { burst } from "../burst.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { rect } from "../shapes/rect.ts";
 import { sample } from "../spawners/sample.ts";
@@ -27,7 +28,9 @@ export const assemble: Preset<AssembleOptions> = preset<AssembleOptions>(
     shapes: [rect({ size: [3, 4.5], aspect: [1.2, 1.6] }), circle({ size: [3, 4.5], flip: false })],
   },
   async ({ image, box, hold = 2, ...rest }) => {
-    if (typeof document === "undefined" || !image) return;
+    if (typeof document === "undefined" || image === undefined) {
+      return;
+    }
     let source = image;
     if (typeof image === "string") {
       const picture = new Image();
@@ -38,16 +41,21 @@ export const assemble: Preset<AssembleOptions> = preset<AssembleOptions>(
       });
       source = picture;
     }
-    const area = box ?? { x: innerWidth * 0.3, y: innerHeight * 0.22, width: innerWidth * 0.4, height: innerHeight * 0.4 };
+    const area = box ?? {
+      x: innerWidth * 0.3,
+      y: innerHeight * 0.22,
+      width: innerWidth * 0.4,
+      height: innerHeight * 0.4,
+    };
     const size = area instanceof Element ? area.getBoundingClientRect() : area;
     // About 700 places in the box, whatever its size.
     const gap = Math.max(3, Math.round(Math.sqrt((size.width * size.height) / 700)));
     const shape = sample(source, { box: area, gap });
-    return burst({
+    await burst({
       count: Math.min(1200, shape.points.length / 2),
       duration: (hold + 2.6) * 1000,
       ...rest,
       behaviors: [form([shape], { hold: hold + 0.8 }), ...(rest.behaviors ?? [])],
     });
-  },
+  }
 );

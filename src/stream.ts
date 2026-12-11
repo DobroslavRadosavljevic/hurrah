@@ -17,13 +17,17 @@ import type { Owner, Stream, StreamOptions } from "./types.ts";
  */
 export function stream(options: StreamOptions = {}): Stream {
   let stopped = false;
-  let settle = () => {};
-  const done = new Promise<void>((resolve) => (settle = resolve));
+  // Set by the promise below, synchronously. Not `Promise.withResolvers`: it needs Safari 17.4.
+  let settle!: () => void;
+  const done = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
   const owner: Owner = { left: 1, done: settle };
   const batch = prepare(options, owner);
   if (!batch) {
     settle();
-    return { stop() {}, done };
+    // Nothing runs, so stopping has nothing to stop.
+    return { stop: settle, done };
   }
   const rate = options.rate ?? DEFAULTS.rate;
   const steps = options.for === undefined ? Infinity : (options.for / 1000) * 60;
@@ -32,7 +36,9 @@ export function stream(options: StreamOptions = {}): Stream {
   batch.stage.emitters.push({
     owner,
     tick() {
-      if (owner.left <= 0) return false;
+      if (owner.left <= 0) {
+        return false;
+      }
       if (stopped || ran++ >= steps) {
         release(owner);
         return false;
@@ -42,11 +48,19 @@ export function stream(options: StreamOptions = {}): Stream {
       const count = Math.floor(carry);
       carry -= count;
       // Spread the step's particles over its 1/60s, so a fast stream does not come out in clumps.
-      if (count > 0) make(batch, count, 1 / 60);
+      if (count > 0) {
+        make(batch, count, 1 / 60);
+      }
       return true;
     },
   });
-  options.signal?.addEventListener("abort", () => cancel(owner), { once: true });
+  options.signal?.addEventListener(
+    "abort",
+    () => {
+      cancel(owner);
+    },
+    { once: true }
+  );
   return {
     stop() {
       stopped = true;

@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "hurrah": ["../src/index.ts"],
+      "hurrah/presets/*": ["../src/presets/*.ts"]
+    },
+    "types": ["vite/client"]
+  },
+  "include": ["islands", "lib", "*.ts", "../catalog"]
+}

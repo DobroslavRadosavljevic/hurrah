@@ -5,7 +5,9 @@ import type { Stream, StreamOptions } from "./types.ts";
  * A ready-made stream: call it like `stream()`, with your own options on top of its own, and stop
  * it with the handle it returns. Its `options` are what it sends to `stream()`.
  */
-export type StreamPreset = ((options?: StreamOptions) => Stream) & { readonly options: StreamOptions };
+export type StreamPreset = ((options?: StreamOptions) => Stream) & {
+  readonly options: StreamOptions;
+};
 
 /**
  * Makes a stream preset from `options`. One that starts somewhere it works out at call time (the
@@ -16,6 +18,11 @@ export type StreamPreset = ((options?: StreamOptions) => Stream) & { readonly op
  * rain.stop();
  * ```
  */
-export function streamPreset(options: StreamOptions, run: (options: StreamOptions) => Stream = stream): StreamPreset {
-  return Object.assign((overrides?: StreamOptions) => run({ ...options, ...overrides }), { options });
+export function streamPreset(
+  options: StreamOptions,
+  run: (options: StreamOptions) => Stream = stream
+): StreamPreset {
+  return Object.assign((overrides?: StreamOptions) => run({ ...options, ...overrides }), {
+    options,
+  });
 }

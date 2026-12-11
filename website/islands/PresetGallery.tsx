@@ -10,7 +10,9 @@ const ORDER = Object.keys(PRESETS);
  * shows up here with no list to update. Its words come from `catalog/presets.ts`,
  * which the local demo reads too.
  */
-const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", { eager: true });
+const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", {
+  eager: true,
+});
 
 const entries = Object.entries(modules)
   .map(([file, module]) => {
@@ -21,7 +23,7 @@ const entries = Object.entries(modules)
   })
   .filter((entry) => entry !== undefined)
   // The catalog's order: grouped, the most used first.
-  .sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
+  .toSorted((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
 
 /**
  * One preset: what it is, its import, and a button that fires it on this page. Text uses spans,
@@ -38,31 +40,39 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
       setStreaming(false);
       return;
     }
-    const result = entry.run({ ...entry.meta.example, ...(entry.meta.edges ? {} : { from: button.current ?? undefined }) });
+    const result = entry.run({
+      ...entry.meta.example,
+      ...(entry.meta.edges ? {} : { from: button.current ?? undefined }),
+    });
     if (!(result instanceof Promise)) {
       running.current = result;
       setStreaming(true);
-      void result.done.then(() => setStreaming(false));
+      void (async () => {
+        await result.done;
+        setStreaming(false);
+      })();
     }
   };
   return (
-    <div className="gallery-card flex flex-col gap-2 rounded-blume border border-border bg-background p-4">
+    <div className="gallery-card rounded-blume border-border bg-background flex flex-col gap-2 border p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">
+        <span className="text-foreground font-medium">
           {entry.meta.glyph ? `${entry.meta.glyph} ` : ""}
           {entry.meta.title}
         </span>
-        <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+        <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]">
           {entry.stream ? "stream" : "burst"}
         </span>
       </div>
-      <span className="flex-1 text-sm text-muted-foreground">{entry.meta.blurb}</span>
-      <code className="block truncate font-mono text-xs text-muted-foreground">hurrah/presets/{entry.name}</code>
+      <span className="text-muted-foreground flex-1 text-sm">{entry.meta.blurb}</span>
+      <code className="text-muted-foreground block truncate font-mono text-xs">
+        hurrah/presets/{entry.name}
+      </code>
       <button
         ref={button}
         type="button"
         onClick={fire}
-        className="min-h-10 rounded-full bg-accent px-4 text-sm font-medium text-accent-foreground transition-transform duration-150 active:scale-[0.97]"
+        className="bg-accent text-accent-foreground min-h-10 rounded-full px-4 text-sm font-medium transition-transform duration-150 active:scale-[0.97]"
       >
         {streaming ? "Stop" : entry.stream ? "Start" : "Fire"}
       </button>
@@ -75,7 +85,9 @@ export default function PresetGallery() {
     <div className="not-prose my-6 grid gap-8">
       {CATEGORIES.map((category) => (
         <section key={category} className="grid gap-3">
-          <span className="text-sm font-medium uppercase tracking-wide text-muted-foreground">{category}</span>
+          <span className="text-muted-foreground text-sm font-medium tracking-wide uppercase">
+            {category}
+          </span>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {entries
               .filter((entry) => entry.meta.category === category)

@@ -1,6 +1,7 @@
 import { collide } from "../behaviors/collide.ts";
 import { STAR } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { path } from "../shapes/path.ts";
 import { rect } from "../shapes/rect.ts";

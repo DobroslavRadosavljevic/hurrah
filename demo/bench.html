@@ -3,7 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <title>hurrah bench</title>
-    <style>html,body{margin:0;height:100%;background:#151311}</style>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #151311;
+      }
+    </style>
   </head>
   <body>
     <script type="module">
@@ -30,9 +37,10 @@
         await wait(400);
         const [kind, figure] = mode.split("-");
         const cache = kind !== "direct";
-        const shapes = figure === "path"
-          ? [engine.path(engine.HEART, { cache }), engine.path(engine.STAR, { cache })]
-          : [rect({ weight: 3, cache }), circle({ cache })];
+        const shapes =
+          figure === "path"
+            ? [engine.path(engine.HEART, { cache }), engine.path(engine.STAR, { cache })]
+            : [rect({ weight: 3, cache }), circle({ cache })];
         burst({
           count,
           shapes,
@@ -50,7 +58,13 @@
         gaps.length = 0;
         last = 0;
         await wait(2500);
-        const result = { mode, count, frameMs: +mean(times).toFixed(2), frameP95: +high(times).toFixed(2), fps: +(1000 / mean(gaps)).toFixed(1) };
+        const result = {
+          mode,
+          count,
+          frameMs: +mean(times).toFixed(2),
+          frameP95: +high(times).toFixed(2),
+          fps: +(1000 / mean(gaps)).toFixed(1),
+        };
         clear();
         return result;
       };

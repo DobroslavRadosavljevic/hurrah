@@ -1,5 +1,6 @@
-import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const source = fileURLToPath(new URL("../src/", import.meta.url));
@@ -13,8 +14,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      { find: /^hurrah\/presets\/(.+)$/, replacement: `${source}presets/$1.ts` },
-      { find: /^hurrah$/, replacement: `${source}index.ts` },
+      { find: /^hurrah\/presets\/(.+)$/u, replacement: `${source}presets/$1.ts` },
+      { find: /^hurrah$/u, replacement: `${source}index.ts` },
     ],
   },
   server: { port: 4321, strictPort: true, fs: { allow: [".."] } },

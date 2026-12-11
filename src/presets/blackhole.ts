@@ -3,7 +3,8 @@ import { over } from "../behaviors/over.ts";
 import { vortex } from "../behaviors/vortex.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { ring } from "../spawners/ring.ts";
 
@@ -24,11 +25,12 @@ export const blackhole: Preset = preset(
     fade: 0.3,
     shapes: [circle({ size: [2, 4], flip: false })],
   },
-  (options) => {
+  async (options) => {
     const size = sizeOf(options);
-    const from = options.from;
-    const center = from && typeof from !== "function" ? from : { x: size.width / 2, y: size.height / 2 };
-    return burst({
+    const { from } = options;
+    const center =
+      from && typeof from !== "function" ? from : { x: size.width / 2, y: size.height / 2 };
+    await burst({
       ...options,
       from: ring(center, 150, { outward: false }),
       behaviors: [
@@ -38,5 +40,5 @@ export const blackhole: Preset = preset(
         ...(options.behaviors ?? []),
       ],
     });
-  },
+  }
 );

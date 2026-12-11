@@ -13,28 +13,43 @@ export type Beat = readonly [at: number, fire: () => Promise<unknown> | Stream |
  * sequence([[0, () => cannons()], [600, () => fireworks()], [1800, () => confettiRain()]]);
  * ```
  */
-export function sequence(beats: readonly Beat[], { canvas }: { canvas?: HTMLCanvasElement } = {}): Promise<void> {
-  return new Promise((done) => {
-    const stage = typeof window === "undefined" ? undefined : stageOf(canvas?.ownerDocument ?? document, canvas);
-    if (!stage || beats.length === 0) return done();
-    const owner: Owner = { left: 1, done };
-    const order = [...beats].sort((a, b) => a[0] - b[0]);
+export async function sequence(
+  beats: readonly Beat[],
+  { canvas }: { canvas?: HTMLCanvasElement } = {}
+): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const stage =
+      typeof window === "undefined"
+        ? undefined
+        : stageOf(canvas?.ownerDocument ?? document, canvas);
+    if (!stage || beats.length === 0) {
+      resolve();
+      return;
+    }
+    const owner: Owner = { left: 1, done: resolve };
+    const order = beats.toSorted((a, b) => a[0] - b[0]);
     let next = 0;
     let steps = 0;
     stage.emitters.push({
       owner,
       tick() {
-        if (owner.left <= 0) return false;
+        if (owner.left <= 0) {
+          return false;
+        }
         const now = (steps++ * 1000) / 60;
         while (next < order.length && order[next]![0] <= now) {
           const result = order[next++]![1]();
           const running = result instanceof Promise ? result : result?.done;
           if (running) {
             owner.left++;
-            void running.finally(() => release(owner));
+            void running.finally(() => {
+              release(owner);
+            });
           }
         }
-        if (next < order.length) return true;
+        if (next < order.length) {
+          return true;
+        }
         release(owner);
         return false;
       },

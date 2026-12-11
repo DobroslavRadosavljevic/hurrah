@@ -1,6 +1,7 @@
 import { over } from "../behaviors/over.ts";
 import { burst } from "../burst.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { image } from "../shapes/image.ts";
 import { rect } from "../shapes/rect.ts";
@@ -24,20 +25,24 @@ export type LogoOptions = {
  * logo({ from: button, image: "/acme.svg", colors: ["#0a66ff", "#00c2a8"] });
  * ```
  */
-export const logo: Preset<LogoOptions> = preset<LogoOptions>({ count: 60, spread: 90, speed: 1 }, (options) => {
-  const { image: source, logoSize, ...rest } = options;
-  const shapes = source
-    ? [
-        image(source, {
-          size: logoSize ?? [20, 30],
-          spin: false,
-          weight: 1,
-          physics: { gravity: 0.75, drag: 0.95, sway: 1.6 },
-          behaviors: [over({ size: [0.5, 1, 1, 1] })],
-        }),
-        rect({ weight: 2 }),
-        circle({ weight: 1 }),
-      ]
-    : undefined;
-  return burst({ shapes, ...rest });
-});
+export const logo: Preset<LogoOptions> = preset<LogoOptions>(
+  { count: 60, spread: 90, speed: 1 },
+  async (options) => {
+    const { image: source, logoSize, ...rest } = options;
+    const shapes =
+      source === undefined
+        ? undefined
+        : [
+            image(source, {
+              size: logoSize ?? [20, 30],
+              spin: false,
+              weight: 1,
+              physics: { gravity: 0.75, drag: 0.95, sway: 1.6 },
+              behaviors: [over({ size: [0.5, 1, 1, 1] })],
+            }),
+            rect({ weight: 2 }),
+            circle({ weight: 1 }),
+          ];
+    await burst({ shapes, ...rest });
+  }
+);

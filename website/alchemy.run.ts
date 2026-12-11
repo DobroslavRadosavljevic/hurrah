@@ -16,7 +16,7 @@ export default Alchemy.Stack(
     providers: Cloudflare.providers(),
     state: Cloudflare.state(),
   },
-  Effect.gen(function* () {
+  Effect.gen(function* deploy() {
     const site = yield* Cloudflare.Website.StaticSite("Docs", {
       // A fixed name gives a clean workers.dev URL; the derived one ends in a random suffix.
       name: "hurrah-docs",
@@ -28,5 +28,5 @@ export default Alchemy.Stack(
       },
     });
     return { url: site.url };
-  }),
+  })
 );

@@ -15,7 +15,17 @@ export interface Painter {
    * Paints `p` with `look`. `a`, `b`, `c`, `d` map the particle's own units (CSS px, origin at its
    * center) to device px, `x`, `y` is its center in device px, `ratio` device px per CSS px.
    */
-  draw(p: Particle, look: Look, a: number, b: number, c: number, d: number, x: number, y: number, ratio: number): void;
+  draw(
+    p: Particle,
+    look: Look,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    y: number,
+    ratio: number
+  ): void;
   end(): void;
   /** The most particles this painter holds. */
   readonly limit: number;
@@ -35,7 +45,9 @@ export type Renderer = (canvas: HTMLCanvasElement) => Painter | undefined;
  */
 export const canvas2d: Renderer = (canvas) => {
   const context = canvas.getContext("2d");
-  if (!context) return;
+  if (!context) {
+    return undefined;
+  }
   let fill = "";
   let blend: GlobalCompositeOperation = "source-over";
   return {
@@ -48,7 +60,10 @@ export const canvas2d: Renderer = (canvas) => {
     },
     draw(p, look, a, b, c, d, x, y, ratio) {
       context.globalAlpha = Math.min(1, look.alpha);
-      if (look.blend !== blend) context.globalCompositeOperation = blend = look.blend;
+      if (look.blend !== blend) {
+        ({ blend } = look);
+        context.globalCompositeOperation = blend;
+      }
       for (const behavior of p.behaviors) {
         if (behavior.under) {
           context.setTransform(1, 0, 0, 1, 0, 0);
@@ -64,10 +79,22 @@ export const canvas2d: Renderer = (canvas) => {
         const h = shape.aspect === undefined && !cell.padY ? (w * cell.height) / cell.width : p.h;
         const padX = w * cell.padX;
         const padY = h * cell.padY;
-        context.drawImage(cell.source, cell.x, cell.y, cell.width, cell.height, -w / 2 - padX, -h / 2 - padY, w + padX * 2, h + padY * 2);
+        context.drawImage(
+          cell.source,
+          cell.x,
+          cell.y,
+          cell.width,
+          cell.height,
+          -w / 2 - padX,
+          -h / 2 - padY,
+          w + padX * 2,
+          h + padY * 2
+        );
         return;
       }
-      if (look.color !== fill) context.fillStyle = fill = look.color;
+      if (look.color !== fill) {
+        context.fillStyle = fill = look.color;
+      }
       // A shape that paints in other colors (a two-tone path) puts `fillStyle` back when it is done.
       shape.draw?.(context, p);
     },

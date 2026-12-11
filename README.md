@@ -20,14 +20,14 @@ button.addEventListener("click", (event) => {
 
 The engine has five kinds of parts. Each lives in its own module, so a bundle keeps only what it imports.
 
-| Part         | What it is                                                         | Built-in                                                                                          |
-| ------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **Emitters** | Start particles                                                    | `burst()` (all at once), `stream()` (steadily, until stopped), `children()` (from a particle), `sequence()` (a timeline) |
-| **Spawners** | Where each particle starts                                         | `ring`, `line`, `outline`, `sample` (the pixels of a text or picture), or any function            |
-| **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `ribbon` (a twisting streamer), `path`, `text`, `image`, `sprite` (animated)    |
-| **Behaviors**| What a particle does over its life                                 | Look: `over`, `fadeIn`, `twinkle`, `glow`, `trail`, `align`. Motion: `turbulence`, `wind`, `attract`, `repel`, `vortex`, `form`. Collisions: `collide`. Events: `on`, `explode`, `pop`. Any behavior can act on every particle as a `field()` |
-| **Renderers**| What draws the particles                                           | `canvas2d` (default, 5,000 particles), `webgl` (50,000)                                          |
-| **Presets**  | A ready config: shapes + behaviors + physics                       | 49 (41 bursts, 8 streams), each at `hurrah/presets/<name>`                                |
+| Part | What it is | Built-in |
+| --- | --- | --- |
+| **Emitters** | Start particles | `burst()` (all at once), `stream()` (steadily, until stopped), `children()` (from a particle), `sequence()` (a timeline) |
+| **Spawners** | Where each particle starts | `ring`, `line`, `outline`, `sample` (the pixels of a text or picture), or any function |
+| **Shapes** | What a particle looks like | `rect`, `circle`, `ribbon` (a twisting streamer), `path`, `text`, `image`, `sprite` (animated) |
+| **Behaviors** | What a particle does over its life | Look: `over`, `fadeIn`, `twinkle`, `glow`, `trail`, `align`. Motion: `turbulence`, `wind`, `attract`, `repel`, `vortex`, `form`. Collisions: `collide`. Events: `on`, `explode`, `pop`. Any behavior can act on every particle as a `field()` |
+| **Renderers** | What draws the particles | `canvas2d` (default, 5,000 particles), `webgl` (50,000) |
+| **Presets** | A ready config: shapes + behaviors + physics | 49 (41 bursts, 8 streams), each at `hurrah/presets/<name>` |
 
 To add a feature, you write one of these, not a change to the engine.
 
@@ -41,18 +41,18 @@ fireworks();
 hearts({ from: likeButton, count: 60 }); // your options go on top of the preset's own
 ```
 
-| Group     | Presets |
-| --------- | ------- |
+| Group | Presets |
+| --- | --- |
 | Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (shells rise on trails and explode into even rings at their peak), `pop`, `streamers` (twisting ribbons), `spell` (confetti spells your words, then bursts), `pile` (lands on the elements you name), `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `logo` (your logo with confetti in your brand colors), `assemble` (confetti assembles into your logo, then bursts), `balloons` (rise; click to pop into confetti), `parade` (ticker tape and streamers on gusts), `breeze` (blows in from the left, tumbling), `galaxy` (6,000 stars on winding spiral arms, WebGL), `pinata` (candy with a weight per kind, bounces) |
 | Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink), `blackhole` (ring spawner, vortex, attract into the target), `jackpot` (coins, bags and gems, each its own weight, bounce), `ricochet` (glowing sparks bounce off every edge and the elements you name), `magic` (twinkle, turbulence, pink to cyan) |
-| Ambient   | `snow`, `rain` (leans with the wind, splashes on the floor), `petals`, `leaves` (with turbulence), `bubbles` (fade in, grow, pop on click), `embers` (glow, cools from yellow to red, shrinks), `smoke` (swells, thins out, curls), `lanterns` (rise from the bottom edge) |
-| Streams   | `snowfall`, `blizzard` (thousands of flakes in gusts, WebGL), `downpour` (a heavy storm in gusts, WebGL), `fireflies` and `pollen` (moves aside from the cursor) run until you stop them; `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
+| Ambient | `snow`, `rain` (leans with the wind, splashes on the floor), `petals`, `leaves` (with turbulence), `bubbles` (fade in, grow, pop on click), `embers` (glow, cools from yellow to red, shrinks), `smoke` (swells, thins out, curls), `lanterns` (rise from the bottom edge) |
+| Streams | `snowfall`, `blizzard` (thousands of flakes in gusts, WebGL), `downpour` (a heavy storm in gusts, WebGL), `fireflies` and `pollen` (moves aside from the cursor) run until you stop them; `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
 
 `cannons`, `fireworks`, `sides`, `pride`, `comets`, `pile`, `balloons`, `parade`, `breeze`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen` and `confetti-rain` start at the page's edges or across it, so they need no `from`.
 
 A stream preset returns the stream, so you can stop it:
 
-```ts
+````ts
 import { snowfall } from "hurrah/presets/snowfall";
 
 const snow = snowfall();
@@ -71,39 +71,39 @@ export const valentine = preset({
   shapes: [path(HEART)],
   behaviors: [over({ size: [0.5, 1, 0.8] })],
 });
-```
+````
 
 ## Options
 
 `burst()` and `stream()` share these:
 
-| Option      | Default         | What it does |
-| ----------- | --------------- | ------------ |
-| `from`      | viewport center | An element (its center), `{ x, y }`, or `{ x, y, width, height }` to start anywhere in a box |
-| `shapes`    | confetti        | What to throw |
-| `colors`    | 7 bright colors | Used in turn. Any CSS color, `var(--token)` too, read where it starts |
-| `behaviors` | none            | Features every particle gets (see below) |
-| `angle`     | `90`            | Direction in degrees: 90 is up, 0 is right, -90 is down |
-| `spread`    | `70`            | Width of the fan in degrees |
-| `even`      | `false`         | Space the directions evenly: a clean ring at `spread: 360` |
-| `follow`    | `false`         | Measure a `from` element again each time particles are made (a stream that follows a dragged item) |
-| `velocity`  | none            | A speed `{ x, y }` every particle starts with on top of its throw |
-| `depth`     | `0`             | Draw order: higher draws on top |
-| `seed`      | random          | The same seed gives the same burst every time |
-| `speed`     | `1`             | Start speed, times 11 to 20 px a step |
-| `scale`     | `1`             | Size of every particle |
-| `duration`  | `3400`          | Life of the longest particle, ms (each lives 70% to 100% of it) |
-| `gravity`   | `1`             | Pull down, times 0.22 px a step². Negative floats up |
-| `drag`      | `0.94`          | Share of speed kept each step |
-| `wind`      | `0`             | Steady push sideways (+ is right) |
-| `sway`, `spin`, `flip`, `roll` | `1`  | Multipliers for the sideways sway, the turn, and the 3D tumble over the long and the short axis |
-| `shade`     | `0.4`           | How much darker a tumbling particle's back side is, 0 to 1 |
-| `renderer`  | `canvas2d`      | What draws: `canvas2d` or `webgl` (for tens of thousands) |
-| `fade`      | `0.6`           | Seconds of fade at the end of each life |
-| `canvas`    | page overlay    | Draw into your own canvas; points are then in its CSS px |
-| `anchor`    | `"viewport"`    | `"page"`: particles move with the page when it scrolls |
-| `zIndex`    | `2147483647`    | The overlay's z-index |
-| `signal`    | —               | An `AbortSignal`: aborting removes these particles on the next frame |
+| Option | Default | What it does |
+| --- | --- | --- |
+| `from` | viewport center | An element (its center), `{ x, y }`, or `{ x, y, width, height }` to start anywhere in a box |
+| `shapes` | confetti | What to throw |
+| `colors` | 7 bright colors | Used in turn. Any CSS color, `var(--token)` too, read where it starts |
+| `behaviors` | none | Features every particle gets (see below) |
+| `angle` | `90` | Direction in degrees: 90 is up, 0 is right, -90 is down |
+| `spread` | `70` | Width of the fan in degrees |
+| `even` | `false` | Space the directions evenly: a clean ring at `spread: 360` |
+| `follow` | `false` | Measure a `from` element again each time particles are made (a stream that follows a dragged item) |
+| `velocity` | none | A speed `{ x, y }` every particle starts with on top of its throw |
+| `depth` | `0` | Draw order: higher draws on top |
+| `seed` | random | The same seed gives the same burst every time |
+| `speed` | `1` | Start speed, times 11 to 20 px a step |
+| `scale` | `1` | Size of every particle |
+| `duration` | `3400` | Life of the longest particle, ms (each lives 70% to 100% of it) |
+| `gravity` | `1` | Pull down, times 0.22 px a step². Negative floats up |
+| `drag` | `0.94` | Share of speed kept each step |
+| `wind` | `0` | Steady push sideways (+ is right) |
+| `sway`, `spin`, `flip`, `roll` | `1` | Multipliers for the sideways sway, the turn, and the 3D tumble over the long and the short axis |
+| `shade` | `0.4` | How much darker a tumbling particle's back side is, 0 to 1 |
+| `renderer` | `canvas2d` | What draws: `canvas2d` or `webgl` (for tens of thousands) |
+| `fade` | `0.6` | Seconds of fade at the end of each life |
+| `canvas` | page overlay | Draw into your own canvas; points are then in its CSS px |
+| `anchor` | `"viewport"` | `"page"`: particles move with the page when it scrolls |
+| `zIndex` | `2147483647` | The overlay's z-index |
+| `signal` | — | An `AbortSignal`: aborting removes these particles on the next frame |
 
 `burst()` also takes `count` (default 80) and `emit` (seconds over which they leave, default 0.07). `stream()` takes `rate` (particles a second, default 60, or a function of the seconds since it started) and `for` (ms; default: until `stop()`).
 
@@ -116,7 +116,12 @@ import { stream, circle, turbulence } from "hurrah";
 
 const snow = stream({
   from: { x: 0, y: -10, width: innerWidth, height: 0 },
-  angle: -90, speed: 0.05, gravity: 0.12, drag: 0.98, duration: 7000, rate: 30,
+  angle: -90,
+  speed: 0.05,
+  gravity: 0.12,
+  drag: 0.98,
+  duration: 7000,
+  rate: 30,
   colors: ["#fff", "#dbeafe"],
   shapes: [circle({ size: [3, 7], flip: false })],
   behaviors: [turbulence({ strength: 0.05 })],
@@ -135,8 +140,15 @@ A behavior is a plain object with optional hooks. A burst's `behaviors` apply to
 import { burst, glow, over, trail } from "hurrah";
 
 burst({
-  spread: 360, even: true, speed: 0.6, gravity: 0.3,
-  behaviors: [trail({ length: 8 }), glow(), over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] })],
+  spread: 360,
+  even: true,
+  speed: 0.6,
+  gravity: 0.3,
+  behaviors: [
+    trail({ length: 8 }),
+    glow(),
+    over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] }),
+  ],
 });
 ```
 
@@ -195,7 +207,13 @@ import { burst, collide, explode, on } from "hurrah";
 burst({ behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
 
 // A shell that bursts at its peak into an even ring in its own color
-burst({ count: 1, angle: 90, speed: 1.5, duration: 1000, behaviors: [explode({ count: 60, spread: 360, even: true, inherit: 0.2 })] });
+burst({
+  count: 1,
+  angle: 90,
+  speed: 1.5,
+  duration: 1000,
+  behaviors: [explode({ count: 60, spread: 360, even: true, inherit: 0.2 })],
+});
 ```
 
 `children(particle, options)` starts a burst where a particle is, from any hook: a splash, a pop, a chain reaction. Children take the parent's color unless `colors` is set, keep `inherit` of its speed, and count toward the parent burst's promise.
@@ -236,7 +254,10 @@ import { sequence, stream } from "hurrah";
 import { cannons } from "hurrah/presets/cannons";
 import { fireworks } from "hurrah/presets/fireworks";
 
-await sequence([[0, () => cannons()], [600, () => fireworks()]]); // on the engine clock, not timers
+await sequence([
+  [0, () => cannons()],
+  [600, () => fireworks()],
+]); // on the engine clock, not timers
 stream({ from: draggedItem, follow: true, rate: (seconds) => Math.min(120, seconds * 60) }); // follows, builds up
 ```
 
@@ -274,6 +295,7 @@ burst({ shapes: [square] });
 `ribbon({ size, length, segments, twist })` is a paper streamer: a short chain of points that trails behind the particle, sags, flutters and twists, darker where it turns over (2D canvas only).
 
 Shapes also take:
+
 - `colors`: their own palette.
 - `flip: false` and `spin: false`: switch off the 3D tumble or the turn.
 - `physics`: their own physics, for example heavy coins and floating bills in one burst.
@@ -282,7 +304,18 @@ Shapes also take:
 A shape that changes `fillStyle` must set it back before it returns.
 
 ```ts
-import { circle, confettiShapes, DISC, HEART, image, path, rect, RING, text, twinkle } from "hurrah";
+import {
+  circle,
+  confettiShapes,
+  DISC,
+  HEART,
+  image,
+  path,
+  rect,
+  RING,
+  text,
+  twinkle,
+} from "hurrah";
 
 rect({ radius: 0 }); // paper strip; radius 0 uses fillRect, the cheapest fill
 circle({ size: [3, 6] }); // dot

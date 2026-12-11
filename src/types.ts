@@ -24,7 +24,11 @@ export type SpawnPoint = { x: number; y: number; angle?: number };
  * are spawners; any function of this shape is one too, and it can move over time (it is called
  * when each particle is made).
  */
-export type Spawner = (random: () => number, index: number, offset: { x: number; y: number }) => SpawnPoint;
+export type Spawner = (
+  random: () => number,
+  index: number,
+  offset: { x: number; y: number }
+) => SpawnPoint;
 
 /** Where particles start: an element (from its center), a point or box, or a spawner. */
 export type Origin = Element | Area | Spawner;
@@ -142,13 +146,13 @@ export interface Particle {
    * fresh (it may reuse a buffer it finds there, as `trail` does).
    */
   state: Record<string, unknown> | undefined;
-  /** @internal The burst it belongs to. */
+  /** The burst it belongs to. @internal */
   owner: Owner;
-  /** @internal The batch that made it: its canvas, anchor and random source. */
+  /** The batch that made it: its canvas, anchor and random source. @internal */
   batch: Batch;
 }
 
-/** @internal A burst or stream still in flight: its particles left, and the promise to settle. */
+/** A burst or stream still in flight: its particles left, and the promise to settle. @internal */
 export type Owner = { left: number; done: () => void };
 
 /**
@@ -195,7 +199,10 @@ export interface Shape {
 }
 
 /** What every built-in shape takes besides its own options. */
-export type ShapeOptions = Pick<Shape, "size" | "aspect" | "weight" | "colors" | "flip" | "spin" | "physics" | "behaviors">;
+export type ShapeOptions = Pick<
+  Shape,
+  "size" | "aspect" | "weight" | "colors" | "flip" | "spin" | "physics" | "behaviors"
+>;
 
 /** What a burst and a stream share: where, what, and how it moves and looks. */
 export interface EmitOptions extends Partial<Physics> {

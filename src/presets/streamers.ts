@@ -1,4 +1,5 @@
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { ribbon } from "../shapes/ribbon.ts";
 

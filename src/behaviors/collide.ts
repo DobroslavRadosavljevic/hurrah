@@ -1,6 +1,6 @@
 import { signal } from "../stage.ts";
-import { boxOf } from "../world.ts";
 import type { Behavior, Particle } from "../types.ts";
+import { boxOf } from "../world.ts";
 
 /** Which canvas edges stop particles: the bottom, both sides, the top. */
 export type Edge = "floor" | "walls" | "ceiling";
@@ -25,7 +25,9 @@ function hit(p: Particle, across: "x" | "y", bounce: number, friction: number, l
   const speed = across === "x" ? p.vx : p.vy;
   if (Math.abs(speed) > 1) {
     signal(p, "hit");
-    if (lands) signal(p, "land");
+    if (lands) {
+      signal(p, "land");
+    }
   }
   if (across === "x") {
     p.vx = -p.vx * bounce;
@@ -51,12 +53,18 @@ function hit(p: Particle, across: "x" | "y", bounce: number, friction: number, l
  * also sends `land`, for a sound or a splash. A particle that starts inside an element (a burst
  * from a button) is let out: only one that comes in from outside is stopped.
  */
-export function collide({ with: solid, edges = [], bounce = 0.4, friction = 0.8 }: CollideOptions = {}): Behavior {
+export function collide({
+  with: solid,
+  edges = [],
+  bounce = 0.4,
+  friction = 0.8,
+}: CollideOptions = {}): Behavior {
   const floor = edges.includes("floor");
   const walls = edges.includes("walls");
   const ceiling = edges.includes("ceiling");
   const one = typeof Element !== "undefined" && solid instanceof Element;
-  const elements = (): Iterable<Element> => (typeof solid === "function" ? solid() : one ? [solid as Element] : ((solid as Iterable<Element>) ?? []));
+  const elements = (): Iterable<Element> =>
+    typeof solid === "function" ? solid() : one ? [solid] : ((solid as Iterable<Element>) ?? []);
   return {
     step(p, width, height) {
       const r = (Math.max(p.w, p.h) * p.scale) / 2;
@@ -72,16 +80,22 @@ export function collide({ with: solid, edges = [], bounce = 0.4, friction = 0.8 
         p.x = p.x < r ? r : width - r;
         hit(p, "x", bounce, friction, false);
       }
-      if (!solid) return;
+      if (!solid) {
+        return;
+      }
       for (const element of elements()) {
         const box = boxOf(element, p);
         const left = box.left - r;
         const right = box.right + r;
         const top = box.top - r;
         const bottom = box.bottom + r;
-        if (p.x <= left || p.x >= right || p.y <= top || p.y >= bottom) continue;
+        if (p.x <= left || p.x >= right || p.y <= top || p.y >= bottom) {
+          continue;
+        }
         // Inside now. If it was inside a step ago too, it started there (or is stuck): let it out.
-        if (p.px > left && p.px < right && p.py > top && p.py < bottom) continue;
+        if (p.px > left && p.px < right && p.py > top && p.py < bottom) {
+          continue;
+        }
         // The side it came in through is the one its last place was outside of.
         if (p.py <= top) {
           p.y = top;

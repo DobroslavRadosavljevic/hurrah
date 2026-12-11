@@ -46,9 +46,7 @@ logo({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
 - The logo keeps its own shape, so a wide logo stays wide.
 - Each URL loads once. A logo already shown on the page, for example in your header, comes from the browser cache, so the first burst has it.
 
-:::note
-Use your own logo, or a logo you have the right to use. The package ships no company logos.
-:::
+:::note Use your own logo, or a logo you have the right to use. The package ships no company logos. :::
 
 ## Spell your words
 
@@ -139,6 +137,6 @@ A preset that fires more than one burst passes a function as the second argument
 import { burst, preset } from "hurrah";
 
 export const twin = preset({ count: 60 }, (options) =>
-  Promise.all([burst({ ...options, angle: 60 }), burst({ ...options, angle: 120 })]),
+  Promise.all([burst({ ...options, angle: 60 }), burst({ ...options, angle: 120 })])
 );
 ```

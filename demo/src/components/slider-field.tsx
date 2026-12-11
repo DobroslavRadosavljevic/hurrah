@@ -3,7 +3,13 @@ import { useId } from "react";
 
 import type { Control } from "../lib/controls.ts";
 
-type Props = { control: Control; value: number; changed: boolean; onChange: (value: number) => void; onReset: () => void };
+type Props = {
+  control: Control;
+  value: number;
+  changed: boolean;
+  onChange: (value: number) => void;
+  onReset: () => void;
+};
 
 const decimals = (step: number) => (String(step).split(".")[1] ?? "").length;
 
@@ -40,7 +46,9 @@ export function SliderField({ control, value, changed, onChange, onReset }: Prop
         step={control.step}
         value={value}
         style={{ "--fill": `${Math.min(100, Math.max(0, fill))}%` } as React.CSSProperties}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={(event) => {
+          onChange(Number(event.target.value));
+        }}
       />
     </div>
   );

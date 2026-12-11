@@ -6,7 +6,11 @@ import type { Particle } from "./types.ts";
  * px, `"pointer"` (the mouse, pen or finger), or a function that returns a point each step (or
  * nothing, to pause the pull).
  */
-export type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
+export type Target =
+  | Element
+  | { x: number; y: number }
+  | "pointer"
+  | (() => { x: number; y: number } | undefined);
 
 /** A box in the canvas's px. */
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -16,7 +20,12 @@ export type Box = { left: number; top: number; right: number; bottom: number };
  * listener on the window, added the first time a behavior asks for the pointer, never removed
  * (it does nothing but write two numbers).
  */
-const pointer: { x: number; y: number; seen: boolean; watched: boolean } = { x: 0, y: 0, seen: false, watched: false };
+const pointer: { x: number; y: number; seen: boolean; watched: boolean } = {
+  x: 0,
+  y: 0,
+  seen: false,
+  watched: false,
+};
 
 /**
  * Starts watching the pointer, once. Behaviors that target `"pointer"` call it when they are made
@@ -24,7 +33,9 @@ const pointer: { x: number; y: number; seen: boolean; watched: boolean } = { x: 
  * step missed every move made before it.
  */
 export const watchPointer = (): void => {
-  if (pointer.watched || typeof addEventListener === "undefined") return;
+  if (pointer.watched || typeof addEventListener === "undefined") {
+    return;
+  }
   pointer.watched = true;
   const move = (event: PointerEvent) => {
     pointer.x = event.clientX;
@@ -40,13 +51,22 @@ export const watchPointer = (): void => {
  * in canvas px too, for the canvas offset it was made for, so a collision check for thousands of
  * particles reuses one object instead of making one per particle per step.
  */
-const boxes = new WeakMap<Element, { frame: number; box: DOMRect; local: Box; left: number; top: number }>();
+const boxes = new WeakMap<
+  Element,
+  { frame: number; box: DOMRect; local: Box; left: number; top: number }
+>();
 
 const entryOf = (element: Element) => {
   let kept = boxes.get(element);
   if (!kept || kept.frame !== clock.frame) {
     const box = element.getBoundingClientRect();
-    kept = { frame: clock.frame, box, local: { left: 0, top: 0, right: 0, bottom: 0 }, left: NaN, top: NaN };
+    kept = {
+      frame: clock.frame,
+      box,
+      local: { left: 0, top: 0, right: 0, bottom: 0 },
+      left: Number.NaN,
+      top: Number.NaN,
+    };
     boxes.set(element, kept);
   }
   return kept;
@@ -75,10 +95,14 @@ export function boxOf(element: Element, p: Particle): Box {
 export function locate(target: Target, p: Particle): { x: number; y: number } | undefined {
   if (target === "pointer") {
     watchPointer();
-    if (!pointer.seen) return;
+    if (!pointer.seen) {
+      return undefined;
+    }
     return { x: pointer.x - p.batch.stage.left, y: pointer.y - p.batch.stage.top };
   }
-  if (typeof target === "function") return target();
+  if (typeof target === "function") {
+    return target();
+  }
   if (target instanceof Element) {
     const box = boxOf(target, p);
     return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };

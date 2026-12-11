@@ -18,7 +18,17 @@ type Renderer = (canvas: HTMLCanvasElement) => Painter | undefined;
 
 interface Painter {
   begin(width: number, height: number): void;
-  draw(p: Particle, look: Look, a: number, b: number, c: number, d: number, x: number, y: number, ratio: number): void;
+  draw(
+    p: Particle,
+    look: Look,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    x: number,
+    y: number,
+    ratio: number
+  ): void;
   end(): void;
   readonly limit: number;
 }

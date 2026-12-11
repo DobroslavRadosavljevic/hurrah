@@ -20,14 +20,16 @@ export type ChildOptions = BurstOptions & {
  */
 export function children(parent: Particle, options: ChildOptions = {}): void {
   const { batch, owner } = parent;
-  if (owner.left <= 0) return;
+  if (owner.left <= 0) {
+    return;
+  }
   const inherit = options.inherit ?? 0;
   const from = { x: parent.x, y: parent.y };
   const velocity = {
     x: parent.vx * inherit + (options.velocity?.x ?? 0),
     y: parent.vy * inherit + (options.velocity?.y ?? 0),
   };
-  const color = parent.color;
+  const { color } = parent;
   owner.left++;
   batch.stage.queue.push(() => {
     const child = prepare(
@@ -40,10 +42,12 @@ export function children(parent: Particle, options: ChildOptions = {}): void {
         anchor: batch.page ? "page" : "viewport",
         depth: options.depth ?? batch.depth,
       },
-      owner,
+      owner
     );
     const count = Math.round(options.count ?? 30);
-    if (child) make(child, count, options.emit ?? 0, count);
+    if (child) {
+      make(child, count, options.emit ?? 0, count);
+    }
     release(owner);
   });
 }

@@ -20,13 +20,17 @@ export const topEdge = (options: EmitOptions, above: number): EmitOptions["from"
  * One burst across the whole top edge. A `from` you pass wins; an explicit `from: undefined` does
  * not wipe out the edge.
  */
-export const fromTop = (options: BurstOptions, above: number): Promise<void> =>
-  burst({ ...options, from: topEdge(options, above) });
+export const fromTop = async (options: BurstOptions, above: number): Promise<void> =>
+  await burst({ ...options, from: topEdge(options, above) });
 
 /** Two bursts, from the left and the right edge at `height` share of the page, aimed in at `angle`. */
-export const fromSides = (options: BurstOptions, height: number, angle: number): Promise<unknown> => {
+export const fromSides = async (
+  options: BurstOptions,
+  height: number,
+  angle: number
+): Promise<unknown> => {
   const size = sizeOf(options);
-  return Promise.all([
+  return await Promise.all([
     burst({ ...options, from: { x: 0, y: size.height * height }, angle }),
     burst({ ...options, from: { x: size.width, y: size.height * height }, angle: 180 - angle }),
   ]);

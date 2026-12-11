@@ -1,4 +1,5 @@
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 
 /** A small, quick pop from a button: a reward that does not take over the page. */
 export const pop: Preset = preset({

@@ -12,8 +12,10 @@ import {
   SnowflakeIcon,
   SparkleIcon,
 } from "@phosphor-icons/react/ssr";
-import { clear, type Area } from "hurrah";
-import { useState, type ReactNode, type RefObject } from "react";
+import { clear } from "hurrah";
+import type { Area } from "hurrah";
+import { useState } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { Target } from "../app.tsx";
 import type { Entry } from "../catalog.ts";
@@ -38,16 +40,25 @@ export function Stage({ entry, target, canvasRef, triggerRef, onFire }: Props) {
       className="stage"
       data-target={target}
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget && event.button === 0) onFire({ x: event.clientX, y: event.clientY });
+        if (event.target === event.currentTarget && event.button === 0) {
+          onFire({ x: event.clientX, y: event.clientY });
+        }
       }}
     >
       <canvas ref={canvasRef} className="stage-canvas" aria-hidden />
       <p className="stage-hint">
-        {entry.edges ? "This preset starts at the edges." : "Click anywhere on the stage."} Press <kbd>Space</kbd> to fire.
+        {entry.edges ? "This preset starts at the edges." : "Click anywhere on the stage."} Press{" "}
+        <kbd>Space</kbd> to fire.
       </p>
-      {entry.category === "Celebrate" && <PaymentScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
-      {entry.category === "Reactions" && <PostScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
-      {(entry.category === "Ambient" || entry.category === "Streams") && <WeatherScene entry={entry} triggerRef={triggerRef} onFire={onFire} />}
+      {entry.category === "Celebrate" && (
+        <PaymentScene entry={entry} triggerRef={triggerRef} onFire={onFire} />
+      )}
+      {entry.category === "Reactions" && (
+        <PostScene entry={entry} triggerRef={triggerRef} onFire={onFire} />
+      )}
+      {(entry.category === "Ambient" || entry.category === "Streams") && (
+        <WeatherScene entry={entry} triggerRef={triggerRef} onFire={onFire} />
+      )}
       <StageStats />
     </main>
   );
@@ -58,7 +69,7 @@ function StageStats() {
   const stats = useFrameStats();
   return (
     <footer className="stage-stats">
-      <span className="live" data-running={stats?.running || undefined} />
+      <span className="live" data-running={stats?.running ?? undefined} />
       <span aria-live="polite">{stats?.running ? "Running" : stats ? "Last run" : "Ready"}</span>
       {stats && (
         <>
@@ -81,7 +92,11 @@ function StageStats() {
   );
 }
 
-type SceneProps = { entry: Entry; triggerRef: RefObject<HTMLButtonElement | null>; onFire: (from?: Element) => void };
+type SceneProps = {
+  entry: Entry;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  onFire: (from?: Element) => void;
+};
 
 function Card({ children, label }: { children: ReactNode; label: string }) {
   return (
@@ -113,7 +128,14 @@ function PaymentScene({ entry, triggerRef, onFire }: SceneProps) {
         </div>
       </dl>
       <div className="scene-actions">
-        <button ref={triggerRef} type="button" className="primary-button" onClick={(event) => onFire(event.currentTarget)}>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="primary-button"
+          onClick={(event) => {
+            onFire(event.currentTarget);
+          }}
+        >
           Celebrate with {entry.title}
         </button>
         <button type="button" className="secondary-button">
@@ -138,7 +160,10 @@ function PostScene({ entry, triggerRef, onFire }: SceneProps) {
           <p className="muted">2 h · Product update</p>
         </div>
       </div>
-      <p className="post-body">Dark mode is live for everyone. Thanks for the 3,000 votes that got it to the top of the roadmap.</p>
+      <p className="post-body">
+        Dark mode is live for everyone. Thanks for the 3,000 votes that got it to the top of the
+        roadmap.
+      </p>
       <div className="post-actions">
         <button
           ref={triggerRef}
@@ -173,12 +198,42 @@ function PostScene({ entry, triggerRef, onFire }: SceneProps) {
 }
 
 const WEATHER: Record<string, { icon: ReactNode; city: string; line: string; temp: string }> = {
-  snow: { icon: <SnowflakeIcon size={22} />, city: "Sapporo", line: "Light snow until midnight", temp: "-2°" },
-  rain: { icon: <CloudRainIcon size={22} />, city: "Bergen", line: "Steady rain, 8 mm today", temp: "9°" },
-  petals: { icon: <FlowerIcon size={22} />, city: "Kyoto", line: "Cherry blossoms at full bloom", temp: "17°" },
-  leaves: { icon: <LeafIcon size={22} />, city: "Montréal", line: "Windy, leaves at peak color", temp: "11°" },
-  bubbles: { icon: <DropIcon size={22} />, city: "Lisbon", line: "Fresh after the rain", temp: "19°" },
-  embers: { icon: <FireIcon size={22} />, city: "Reykjavík", line: "Clear night, fire pit weather", temp: "3°" },
+  snow: {
+    icon: <SnowflakeIcon size={22} />,
+    city: "Sapporo",
+    line: "Light snow until midnight",
+    temp: "-2°",
+  },
+  rain: {
+    icon: <CloudRainIcon size={22} />,
+    city: "Bergen",
+    line: "Steady rain, 8 mm today",
+    temp: "9°",
+  },
+  petals: {
+    icon: <FlowerIcon size={22} />,
+    city: "Kyoto",
+    line: "Cherry blossoms at full bloom",
+    temp: "17°",
+  },
+  leaves: {
+    icon: <LeafIcon size={22} />,
+    city: "Montréal",
+    line: "Windy, leaves at peak color",
+    temp: "11°",
+  },
+  bubbles: {
+    icon: <DropIcon size={22} />,
+    city: "Lisbon",
+    line: "Fresh after the rain",
+    temp: "19°",
+  },
+  embers: {
+    icon: <FireIcon size={22} />,
+    city: "Reykjavík",
+    line: "Clear night, fire pit weather",
+    temp: "3°",
+  },
 };
 
 function WeatherScene({ entry, triggerRef, onFire }: SceneProps) {
@@ -198,12 +253,19 @@ function WeatherScene({ entry, triggerRef, onFire }: SceneProps) {
           <li key={hour}>
             <span className="muted">{hour}</span>
             {weather.icon}
-            <span>{Number.parseInt(weather.temp, 10) - (index % 3)}°</span>
+            <span>{Math.trunc(Number(weather.temp)) - (index % 3)}°</span>
           </li>
         ))}
       </ol>
       <div className="scene-actions">
-        <button ref={triggerRef} type="button" className="primary-button" onClick={(event) => onFire(event.currentTarget)}>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="primary-button"
+          onClick={(event) => {
+            onFire(event.currentTarget);
+          }}
+        >
           Play {entry.title}
         </button>
       </div>

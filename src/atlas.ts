@@ -4,7 +4,15 @@ import type { Particle, Range, Shape } from "./types.ts";
  * A part of a bitmap a particle is drawn from. `padX` and `padY` are the clear border around the
  * shape, as a share of the shape's own width and height, so the edge's soft pixels are kept.
  */
-export type Cell = { source: CanvasImageSource; x: number; y: number; width: number; height: number; padX: number; padY: number };
+export type Cell = {
+  source: CanvasImageSource;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  padX: number;
+  padY: number;
+};
 
 /** Cell widths in device px: the smallest one that covers the drawn width is used. */
 const SIDES = [16, 32, 64, 128, 256];
@@ -44,7 +52,7 @@ function place(width: number, height: number): { x: number; y: number } | undefi
     const pen = canvas.getContext("2d");
     if (!pen) {
       atlas.full = true;
-      return;
+      return undefined;
     }
     canvas.width = WIDTH;
     canvas.height = 256;
@@ -56,11 +64,11 @@ function place(width: number, height: number): { x: number; y: number } | undefi
     atlas.y += atlas.row;
     atlas.row = 0;
   }
-  const canvas = atlas.canvas;
+  const { canvas } = atlas;
   if (atlas.y + height > canvas.height) {
     if (atlas.y + height > MOST) {
       atlas.full = true;
-      return;
+      return undefined;
     }
     // A canvas loses its pixels when it is resized: copy them over to the taller one.
     const copy = document.createElement("canvas");
@@ -91,25 +99,41 @@ function place(width: number, height: number): { x: number; y: number } | undefi
  * the GPU already; copying many tiny bitmaps costs more.
  */
 export function atlasCell(shape: Shape, color: string, drawn: number): Cell | undefined {
-  if (atlas.full && !cells.has(shape)) return;
+  if (atlas.full && !cells.has(shape)) {
+    return undefined;
+  }
   const side = SIDES.find((candidate) => candidate >= drawn);
-  if (!side) return;
+  if (side === undefined) {
+    return undefined;
+  }
   const tone = shape.tint === false ? "" : color;
   let mine = cells.get(shape);
-  if (!mine) cells.set(shape, (mine = new Map()));
+  if (!mine) {
+    cells.set(shape, (mine = new Map<string, Cell | null>()));
+  }
   const key = side + tone;
   const kept = mine.get(key);
-  if (kept !== undefined) return kept ?? undefined;
+  if (kept !== undefined) {
+    return kept ?? undefined;
+  }
   const width = mean(shape.size, 8);
   const tall = Math.max(1, Math.round(side * mean(shape.aspect, 1)));
   const spot = place(side + PAD * 2, tall + PAD * 2);
   if (!spot) {
     mine.set(key, null);
-    return;
+    return undefined;
   }
   const pen = atlas.pen!;
   const k = side / width;
-  const stand = { w: width, h: width * mean(shape.aspect, 1), color: tone, scale: 1, age: 0, life: 1, seed: 0 } as Particle;
+  const stand = {
+    w: width,
+    h: width * mean(shape.aspect, 1),
+    color: tone,
+    scale: 1,
+    age: 0,
+    life: 1,
+    seed: 0,
+  } as Particle;
   pen.save();
   pen.beginPath();
   pen.rect(spot.x, spot.y, side + PAD * 2, tall + PAD * 2);
@@ -118,7 +142,15 @@ export function atlasCell(shape: Shape, color: string, drawn: number): Cell | un
   pen.fillStyle = tone || "#000";
   shape.draw?.(pen, stand);
   pen.restore();
-  const cell: Cell = { source: atlas.canvas!, x: spot.x, y: spot.y, width: side + PAD * 2, height: tall + PAD * 2, padX: PAD / side, padY: PAD / tall };
+  const cell: Cell = {
+    source: atlas.canvas!,
+    x: spot.x,
+    y: spot.y,
+    width: side + PAD * 2,
+    height: tall + PAD * 2,
+    padX: PAD / side,
+    padY: PAD / tall,
+  };
   mine.set(key, cell);
   atlas.version++;
   return cell;
@@ -126,8 +158,12 @@ export function atlasCell(shape: Shape, color: string, drawn: number): Cell | un
 
 /** Paints `shape`'s cells ahead, when the page is idle, so the first burst frame has no paint work. */
 export function warm(shape: Shape, colors: readonly string[], drawn: number): void {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    return;
+  }
   (globalThis.requestIdleCallback ?? setTimeout)(() => {
-    for (const color of colors) atlasCell(shape, color, drawn);
+    for (const color of colors) {
+      atlasCell(shape, color, drawn);
+    }
   });
 }

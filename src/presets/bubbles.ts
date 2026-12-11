@@ -4,7 +4,8 @@ import { over } from "../behaviors/over.ts";
 import { pop } from "../behaviors/pop.ts";
 import { children } from "../children.ts";
 import { DISC, RING } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import { path } from "../shapes/path.ts";
 
@@ -24,7 +25,7 @@ export const bubbles: Preset = preset({
     fadeIn(0.3),
     over({ size: [0.6, 1] }),
     pop({ reach: 1.2 }),
-    on("pop", (bubble) =>
+    on("pop", (bubble) => {
       children(bubble, {
         count: 10,
         spread: 360,
@@ -35,15 +36,22 @@ export const bubbles: Preset = preset({
         fade: 0.3,
         colors: ["rgb(255 255 255 / 0.85)"],
         shapes: [circle({ size: [2, 3], flip: false })],
-      }),
-    ),
+      });
+    }),
   ],
   colors: ["rgb(56 189 248 / 0.22)", "rgb(167 139 250 / 0.22)", "rgb(244 114 182 / 0.2)"],
   shapes: [
-    path([DISC, { d: RING, color: "rgb(255 255 255 / 0.35)", rule: "evenodd" }, { d: SHINE, color: "rgb(255 255 255 / 0.8)" }], {
-      size: [12, 26],
-      flip: false,
-      spin: false,
-    }),
+    path(
+      [
+        DISC,
+        { d: RING, color: "rgb(255 255 255 / 0.35)", rule: "evenodd" },
+        { d: SHINE, color: "rgb(255 255 255 / 0.8)" },
+      ],
+      {
+        size: [12, 26],
+        flip: false,
+        spin: false,
+      }
+    ),
   ],
 });

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 /** Keywords, strings and numbers, enough to read a two-line snippet. No highlighter dependency. */
-const TOKEN = /(\bimport\b|\bfrom\b)|("[^"]*")|(\b\d+(?:\.\d+)?\b)/g;
+const TOKEN = /(\bimport\b|\bfrom\b)|("[^"]*")|(\b\d+(?:\.\d+)?\b)/gu;
 
 export function CodeBlock({ code }: { code: string }) {
   const parts: React.ReactNode[] = [];
@@ -12,7 +12,7 @@ export function CodeBlock({ code }: { code: string }) {
     parts.push(
       <span key={match.index} className={`token-${kind}`}>
         {match[0]}
-      </span>,
+      </span>
     );
     last = match.index + match[0].length;
   }

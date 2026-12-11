@@ -11,10 +11,15 @@ import { devtools } from "./browser.ts";
 const page = await devtools("http://localhost:4321/bench.html", "hurrah-bench");
 await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 const asked = process.argv.slice(2);
-const cases = asked.length > 0 ? asked : ["direct:2000", "cache:2000", "webgl:2000", "direct:5000", "cache:5000", "webgl:5000"];
+const cases =
+  asked.length > 0
+    ? asked
+    : ["direct:2000", "cache:2000", "webgl:2000", "direct:5000", "cache:5000", "webgl:5000"];
 for (const item of cases) {
   const [mode, count] = item.split(":");
-  console.log(JSON.stringify(await page.evaluate(`bench(${JSON.stringify(mode)}, ${Number(count)})`)));
+  console.log(
+    JSON.stringify(await page.evaluate(`bench(${JSON.stringify(mode)}, ${Number(count)})`))
+  );
 }
 page.close();
 process.exit(0);

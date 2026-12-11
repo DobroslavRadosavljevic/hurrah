@@ -1,7 +1,8 @@
 import { wind } from "../behaviors/wind.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 
 /**
  * Confetti blows in from the left edge on gusts of wind and tumbles across the page, turning over
@@ -21,8 +22,11 @@ export const breeze: Preset = preset(
     duration: 6000,
     behaviors: [wind({ x: 0.06, gusts: 0.9 })],
   },
-  (options) => {
+  async (options) => {
     const { height } = sizeOf(options);
-    return burst({ ...options, from: options.from ?? { x: -20, y: height * 0.05, width: 0, height: height * 0.55 } });
-  },
+    await burst({
+      ...options,
+      from: options.from ?? { x: -20, y: height * 0.05, width: 0, height: height * 0.55 },
+    });
+  }
 );

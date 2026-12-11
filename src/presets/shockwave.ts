@@ -1,6 +1,7 @@
-import { preset, type Preset } from "../preset.ts";
-import { circle } from "../shapes/circle.ts";
 import { over } from "../behaviors/over.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
+import { circle } from "../shapes/circle.ts";
 
 /** A fast, even ring of dots that stops short and fades: an impact, a hit, a click that lands. */
 export const shockwave: Preset = preset({

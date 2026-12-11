@@ -1,4 +1,5 @@
-import { canvas2d, LIMIT, type Painter, type Renderer } from "./render.ts";
+import { canvas2d, LIMIT } from "./render.ts";
+import type { Painter, Renderer } from "./render.ts";
 import { LEVELS, shade } from "./shade.ts";
 import type { Behavior, Look, Owner, Particle } from "./types.ts";
 
@@ -59,7 +60,7 @@ export type Stage = {
 };
 
 /** One stage per page overlay (keyed by its document) or per caller's canvas. */
-export const stages: Map<Document | HTMLCanvasElement, Stage> = new Map();
+export const stages = new Map<Document | HTMLCanvasElement, Stage>();
 
 /**
  * Sizes the bitmap to the canvas's CSS box, for the overlay too, so the two always match: on iOS
@@ -75,8 +76,12 @@ function fit(stage: Stage, view: Window) {
   const height = canvas.clientHeight;
   const pixelWidth = Math.round(width * ratio);
   const pixelHeight = Math.round(height * ratio);
-  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  if (canvas.width !== pixelWidth) {
+    canvas.width = pixelWidth;
+  }
+  if (canvas.height !== pixelHeight) {
+    canvas.height = pixelHeight;
+  }
   stage.width = width;
   stage.height = height;
   stage.ratio = ratio;
@@ -99,9 +104,20 @@ export function step(p: Particle, width: number, height: number): number {
   p.px = p.x;
   p.py = p.y;
   p.age += 1 / 60;
-  if (p.age < 0) return ALIVE;
-  if (p.age >= p.life) return DEAD;
-  if (p.y > height + 40 || p.x < -100 || p.x > width + 100 || (p.y < -40 && p.vy <= 0 && p.gravity <= 0)) return OUT;
+  if (p.age < 0) {
+    return ALIVE;
+  }
+  if (p.age >= p.life) {
+    return DEAD;
+  }
+  if (
+    p.y > height + 40 ||
+    p.x < -100 ||
+    p.x > width + 100 ||
+    (p.y < -40 && p.vy <= 0 && p.gravity <= 0)
+  ) {
+    return OUT;
+  }
   p.vx = p.vx * p.drag + p.wind;
   p.vy = p.vy * p.drag + p.gravity;
   p.sway += p.swaySpeed;
@@ -110,7 +126,11 @@ export function step(p: Particle, width: number, height: number): number {
   p.angle += p.spin;
   p.flip += p.flipSpeed;
   p.roll += p.rollSpeed;
-  for (const behavior of p.behaviors) if (behavior.step?.(p, width, height) === false) return DEAD;
+  for (const behavior of p.behaviors) {
+    if (behavior.step?.(p, width, height) === false) {
+      return DEAD;
+    }
+  }
   return ALIVE;
 }
 
@@ -119,12 +139,18 @@ export function step(p: Particle, width: number, height: number): number {
  * burst was aborted. Behaviors such as `bounce` and `attract` send it; `on()` listens.
  */
 export function signal(p: Particle, name: string): void {
-  if (p.owner.left > 0) for (const behavior of p.behaviors) behavior.event?.(p, name);
+  if (p.owner.left > 0) {
+    for (const behavior of p.behaviors) {
+      behavior.event?.(p, name);
+    }
+  }
 }
 
 /** Ends one particle's (or a stream's) hold on its owner; the promise settles at the last. */
 export function release(owner: Owner): void {
-  if (--owner.left === 0) owner.done();
+  if (--owner.left === 0) {
+    owner.done();
+  }
 }
 
 /** Settles an owner at once (abort, `clear()`); its particles drop on the next step. */
@@ -142,7 +168,7 @@ export function cancel(owner: Owner): void {
 export type Field = { behavior: Behavior; canvas: HTMLCanvasElement | undefined };
 
 /** The fields in force now. */
-export const fields: Set<Field> = new Set();
+export const fields = new Set<Field>();
 
 /** The one look object every particle's draw reuses. */
 const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };
@@ -159,7 +185,9 @@ function frame(stage: Stage, view: Window, now: number) {
   const { particles, painter, emitters } = stage;
   stage.carry += stage.last ? Math.min((now - stage.last) * 0.06, 6) : 0;
   stage.last = now;
-  if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) fit(stage, view);
+  if (stage.dirty || Math.min(MAX_RATIO, view.devicePixelRatio || 1) !== stage.ratio) {
+    fit(stage, view);
+  }
   clock.frame++;
   if (!stage.overlay) {
     const box = stage.canvas.getBoundingClientRect();
@@ -187,18 +215,22 @@ function frame(stage: Stage, view: Window, now: number) {
     for (let index = emitters.length - 1; index >= 0; index--) {
       if (!emitters[index]!.tick()) {
         const tail = emitters.pop()!;
-        if (index < emitters.length) emitters[index] = tail;
+        if (index < emitters.length) {
+          emitters[index] = tail;
+        }
       }
     }
     // Compacted in place, in order: the draw order (oldest under newest, by depth) never jumps.
     // Swap-removing moved the last particle into the hole, and overlapping ones flipped.
     let kept = 0;
-    for (let index = 0; index < particles.length; index++) {
-      const p = particles[index]!;
+    for (const p of particles) {
       let fate = p.owner.left > 0 ? step(p, stage.width, stage.height) : DEAD;
       if (fate === ALIVE && p.age >= 0) {
         for (const field of fields) {
-          if ((field.canvas === undefined || field.canvas === stage.canvas) && field.behavior.step?.(p, stage.width, stage.height) === false) {
+          if (
+            (field.canvas === undefined || field.canvas === stage.canvas) &&
+            field.behavior.step?.(p, stage.width, stage.height) === false
+          ) {
             fate = DEAD;
             break;
           }
@@ -210,10 +242,16 @@ function frame(stage: Stage, view: Window, now: number) {
       }
       signal(p, fate === OUT ? "out" : "death");
       release(p.owner);
-      if (pool.length < LIMIT) pool.push(p);
+      if (pool.length < LIMIT) {
+        pool.push(p);
+      }
     }
     particles.length = kept;
-    if (stage.queue.length > 0) for (const work of stage.queue.splice(0)) work();
+    if (stage.queue.length > 0) {
+      for (const work of stage.queue.splice(0)) {
+        work();
+      }
+    }
   }
   if (particles.length === 0 && emitters.length === 0 && stage.queue.length === 0) {
     painter.begin(stage.canvas.width, stage.canvas.height);
@@ -221,20 +259,30 @@ function frame(stage: Stage, view: Window, now: number) {
     return;
   }
   const alpha = stage.carry;
-  const ratio = stage.ratio;
+  const { ratio } = stage;
   painter.begin(stage.canvas.width, stage.canvas.height);
   for (const p of particles) {
     // Waiting for its turn, or its burst was aborted (it is removed on the next step; until then,
     // it is not drawn, so an abort clears the screen on the very next frame).
-    if (p.age < 0 || p.owner.left <= 0) continue;
+    if (p.age < 0 || p.owner.left <= 0) {
+      continue;
+    }
     const left = p.life - p.age;
     look.alpha = left < p.fade ? left / p.fade : 1;
     look.scale = 1;
     look.color = p.color;
     look.blend = "source-over";
-    for (const behavior of p.behaviors) behavior.look?.(p, look);
-    for (const field of fields) if (field.canvas === undefined || field.canvas === stage.canvas) field.behavior.look?.(p, look);
-    if (look.alpha <= 0) continue;
+    for (const behavior of p.behaviors) {
+      behavior.look?.(p, look);
+    }
+    for (const field of fields) {
+      if (field.canvas === undefined || field.canvas === stage.canvas) {
+        field.behavior.look?.(p, look);
+      }
+    }
+    if (look.alpha <= 0) {
+      continue;
+    }
     // The 3D tumble seen from the front: turn in the plane, then over the long axis (flip) and
     // the short one (roll). Its 2x2 part is the top left of Rz(angle) * Rx(flip) * Ry(roll); the
     // facing (z of the normal) is cos(flip) * cos(roll), and a face turned away is drawn darker.
@@ -245,7 +293,9 @@ function frame(stage: Stage, view: Window, now: number) {
     const sf = Math.sin(p.flip);
     const cr = Math.cos(p.roll);
     const sr = Math.sin(p.roll);
-    if (p.shade > 0) look.color = shade(look.color, Math.round((1 - Math.abs(cf * cr)) * (LEVELS - 1)), p.shade);
+    if (p.shade > 0) {
+      look.color = shade(look.color, Math.round((1 - Math.abs(cf * cr)) * (LEVELS - 1)), p.shade);
+    }
     painter.draw(
       p,
       look,
@@ -255,25 +305,36 @@ function frame(stage: Stage, view: Window, now: number) {
       k * ca * cf,
       (p.px + (p.x - p.px) * alpha) * ratio,
       (p.py + (p.y - p.py) * alpha) * ratio,
-      ratio,
-    )
+      ratio
+    );
   }
   painter.end();
-  view.requestAnimationFrame((time) => frame(stage, view, time));
+  view.requestAnimationFrame((time) => {
+    frame(stage, view, time);
+  });
 }
 
 /**
  * The stage for `doc`'s overlay, or for `target`, made on first use with its size watch and frame
  * loop. Undefined when the canvas has no 2D context.
  */
-export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147483647, renderer: Renderer = canvas2d): Stage | undefined {
+export function stageOf(
+  doc: Document,
+  target?: HTMLCanvasElement,
+  zIndex = 2_147_483_647,
+  renderer: Renderer = canvas2d
+): Stage | undefined {
   const key = target ?? doc;
   const kept = stages.get(key);
-  if (kept) return kept;
+  if (kept) {
+    return kept;
+  }
   const view = doc.defaultView;
   const canvas = target ?? doc.createElement("canvas");
   const painter = view ? renderer(canvas) : undefined;
-  if (!painter || !view) return;
+  if (!painter || !view) {
+    return undefined;
+  }
   if (!target) {
     canvas.setAttribute("aria-hidden", "true");
     // Over everything, never in the way of a press. A canvas is a replaced element: `inset: 0`
@@ -307,12 +368,16 @@ export function stageOf(doc: Document, target?: HTMLCanvasElement, zIndex = 2147
     stop() {
       stages.delete(key);
       observer.disconnect();
-      if (!target) canvas.remove();
+      if (!target) {
+        canvas.remove();
+      }
     },
   };
   // A burst needs the size now (its default start, the edges); this one read lays out once.
   fit(stage, view);
   stages.set(key, stage);
-  view.requestAnimationFrame((time) => frame(stage, view, time));
+  view.requestAnimationFrame((time) => {
+    frame(stage, view, time);
+  });
   return stage;
 }

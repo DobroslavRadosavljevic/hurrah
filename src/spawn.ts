@@ -1,14 +1,43 @@
 import { resolveColors } from "./colors.ts";
 import { confettiShapes } from "./shapes/confetti.ts";
-import { pool, stageOf, type Stage } from "./stage.ts";
-import type { Area, Behavior, EmitOptions, Owner, Particle, Physics, Range, Shape, Spawner } from "./types.ts";
+import { pool, stageOf } from "./stage.ts";
+import type { Stage } from "./stage.ts";
+import type {
+  Area,
+  Behavior,
+  EmitOptions,
+  Owner,
+  Particle,
+  Physics,
+  Range,
+  Shape,
+  Spawner,
+} from "./types.ts";
 
 /** A bright palette that reads on light and dark pages. */
-export const COLORS: readonly string[] = ["#ff5e7e", "#ffb020", "#ffe14d", "#3ddc97", "#38bdf8", "#8b5cf6", "#f472b6"];
+export const COLORS: readonly string[] = [
+  "#ff5e7e",
+  "#ffb020",
+  "#ffe14d",
+  "#3ddc97",
+  "#38bdf8",
+  "#8b5cf6",
+  "#f472b6",
+];
 
 /** What each number option is when nothing sets it. */
 export const DEFAULTS: Readonly<
-  Physics & { count: number; angle: number; spread: number; scale: number; duration: number; emit: number; fade: number; rate: number; shade: number }
+  Physics & {
+    count: number;
+    angle: number;
+    spread: number;
+    scale: number;
+    duration: number;
+    emit: number;
+    fade: number;
+    rate: number;
+    shade: number;
+  }
 > = {
   count: 80,
   angle: 90,
@@ -39,16 +68,20 @@ const TAU = Math.PI * 2;
 export function seeded(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
+    state = (state + 0x6d_2b_79_f5) >>> 0;
     let t = Math.imul(state ^ (state >>> 15), state | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
-
 /** One shape of a batch with everything resolved once: its colors, physics and behaviors. */
-type Kind = { shape: Shape; colors: readonly string[]; physics: Physics; behaviors: readonly Behavior[] };
+type Kind = {
+  shape: Shape;
+  colors: readonly string[];
+  physics: Physics;
+  behaviors: readonly Behavior[];
+};
 
 /**
  * Everything a burst or a stream needs to make particles, worked out once: the stage, the start
@@ -85,22 +118,32 @@ export type Batch = {
 const centerOf = (element: Element, canvas: HTMLCanvasElement | undefined): Area => {
   const box = element.getBoundingClientRect();
   const frame = canvas?.getBoundingClientRect();
-  return { x: box.left + box.width / 2 - (frame?.left ?? 0), y: box.top + box.height / 2 - (frame?.top ?? 0) };
+  return {
+    x: box.left + box.width / 2 - (frame?.left ?? 0),
+    y: box.top + box.height / 2 - (frame?.top ?? 0),
+  };
 };
 
 /** Resolves `options` into a batch, or undefined where nothing can draw (a server, no canvas). */
 export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
-  if (typeof window === "undefined" || options.signal?.aborted) return;
+  if (typeof window === "undefined" || options.signal?.aborted) {
+    return undefined;
+  }
   const { from, canvas } = options;
   const element = from instanceof Element ? from : undefined;
   const doc = element?.ownerDocument ?? canvas?.ownerDocument ?? document;
   const stage = stageOf(doc, canvas, options.zIndex, options.renderer);
-  if (!stage) return;
+  if (!stage) {
+    return undefined;
+  }
 
   const spawner = typeof from === "function" ? from : undefined;
   const area: Area = element
     ? centerOf(element, canvas)
-    : ((spawner ? undefined : (from as Area | undefined)) ?? { x: stage.width / 2, y: stage.height / 2 });
+    : ((spawner ? undefined : (from as Area | undefined)) ?? {
+        x: stage.width / 2,
+        y: stage.height / 2,
+      });
 
   const host = element ?? canvas ?? doc.body;
   const palette = resolveColors(options.colors ?? COLORS, host);
@@ -157,32 +200,53 @@ export function prepare(options: EmitOptions, owner: Owner): Batch | undefined {
  */
 export function make(batch: Batch, count: number, delay: number, slots?: number): number {
   const { stage, kinds, owner, random } = batch;
-  const particles = stage.particles;
+  const { particles } = stage;
   const room = Math.max(0, Math.min(count, stage.painter.limit - particles.length));
-  if (batch.follow) batch.area = centerOf(batch.follow, batch.canvas);
+  if (batch.follow) {
+    batch.area = centerOf(batch.follow, batch.canvas);
+  }
   const { area, spawner } = batch;
   const offset = spawner && batch.canvas ? batch.canvas.getBoundingClientRect() : { x: 0, y: 0 };
   // Where these go in the depth order: after every particle at the same depth or lower.
   let at = particles.length;
-  while (at > 0 && particles[at - 1]!.depth > batch.depth) at--;
+  while (at > 0 && particles[at - 1]!.depth > batch.depth) {
+    at--;
+  }
   const made: Particle[] = at < particles.length ? [] : particles;
-  const pick = (range: Range) => (typeof range === "number" ? range : range[0] + random() * (range[1] - range[0]));
+  const pick = (range: Range) =>
+    typeof range === "number" ? range : range[0] + random() * (range[1] - range[0]);
   for (let n = 0; n < room; n++) {
     const index = batch.made++;
     let roll = random() * batch.total;
     let which = 0;
-    while (which < kinds.length - 1 && (roll -= kinds[which]!.shape.weight ?? 1) >= 0) which++;
+    while (which < kinds.length - 1 && (roll -= kinds[which]!.shape.weight ?? 1) >= 0) {
+      which++;
+    }
     const { shape, colors, physics, behaviors } = kinds[which]!;
     const spot = spawner?.(random, index, offset);
-    const share = batch.even ? (slots ? (index + 0.5) / slots : (index * 0.618034) % 1) : random();
+    const share = batch.even
+      ? slots !== undefined && slots > 0
+        ? (index + 0.5) / slots
+        : (index * 0.618034) % 1
+      : random();
     const center = spot?.angle === undefined ? batch.center : (spot.angle * Math.PI) / 180;
     const direction = center + (share * 2 - 1) * batch.half;
     const velocity = (11 + random() * 9) * physics.speed;
     const life = batch.duration * (0.7 + random() * 0.3);
     const w = pick(shape.size ?? 8);
     // A point jitters 4px each way, so a burst from one pixel still reads as a puff.
-    const x = spot ? spot.x : area.x + (area.width ? random() * area.width : (random() * 2 - 1) * 4);
-    const y = spot ? spot.y : area.y + (area.height ? random() * area.height : (random() * 2 - 1) * 4);
+    const x = spot
+      ? spot.x
+      : area.x +
+        (area.width !== undefined && area.width > 0
+          ? random() * area.width
+          : (random() * 2 - 1) * 4);
+    const y = spot
+      ? spot.y
+      : area.y +
+        (area.height !== undefined && area.height > 0
+          ? random() * area.height
+          : (random() * 2 - 1) * 4);
     const turns = shape.spin !== false;
     const flips = shape.flip !== false;
     const p = pool.pop() ?? ({} as Particle);
@@ -220,10 +284,14 @@ export function make(batch: Batch, count: number, delay: number, slots?: number)
     p.behaviors = behaviors;
     p.owner = owner;
     p.batch = batch;
-    for (const behavior of behaviors) behavior.init?.(p);
+    for (const behavior of behaviors) {
+      behavior.init?.(p);
+    }
     made.push(p);
   }
-  if (made !== particles) particles.splice(at, 0, ...made);
+  if (made !== particles) {
+    particles.splice(at, 0, ...made);
+  }
   owner.left += room;
   return room;
 }

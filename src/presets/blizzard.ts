@@ -1,8 +1,9 @@
 import { wind } from "../behaviors/wind.ts";
 import { sizeOf } from "../edges.ts";
 import { circle } from "../shapes/circle.ts";
+import { streamPreset } from "../stream-preset.ts";
+import type { StreamPreset } from "../stream-preset.ts";
 import { stream } from "../stream.ts";
-import { streamPreset, type StreamPreset } from "../stream-preset.ts";
 import { webgl } from "../webgl.ts";
 
 /**
@@ -27,6 +28,9 @@ export const blizzard: StreamPreset = streamPreset(
   // The wind blows right, so flakes start from a top edge that reaches a screen past the left side.
   (options) => {
     const { width } = sizeOf(options);
-    return stream({ ...options, from: options.from ?? { x: -width * 0.6, y: -10, width: width * 1.6, height: 0 } });
-  },
+    return stream({
+      ...options,
+      from: options.from ?? { x: -width * 0.6, y: -10, width: width * 1.6, height: 0 },
+    });
+  }
 );

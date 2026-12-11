@@ -1,5 +1,6 @@
 import { DISC, RING } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { path } from "../shapes/path.ts";
 import { text } from "../shapes/text.ts";
 

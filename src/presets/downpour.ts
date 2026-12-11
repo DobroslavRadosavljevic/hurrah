@@ -3,8 +3,9 @@ import { wind } from "../behaviors/wind.ts";
 import { sizeOf } from "../edges.ts";
 import { rect } from "../shapes/rect.ts";
 import { splash } from "../splash.ts";
+import { streamPreset } from "../stream-preset.ts";
+import type { StreamPreset } from "../stream-preset.ts";
 import { stream } from "../stream.ts";
-import { streamPreset, type StreamPreset } from "../stream-preset.ts";
 import { webgl } from "../webgl.ts";
 
 /**
@@ -29,6 +30,9 @@ export const downpour: StreamPreset = streamPreset(
   // The wind blows right, so drops start from a top edge that reaches past the left side.
   (options) => {
     const { width } = sizeOf(options);
-    return stream({ ...options, from: options.from ?? { x: -width * 0.4, y: -30, width: width * 1.4, height: 0 } });
-  },
+    return stream({
+      ...options,
+      from: options.from ?? { x: -width * 0.4, y: -30, width: width * 1.4, height: 0 },
+    });
+  }
 );

@@ -1,6 +1,7 @@
-import { preset, type Preset } from "../preset.ts";
-import { rect } from "../shapes/rect.ts";
 import { twinkle } from "../behaviors/twinkle.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
+import { rect } from "../shapes/rect.ts";
 
 /** Tiny gold and silver flakes that shimmer as they flip fast. */
 export const glitter: Preset = preset({

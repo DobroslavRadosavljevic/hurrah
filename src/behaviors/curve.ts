@@ -9,7 +9,9 @@ export const progress = (p: Particle): number => Math.min(1, Math.max(0, p.age /
  */
 export function at(stops: readonly number[], t: number): number {
   const last = stops.length - 1;
-  if (last < 1) return stops[0] ?? 1;
+  if (last < 1) {
+    return stops[0] ?? 1;
+  }
   const position = t * last;
   const index = Math.min(last - 1, Math.floor(position));
   const from = stops[index]!;

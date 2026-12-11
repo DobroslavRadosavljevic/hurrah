@@ -5,16 +5,16 @@ description: Hooks for sounds, haptics and counters, and bursts that start from 
 
 Things that happen to a particle are events. hurrah plays no sounds. It gives you hooks.
 
-| Event | When |
-| --- | --- |
-| `death` | Its life ended, or a behavior ended it |
-| `out` | It left the canvas |
-| `hit` | It hit an edge or an element (`collide`) |
-| `land` | It hit a top: the floor, or the top of an element (`collide`) |
-| `arrive` | It reached an `attract` target |
-| `form` | A `form()` changed shape, or scattered |
-| `pop` | Someone clicked or tapped it (`pop`) |
-| Your own name | A behavior sent it with `signal(particle, name)` |
+| Event         | When                                                          |
+| ------------- | ------------------------------------------------------------- |
+| `death`       | Its life ended, or a behavior ended it                        |
+| `out`         | It left the canvas                                            |
+| `hit`         | It hit an edge or an element (`collide`)                      |
+| `land`        | It hit a top: the floor, or the top of an element (`collide`) |
+| `arrive`      | It reached an `attract` target                                |
+| `form`        | A `form()` changed shape, or scattered                        |
+| `pop`         | Someone clicked or tapped it (`pop`)                          |
+| Your own name | A behavior sent it with `signal(particle, name)`              |
 
 An aborted or cleared burst sends no events.
 

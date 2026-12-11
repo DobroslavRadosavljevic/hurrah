@@ -19,7 +19,15 @@ export type Sample = Spawner & {
  */
 export function sample(
   source: string | CanvasImageSource,
-  { box, gap = 5, font = "system-ui, sans-serif" }: { box: Element | { x: number; y: number; width: number; height: number }; gap?: number; font?: string },
+  {
+    box,
+    gap = 5,
+    font = "system-ui, sans-serif",
+  }: {
+    box: Element | { x: number; y: number; width: number; height: number };
+    gap?: number;
+    font?: string;
+  }
 ): Sample {
   const area = box instanceof Element ? box.getBoundingClientRect() : box;
   const width = Math.max(1, Math.round(area.width));
@@ -31,19 +39,32 @@ export function sample(
     pen.canvas.height = height;
     if (typeof source === "string") {
       pen.font = `700 ${height}px ${font}`;
-      const size = Math.min(height * 0.9, (height * width) / Math.max(1, pen.measureText(source).width));
+      const size = Math.min(
+        height * 0.9,
+        (height * width) / Math.max(1, pen.measureText(source).width)
+      );
       pen.font = `700 ${size}px ${font}`;
       pen.textAlign = "center";
       pen.textBaseline = "middle";
       pen.fillText(source, width / 2, height / 2);
     } else {
       const image = source as CanvasImageSource & { width: number; height: number };
-      const fit = Math.min(width / (image.width || 1), height / (image.height || 1));
-      pen.drawImage(source, (width - image.width * fit) / 2, (height - image.height * fit) / 2, image.width * fit, image.height * fit);
+      const fit = Math.min(width / Math.max(1, image.width), height / Math.max(1, image.height));
+      pen.drawImage(
+        source,
+        (width - image.width * fit) / 2,
+        (height - image.height * fit) / 2,
+        image.width * fit,
+        image.height * fit
+      );
     }
     const pixels = pen.getImageData(0, 0, width, height).data;
     for (let y = 0; y < height; y += gap) {
-      for (let x = 0; x < width; x += gap) if (pixels[(y * width + x) * 4 + 3]! > 128) found.push(area.x + x, area.y + y);
+      for (let x = 0; x < width; x += gap) {
+        if (pixels[(y * width + x) * 4 + 3]! > 128) {
+          found.push(area.x + x, area.y + y);
+        }
+      }
     }
   }
   const points = new Float32Array(found);
@@ -51,7 +72,10 @@ export function sample(
   const spawner = (random: () => number, index: number, offset: { x: number; y: number }) => {
     const at = count ? (index % count) * 2 : 0;
     return count
-      ? { x: points[at]! - offset.x + random() - 0.5, y: points[at + 1]! - offset.y + random() - 0.5 }
+      ? {
+          x: points[at]! - offset.x + random() - 0.5,
+          y: points[at + 1]! - offset.y + random() - 0.5,
+        }
       : { x: area.x - offset.x, y: area.y - offset.y };
   };
   return Object.assign(spawner, { points });

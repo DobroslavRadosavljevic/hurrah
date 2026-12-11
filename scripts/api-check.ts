@@ -43,12 +43,21 @@ const checks: [string, boolean][] = [
   ["follow tracks a moving element", result.followMoved === true],
   ["a field moves particles already in flight", result.fieldMoved === true],
   ["a press pops the particle under it only", result.popped === true],
-  ["form morphs from one shape to the next", (result.morphed as { firstLeft: number; thenRight: number }).firstLeft >= 35 && (result.morphed as { thenRight: number }).thenRight >= 35],
-  ["webgl holds past the 2D limit", JSON.stringify(result.webgl) === JSON.stringify({ limit: 50000, held: 6000, gl: true })],
+  [
+    "form morphs from one shape to the next",
+    (result.morphed as { firstLeft: number; thenRight: number }).firstLeft >= 35 &&
+      (result.morphed as { thenRight: number }).thenRight >= 35,
+  ],
+  [
+    "webgl holds past the 2D limit",
+    JSON.stringify(result.webgl) === JSON.stringify({ limit: 50_000, held: 6000, gl: true }),
+  ],
   ["a ribbon keeps its links at their length", result.ribbonLinks === true],
   ["the exports exist", result.exports === true],
 ];
-for (const [name, ok] of checks) console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+for (const [name, ok] of checks) {
+  console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+}
 const failed = checks.filter(([, ok]) => !ok).length;
 if (failed) {
   console.error(`${failed} failed. Raw: ${JSON.stringify(result)}`);

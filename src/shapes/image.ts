@@ -11,19 +11,33 @@ export const loaded = (url: string): HTMLImageElement | undefined => {
     const picture = new Image();
     const entry = { picture, broken: false };
     picture.decoding = "async";
-    picture.onerror = () => {
+    picture.addEventListener("error", () => {
       entry.broken = true;
-    };
+    });
     picture.src = url;
     loads.set(url, (load = entry));
   }
-  return load.broken || !load.picture.complete || !load.picture.naturalWidth ? undefined : load.picture;
+  return load.broken || !load.picture.complete || !load.picture.naturalWidth
+    ? undefined
+    : load.picture;
 };
 
 /** A source's size: an image's natural size, else its width and height. */
 export const sizeOf = (source: CanvasImageSource): { width: number; height: number } => {
-  const picture = source as CanvasImageSource & { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number };
-  return { width: picture.naturalWidth || picture.width || 0, height: picture.naturalHeight || picture.height || 0 };
+  const picture = source as CanvasImageSource & {
+    width?: number;
+    height?: number;
+    naturalWidth?: number;
+    naturalHeight?: number;
+  };
+  return {
+    // A broken or unloaded image reports 0, not undefined, so 0 falls through to the next.
+    width:
+      [picture.naturalWidth, picture.width].find((value) => value !== undefined && value > 0) ?? 0,
+    height:
+      [picture.naturalHeight, picture.height].find((value) => value !== undefined && value > 0) ??
+      0,
+  };
 };
 
 /**
@@ -34,16 +48,22 @@ export const sizeOf = (source: CanvasImageSource): { width: number; height: numb
  */
 export function image(source: string | CanvasImageSource, options: ShapeOptions = {}): Shape {
   const url = typeof source === "string" ? source : undefined;
-  if (url && typeof Image !== "undefined") loaded(url);
+  if (url && typeof Image !== "undefined") {
+    loaded(url);
+  }
   let cell: Cell | undefined;
   return {
     size: 16,
     flip: false,
     ...options,
     picture() {
-      if (cell) return cell;
+      if (cell) {
+        return cell;
+      }
       const picture = url ? loaded(url) : (source as CanvasImageSource);
-      if (!picture) return;
+      if (!picture) {
+        return undefined;
+      }
       const { width, height } = sizeOf(picture);
       // An SVG with no size of its own reports 0 until drawn: draw it square.
       const side = width && height ? { width, height } : { width: 1, height: 1 };

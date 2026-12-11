@@ -1,4 +1,5 @@
-import { fields, type Field } from "./stage.ts";
+import { fields } from "./stage.ts";
+import type { Field } from "./stage.ts";
 import type { Behavior } from "./types.ts";
 
 /**
@@ -12,7 +13,10 @@ import type { Behavior } from "./types.ts";
  * setTimeout(stop, 3000);
  * ```
  */
-export function field(behavior: Behavior, { canvas }: { canvas?: HTMLCanvasElement } = {}): () => void {
+export function field(
+  behavior: Behavior,
+  { canvas }: { canvas?: HTMLCanvasElement } = {}
+): () => void {
   const entry: Field = { behavior, canvas };
   fields.add(entry);
   return () => {

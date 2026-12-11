@@ -41,7 +41,11 @@ import { burst, type Spawner } from "hurrah";
 
 const spiral: Spawner = (random, index) => {
   const turn = index * 0.3;
-  return { x: 300 + Math.cos(turn) * index, y: 300 + Math.sin(turn) * index, angle: (turn * 180) / Math.PI };
+  return {
+    x: 300 + Math.cos(turn) * index,
+    y: 300 + Math.sin(turn) * index,
+    angle: (turn * 180) / Math.PI,
+  };
 };
 
 burst({ from: spiral, count: 120, spread: 0, speed: 0.3 });

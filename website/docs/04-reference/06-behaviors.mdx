@@ -35,11 +35,11 @@ Each behavior is a function that returns a [Behavior](/reference/types#behavior)
 
 ## Events
 
-| Behavior | Options |
-| --- | --- |
-| `on(name, listener)` | Event name; function |
-| `explode(options)` | [ChildOptions](/reference/events#children), or a function of the particle |
-| `pop({ reach = 1 })` | How far a press reaches, times the particle's size (plus 8px) |
+| Behavior             | Options                                                                   |
+| -------------------- | ------------------------------------------------------------------------- |
+| `on(name, listener)` | Event name; function                                                      |
+| `explode(options)`   | [ChildOptions](/reference/events#children), or a function of the particle |
+| `pop({ reach = 1 })` | How far a press reaches, times the particle's size (plus 8px)             |
 
 ## Fields
 
@@ -52,7 +52,8 @@ Puts a behavior in force on every particle in flight, or on one canvas's. Runs i
 ## Targets
 
 ```ts
-type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
+type Target =
+  Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
 ```
 
 See [World](/reference/world).

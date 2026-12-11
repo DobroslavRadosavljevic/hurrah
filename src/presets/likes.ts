@@ -1,8 +1,9 @@
-import { HEART } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
-import { path } from "../shapes/path.ts";
 import { fadeIn } from "../behaviors/fade-in.ts";
 import { over } from "../behaviors/over.ts";
+import { HEART } from "../figures.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
+import { path } from "../shapes/path.ts";
 
 /** Hearts that float up from a like button one by one, as on a live stream. */
 export const likes: Preset = preset({

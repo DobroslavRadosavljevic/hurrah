@@ -17,25 +17,28 @@ export type PathPart = string | Readonly<{ d: string; color?: string; rule?: Can
  */
 export function path(
   parts: PathPart | readonly PathPart[],
-  options: ShapeOptions & { viewBox?: readonly [number, number, number, number] } = {},
+  options: ShapeOptions & { viewBox?: readonly [number, number, number, number] } = {}
 ): Shape {
   const [minX, minY, width, height] = options.viewBox ?? [0, 0, 24, 24];
   const list = (Array.isArray(parts) ? parts : [parts]) as readonly PathPart[];
-  const colored = list.some((part) => typeof part !== "string" && part.color);
-  let built: { path: Path2D; color: string | undefined; rule: CanvasFillRule | undefined }[] | undefined;
+  const colored = list.some((part) => typeof part !== "string" && part.color !== undefined);
+  let built:
+    | { path: Path2D; color: string | undefined; rule: CanvasFillRule | undefined }[]
+    | undefined;
   return {
     size: 12,
     aspect: height / width,
     ...options,
     draw(context, { w }) {
       built ??= list.map((part) => {
-        const { d, color, rule } = typeof part === "string" ? { d: part, color: undefined, rule: undefined } : part;
+        const { d, color, rule } =
+          typeof part === "string" ? { d: part, color: undefined, rule: undefined } : part;
         // Centered on 0,0 at 1 unit wide, so one `transform` scales it to the particle.
         const unit = 1 / width;
         const centered = new Path2D();
         centered.addPath(
           new Path2D(d),
-          new DOMMatrix([unit, 0, 0, unit, -(minX + width / 2) * unit, -(minY + height / 2) * unit]),
+          new DOMMatrix([unit, 0, 0, unit, -(minX + width / 2) * unit, -(minY + height / 2) * unit])
         );
         return { path: centered, color: color && resolveColors([color], context.canvas)[0], rule };
       });
@@ -44,9 +47,13 @@ export function path(
       // only then: the `fillStyle` getter serializes the color).
       const own = colored ? context.fillStyle : "";
       for (const part of built) {
-        if (part.color) context.fillStyle = part.color;
+        if (part.color) {
+          context.fillStyle = part.color;
+        }
         context.fill(part.path, part.rule);
-        if (part.color) context.fillStyle = own;
+        if (part.color) {
+          context.fillStyle = own;
+        }
       }
     },
   };

@@ -1,5 +1,5 @@
 /** Colors the canvas cannot parse on its own. */
-const NEEDS_DOM = /var\(|mix\(|currentcolor/i;
+const NEEDS_DOM = /var\(|mix\(|currentcolor/iu;
 
 /**
  * Turns CSS colors into canvas colors. `var()`, `color-mix()` and `currentColor` are read on a
@@ -8,7 +8,9 @@ const NEEDS_DOM = /var\(|mix\(|currentcolor/i;
  * through untouched, with no DOM work.
  */
 export function resolveColors(colors: readonly string[], host: Element): readonly string[] {
-  if (!colors.some((color) => NEEDS_DOM.test(color))) return colors;
+  if (!colors.some((color) => NEEDS_DOM.test(color))) {
+    return colors;
+  }
   const probe = host.ownerDocument.createElement("span");
   probe.hidden = true;
   (host.closest(":not(svg *)") ?? host.ownerDocument.body).append(probe);
@@ -30,7 +32,9 @@ let pixel: CanvasRenderingContext2D | null | undefined;
  */
 export function toRgba(color: string): [number, number, number, number] {
   pixel ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  if (!pixel) return [0, 0, 0, 1];
+  if (!pixel) {
+    return [0, 0, 0, 1];
+  }
   pixel.clearRect(0, 0, 1, 1);
   pixel.fillStyle = color;
   pixel.fillRect(0, 0, 1, 1);

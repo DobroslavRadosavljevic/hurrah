@@ -1,8 +1,9 @@
-import { SPARKLE } from "../figures.ts";
-import { preset, type Preset } from "../preset.ts";
-import { path } from "../shapes/path.ts";
 import { over } from "../behaviors/over.ts";
 import { twinkle } from "../behaviors/twinkle.ts";
+import { SPARKLE } from "../figures.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
+import { path } from "../shapes/path.ts";
 
 /** Four-point sparkles that spread in a ring and hang in the air: magic, AI, something new. */
 export const sparkles: Preset = preset({

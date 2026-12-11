@@ -1,8 +1,10 @@
 import { ArrowCounterClockwiseIcon, LightningIcon } from "@phosphor-icons/react/ssr";
 
 import type { Target } from "../app.tsx";
-import { formatSize, type Entry } from "../catalog.ts";
-import { codeFor, controlsOf, valueOf, type Overrides } from "../lib/controls.ts";
+import { formatSize } from "../catalog.ts";
+import type { Entry } from "../catalog.ts";
+import { codeFor, controlsOf, valueOf } from "../lib/controls.ts";
+import type { Overrides } from "../lib/controls.ts";
 import { CodeBlock } from "./code-block.tsx";
 import { CopyButton } from "./copy-button.tsx";
 import { Swatch } from "./preset-list.tsx";
@@ -57,25 +59,33 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
           <div className="section-head">
             <h2>Draw into</h2>
           </div>
-          <div className="segmented" role="radiogroup" aria-label="Draw into">
+          <fieldset className="segmented" aria-label="Draw into">
             {TARGETS.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                role="radio"
-                aria-checked={target === option.value}
-                onClick={() => onTarget(option.value)}
+                aria-pressed={target === option.value}
+                onClick={() => {
+                  onTarget(option.value);
+                }}
               >
                 {option.label}
               </button>
             ))}
-          </div>
+          </fieldset>
         </section>
 
         <section className="panel-section">
           <div className="section-head">
             <h2>Settings</h2>
-            <button type="button" className="ghost-button" disabled={!changed} onClick={() => onChange({})}>
+            <button
+              type="button"
+              className="ghost-button"
+              disabled={!changed}
+              onClick={() => {
+                onChange({});
+              }}
+            >
               <ArrowCounterClockwiseIcon size={14} weight="bold" />
               Reset all
             </button>
@@ -87,9 +97,13 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
                 control={control}
                 value={valueOf(entry, overrides, control.key)}
                 changed={overrides[control.key] !== undefined}
-                onChange={(value) => onChange({ ...overrides, [control.key]: value })}
+                onChange={(value) => {
+                  onChange({ ...overrides, [control.key]: value });
+                }}
                 onReset={() => {
-                  const { [control.key]: _, ...rest } = overrides;
+                  const rest = { ...overrides };
+                  // A fresh copy, so deleting from it never touches the parent's state.
+                  Reflect.deleteProperty(rest, control.key);
                   onChange(rest);
                 }}
               />

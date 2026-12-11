@@ -34,11 +34,15 @@ export function pop({ reach = 1 }: { reach?: number } = {}): Behavior {
     },
     step(p) {
       const state = p.state!;
-      if (state.press === press.count) return;
+      if (state.press === press.count) {
+        return undefined;
+      }
       state.press = press.count;
       const { left, top } = p.batch.stage;
       const size = (Math.max(p.w, p.h) * p.scale * reach) / 2 + 8;
-      if (Math.hypot(press.x - left - p.x, press.y - top - p.y) > size) return;
+      if (Math.hypot(press.x - left - p.x, press.y - top - p.y) > size) {
+        return undefined;
+      }
       signal(p, "pop");
       return false;
     },

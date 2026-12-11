@@ -5,6 +5,19 @@ import { at, progress } from "./curve.ts";
 /** How many colors a color ramp holds: past about 32 steps no eye sees a band. */
 const STEPS = 32;
 
+/** A 32-color ramp through `colors`, as ready canvas colors. */
+function build(colors: readonly string[]): string[] {
+  const stops = resolveColors(colors, document.documentElement).map(toRgba);
+  return Array.from({ length: STEPS }, (_, index) => {
+    const position = (index / (STEPS - 1)) * (stops.length - 1);
+    const from = stops[Math.floor(position)]!;
+    const to = stops[Math.min(stops.length - 1, Math.floor(position) + 1)]!;
+    const mix = position - Math.floor(position);
+    const channel = (n: number) => from[n]! + (to[n]! - from[n]!) * mix;
+    return `rgb(${Math.round(channel(0))} ${Math.round(channel(1))} ${Math.round(channel(2))} / ${channel(3).toFixed(3)})`;
+  });
+}
+
 /** What `over()` changes, each as stops spread evenly from birth to death. */
 export type OverOptions = {
   /** Opacity stops, times the end fade: `[0, 1, 1, 0]` fades in, holds, fades out. */
@@ -30,25 +43,20 @@ export type OverOptions = {
  */
 export function over({ alpha, size, color, ease }: OverOptions): Behavior {
   let ramp: string[] | undefined;
-  const build = (colors: readonly string[]) => {
-    const stops = resolveColors(colors, document.documentElement).map(toRgba);
-    return Array.from({ length: STEPS }, (_, index) => {
-      const position = (index / (STEPS - 1)) * (stops.length - 1);
-      const from = stops[Math.floor(position)]!;
-      const to = stops[Math.min(stops.length - 1, Math.floor(position) + 1)]!;
-      const mix = position - Math.floor(position);
-      const channel = (n: number) => from[n]! + (to[n]! - from[n]!) * mix;
-      return `rgb(${Math.round(channel(0))} ${Math.round(channel(1))} ${Math.round(channel(2))} / ${channel(3).toFixed(3)})`;
-    });
-  };
   if (color && typeof document !== "undefined") {
-    (globalThis.requestIdleCallback ?? setTimeout)(() => (ramp ??= build(color)));
+    (globalThis.requestIdleCallback ?? setTimeout)(() => {
+      ramp ??= build(color);
+    });
   }
   return {
     look(p, look) {
       const t = ease ? ease(progress(p)) : progress(p);
-      if (alpha) look.alpha *= at(alpha, t);
-      if (size) look.scale *= at(size, t);
+      if (alpha) {
+        look.alpha *= at(alpha, t);
+      }
+      if (size) {
+        look.scale *= at(size, t);
+      }
       if (color) {
         ramp ??= build(color);
         look.color = ramp[Math.round(Math.min(1, Math.max(0, t)) * (STEPS - 1))]!;

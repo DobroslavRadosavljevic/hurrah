@@ -3,8 +3,9 @@ import { repel } from "../behaviors/repel.ts";
 import { turbulence } from "../behaviors/turbulence.ts";
 import { wholePage } from "../edges.ts";
 import { circle } from "../shapes/circle.ts";
+import { streamPreset } from "../stream-preset.ts";
+import type { StreamPreset } from "../stream-preset.ts";
 import { stream } from "../stream.ts";
-import { streamPreset, type StreamPreset } from "../stream-preset.ts";
 
 /**
  * Warm motes drift all over the page and move aside from the cursor as it passes, until you stop
@@ -22,7 +23,11 @@ export const pollen: StreamPreset = streamPreset(
     fade: 1.2,
     colors: ["#facc15", "#fde68a", "#fbbf24"],
     shapes: [circle({ size: [2, 4], flip: false })],
-    behaviors: [fadeIn(1), turbulence({ strength: 0.03 }), repel("pointer", { radius: 110, strength: 0.9 })],
+    behaviors: [
+      fadeIn(1),
+      turbulence({ strength: 0.03 }),
+      repel("pointer", { radius: 110, strength: 0.9 }),
+    ],
   },
-  (options) => stream({ ...options, from: wholePage(options) }),
+  (options) => stream({ ...options, from: wholePage(options) })
 );

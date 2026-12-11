@@ -1,10 +1,11 @@
-import { COLORS, type Preset, type StreamPreset } from "hurrah";
+import { COLORS } from "hurrah";
+import type { Preset, StreamPreset } from "hurrah";
 
-import { CATEGORIES, PRESETS as META, type Category } from "../../catalog/presets.ts";
+import { PRESETS as META } from "../../catalog/presets.ts";
+import type { Category } from "../../catalog/presets.ts";
 import sizes from "./sizes.json";
 
-export { CATEGORIES, type Category };
-
+export { CATEGORIES, type Category } from "../../catalog/presets.ts";
 
 export type Entry = {
   name: string;
@@ -27,17 +28,22 @@ export type Entry = {
   example?: Record<string, unknown>;
 };
 
-
 const ORDER = Object.keys(META);
 
-const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", { eager: true });
+const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", {
+  eager: true,
+});
 
 export const ENTRIES: readonly Entry[] = Object.entries(modules)
   .map(([file, module]) => {
     const name = file.slice(file.lastIndexOf("/") + 1, -3);
     const [id, preset] = Object.entries(module)[0] ?? [];
     const meta = META[name];
-    if (!meta || !id || !preset) throw new Error(`The demo has no catalog row for the preset "${name}" (demo/src/catalog.ts).`);
+    if (!meta || !id || !preset) {
+      throw new Error(
+        `The demo has no catalog row for the preset "${name}" (demo/src/catalog.ts).`
+      );
+    }
     return {
       name,
       id,
@@ -50,6 +56,7 @@ export const ENTRIES: readonly Entry[] = Object.entries(modules)
     } satisfies Entry;
   })
   // The order of META: grouped by category, the most used first.
-  .sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
+  .toSorted((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
 
-export const formatSize = (bytes: number | undefined): string => (bytes ? `${(bytes / 1024).toFixed(1)} kB` : "—");
+export const formatSize = (bytes: number | undefined): string =>
+  bytes === undefined ? "—" : `${(bytes / 1024).toFixed(1)} kB`;

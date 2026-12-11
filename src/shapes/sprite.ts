@@ -10,10 +10,17 @@ import { loaded, sizeOf } from "./image.ts";
  */
 export function sprite(
   source: string | CanvasImageSource,
-  { frames, columns = frames, fps = 12, ...options }: ShapeOptions & { frames: number; columns?: number; fps?: number },
+  {
+    frames,
+    columns = frames,
+    fps = 12,
+    ...options
+  }: ShapeOptions & { frames: number; columns?: number; fps?: number }
 ): Shape {
   const url = typeof source === "string" ? source : undefined;
-  if (url && typeof Image !== "undefined") loaded(url);
+  if (url && typeof Image !== "undefined") {
+    loaded(url);
+  }
   const rows = Math.ceil(frames / columns);
   // One cell object per frame, made once the sheet is known: no allocation per draw.
   let cells: Cell[] | undefined;
@@ -24,9 +31,13 @@ export function sprite(
     picture({ age, seed }) {
       if (!cells) {
         const sheet = url ? loaded(url) : (source as CanvasImageSource);
-        if (!sheet) return;
+        if (!sheet) {
+          return undefined;
+        }
         const { width, height } = sizeOf(sheet);
-        if (!width) return;
+        if (!width) {
+          return undefined;
+        }
         const cellWidth = width / columns;
         const cellHeight = height / rows;
         cells = Array.from({ length: frames }, (_, frame) => ({

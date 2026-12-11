@@ -1,8 +1,9 @@
-import { atlas, atlasCell, type Cell } from "./atlas.ts";
+import { atlas, atlasCell } from "./atlas.ts";
+import type { Cell } from "./atlas.ts";
 import type { Painter, Renderer } from "./render.ts";
 
 /** The most particles a WebGL canvas holds: ten times the 2D canvas, for snowstorms and galaxies. */
-const LIMIT = 50000;
+const LIMIT = 50_000;
 
 /** Particles sent per draw call: a batch fills, draws, and starts again. */
 const BATCH = 4096;
@@ -57,8 +58,14 @@ void main() {
  * @see https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/drawArraysInstanced
  */
 export const webgl: Renderer = (canvas) => {
-  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false, alpha: true });
-  if (!gl) return;
+  const gl = canvas.getContext("webgl2", {
+    premultipliedAlpha: true,
+    antialias: false,
+    alpha: true,
+  });
+  if (!gl) {
+    return undefined;
+  }
   const data = new Float32Array(BATCH * FLOATS);
   let program: WebGLProgram;
   let instances: WebGLBuffer;
@@ -72,7 +79,9 @@ export const webgl: Renderer = (canvas) => {
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`hurrah webgl: ${gl.getShaderInfoLog(shader)}`);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true) {
+      throw new Error(`hurrah webgl: ${gl.getShaderInfoLog(shader)}`);
+    }
     return shader;
   };
   const setup = () => {
@@ -80,7 +89,9 @@ export const webgl: Renderer = (canvas) => {
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`hurrah webgl: ${gl.getProgramInfoLog(program)}`);
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
+      throw new Error(`hurrah webgl: ${gl.getProgramInfoLog(program)}`);
+    }
     gl.useProgram(program);
     size = gl.getUniformLocation(program, "size");
     texel = gl.getUniformLocation(program, "texel");
@@ -95,7 +106,13 @@ export const webgl: Renderer = (canvas) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
     gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     let offset = 0;
-    for (const [name, count] of [["matrix", 4], ["place", 2], ["box", 4], ["cell", 4], ["alpha", 1]] as const) {
+    for (const [name, count] of [
+      ["matrix", 4],
+      ["place", 2],
+      ["box", 4],
+      ["cell", 4],
+      ["alpha", 1],
+    ] as const) {
       const at = gl.getAttribLocation(program, name);
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, count, gl.FLOAT, false, FLOATS * 4, offset * 4);
@@ -124,7 +141,9 @@ export const webgl: Renderer = (canvas) => {
       gl.bindTexture(gl.TEXTURE_2D, kept.texture);
       return;
     }
-    if (!kept) textures.set(source, (kept = { texture: gl.createTexture()!, version }));
+    if (!kept) {
+      textures.set(source, (kept = { texture: gl.createTexture(), version }));
+    }
     kept.version = version;
     gl.bindTexture(gl.TEXTURE_2D, kept.texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
@@ -145,7 +164,9 @@ export const webgl: Renderer = (canvas) => {
   let source: CanvasImageSource | undefined;
   let additive = false;
   const flush = () => {
-    if (count === 0 || !source) return;
+    if (count === 0 || !source) {
+      return;
+    }
     bind(source);
     const { width, height } = source as { width: number; height: number };
     gl.uniform2f(texel, 1 / width, 1 / height);
@@ -159,7 +180,9 @@ export const webgl: Renderer = (canvas) => {
   const painter: Painter = {
     limit: LIMIT,
     begin(width, height) {
-      if (lost) return;
+      if (lost) {
+        return;
+      }
       gl.viewport(0, 0, width, height);
       gl.uniform2f(size, width, height);
       gl.clearColor(0, 0, 0, 0);
@@ -167,21 +190,27 @@ export const webgl: Renderer = (canvas) => {
       count = 0;
     },
     draw(p, look, a, b, c, d, x, y, ratio) {
-      if (lost) return;
+      if (lost) {
+        return;
+      }
       const { shape, w } = p;
-      let h = p.h;
+      let { h } = p;
       const drawn = w * p.scale * look.scale * ratio;
       let cell: Cell | undefined = shape.picture?.(p, look.color, drawn);
       if (cell) {
-        if (shape.aspect === undefined && !cell.padY) h = (w * cell.height) / cell.width;
+        if (shape.aspect === undefined && !cell.padY) {
+          h = (w * cell.height) / cell.width;
+        }
       } else {
         cell = atlasCell(shape, look.color, drawn);
-        if (!cell) return;
+        if (!cell) {
+          return;
+        }
       }
       const glows = look.blend === "lighter";
       if (cell.source !== source || glows !== additive) {
         flush();
-        source = cell.source;
+        ({ source } = cell);
         additive = glows;
       }
       const padX = w * cell.padX;
@@ -202,10 +231,14 @@ export const webgl: Renderer = (canvas) => {
       data[at + 12] = cell.width;
       data[at + 13] = cell.height;
       data[at + 14] = Math.min(1, look.alpha);
-      if (++count === BATCH) flush();
+      if (++count === BATCH) {
+        flush();
+      }
     },
     end() {
-      if (!lost) flush();
+      if (!lost) {
+        flush();
+      }
       source = undefined;
     },
   };

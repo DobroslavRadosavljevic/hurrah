@@ -3,7 +3,8 @@ import { over } from "../behaviors/over.ts";
 import { trail } from "../behaviors/trail.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { sequence } from "../sequence.ts";
 import { circle } from "../shapes/circle.ts";
 
@@ -56,14 +57,18 @@ export const fireworks: Preset = preset(
       })),
     ],
   },
-  (options) => {
+  async (options) => {
     const { width, height } = sizeOf(options);
-    return sequence(
+    await sequence(
       Array.from({ length: 6 }, (_, index) => [
         index * 350,
-        () => burst({ ...options, from: options.from ?? { x: width * (0.15 + Math.random() * 0.7), y: height + 10 } }),
+        async () =>
+          await burst({
+            ...options,
+            from: options.from ?? { x: width * (0.15 + Math.random() * 0.7), y: height + 10 },
+          }),
       ]),
-      { canvas: options.canvas },
+      { canvas: options.canvas }
     );
-  },
+  }
 );

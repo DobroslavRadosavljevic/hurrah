@@ -1,4 +1,5 @@
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { text } from "../shapes/text.ts";
 
 /** Party emoji. Pass your own: `emoji({ shapes: [text("🚀")] })`. */

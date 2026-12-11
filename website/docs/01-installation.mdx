@@ -24,6 +24,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
       void burst({ from: event.currentTarget as Element });
     });
     ```
+
   </Tab>
   <Tab title="React">
     ```tsx
@@ -33,6 +34,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
       return <button onClick={(event) => void burst({ from: event.currentTarget })}>Save</button>;
     }
     ```
+
   </Tab>
   <Tab title="Vue">
     ```vue
@@ -44,6 +46,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
       <button @click="(event) => burst({ from: event.currentTarget as Element })">Save</button>
     </template>
     ```
+
   </Tab>
   <Tab title="Svelte">
     ```svelte
@@ -53,6 +56,7 @@ Import `burst` and call it from an event handler. Pass the element that fired it
 
     <button onclick={(event) => burst({ from: event.currentTarget })}>Save</button>
     ```
+
   </Tab>
 </Tabs>
 

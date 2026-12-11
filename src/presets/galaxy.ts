@@ -3,7 +3,8 @@ import { over } from "../behaviors/over.ts";
 import { vortex } from "../behaviors/vortex.ts";
 import { burst } from "../burst.ts";
 import { sizeOf } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 import type { Spawner } from "../types.ts";
 import { webgl } from "../webgl.ts";
@@ -30,10 +31,11 @@ export const galaxy: Preset<{ radius?: number }> = preset<{ radius?: number }>(
     shapes: [circle({ size: [1.4, 3], flip: false })],
     renderer: webgl,
   },
-  ({ radius = 240, ...options }) => {
+  async ({ radius = 240, ...options }) => {
     const size = sizeOf(options);
-    const from = options.from;
-    const target = from && typeof from !== "function" ? from : { x: size.width / 2, y: size.height / 2 };
+    const { from } = options;
+    const target =
+      from && typeof from !== "function" ? from : { x: size.width / 2, y: size.height / 2 };
     // Where the center is, in the canvas's px: an element is measured once, when it fires.
     const box = target instanceof Element ? target.getBoundingClientRect() : undefined;
     const arms: Spawner = (random, index, offset) => {
@@ -42,18 +44,23 @@ export const galaxy: Preset<{ radius?: number }> = preset<{ radius?: number }>(
       // More stars near the middle (the square root spreads them evenly over the disc, its
       // square packs the core), each on its arm with a little scatter.
       const distance = radius * random() ** 1.6;
-      const angle = ((index % ARMS) * Math.PI * 2) / ARMS + distance * WIND + (random() - 0.5) * 0.55;
+      const angle =
+        ((index % ARMS) * Math.PI * 2) / ARMS + distance * WIND + (random() - 0.5) * 0.55;
       return { x: x0 + Math.cos(angle) * distance, y: y0 + Math.sin(angle) * distance };
     };
-    return burst({
+    await burst({
       ...options,
       from: arms,
       behaviors: [
         vortex(target, { strength: 0.06, pull: 0.004 }),
         glow(),
-        over({ color: ["#ffffff", "#c4b5fd", "#7c3aed", "#1e3a8a"], alpha: [0, 1, 1, 1], size: [1.3, 0.7] }),
+        over({
+          color: ["#ffffff", "#c4b5fd", "#7c3aed", "#1e3a8a"],
+          alpha: [0, 1, 1, 1],
+          size: [1.3, 0.7],
+        }),
         ...(options.behaviors ?? []),
       ],
     });
-  },
+  }
 );

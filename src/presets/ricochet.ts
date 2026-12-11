@@ -3,7 +3,8 @@ import { glow } from "../behaviors/glow.ts";
 import { over } from "../behaviors/over.ts";
 import { trail } from "../behaviors/trail.ts";
 import { burst } from "../burst.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { circle } from "../shapes/circle.ts";
 
 export type RicochetOptions = {
@@ -27,15 +28,20 @@ export const ricochet: Preset<RicochetOptions> = preset<RicochetOptions>(
     colors: ["#fef08a", "#fdba74", "#67e8f9"],
     shapes: [circle({ size: [3, 5], flip: false })],
   },
-  ({ on, ...rest }) =>
-    burst({
+  async ({ on, ...rest }) =>
+    await burst({
       ...rest,
       behaviors: [
-        collide({ with: typeof on === "string" ? () => document.querySelectorAll(on) : on, edges: ["floor", "walls", "ceiling"], bounce: 0.85, friction: 0.97 }),
+        collide({
+          with: typeof on === "string" ? () => document.querySelectorAll(on) : on,
+          edges: ["floor", "walls", "ceiling"],
+          bounce: 0.85,
+          friction: 0.97,
+        }),
         trail({ length: 7, width: 0.7, alpha: 0.5 }),
         glow(),
         over({ size: [1, 0.4] }),
         ...(rest.behaviors ?? []),
       ],
-    }),
+    })
 );

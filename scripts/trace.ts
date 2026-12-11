@@ -10,10 +10,12 @@ import { Glob } from "bun";
 
 import { devtools } from "./browser.ts";
 
-const DEMOS = [...new Glob("*.ts").scanSync(new URL("../src/presets", import.meta.url).pathname)].map((file) => file.slice(0, -3)).sort();
+const DEMOS = [...new Glob("*.ts").scanSync(new URL("../src/presets", import.meta.url).pathname)]
+  .map((file) => file.slice(0, -3))
+  .toSorted();
 const page = await devtools("http://localhost:4321/", "hurrah-trace");
 const { send } = page;
-const run = page.run;
+const { run } = page;
 await send("Emulation.setCPUThrottlingRate", { rate: 4 });
 const asked = process.argv.slice(2);
 for (const name of asked.length > 0 ? asked : DEMOS) {
@@ -48,5 +50,3 @@ for (const name of asked.length > 0 ? asked : DEMOS) {
 }
 await send("Emulation.setCPUThrottlingRate", { rate: 1 });
 run("close");
-
-export {};

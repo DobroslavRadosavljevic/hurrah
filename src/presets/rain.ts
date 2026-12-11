@@ -1,6 +1,7 @@
 import { align } from "../behaviors/align.ts";
 import { fromTop } from "../edges.ts";
-import { preset, type Preset } from "../preset.ts";
+import { preset } from "../preset.ts";
+import type { Preset } from "../preset.ts";
 import { rect } from "../shapes/rect.ts";
 import { splash } from "../splash.ts";
 
@@ -21,5 +22,5 @@ export const rain: Preset = preset(
     shapes: [rect({ size: [1, 1.6], aspect: [9, 14], radius: 0, flip: false, spin: false })],
     behaviors: [align({ offset: -90 }), splash()],
   },
-  (options) => fromTop(options, 30),
+  async (options) => await fromTop(options, 30)
 );
