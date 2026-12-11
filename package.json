@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./presets/*": {
+      "types": "./dist/presets/*.d.ts",
+      "default": "./dist/presets/*.js"
     }
   },
   "files": ["dist"],
@@ -21,7 +25,7 @@
     "test": "bun test",
     "size": "bun run scripts/size.ts",
     "trace": "bun run scripts/trace.ts",
-    "demo": "bun --port 4321 demo/index.html",
+    "demo": "cd demo && bun run dev",
     "check": "bun run typecheck && bun test && bun run build && bun run size"
   },
   "devDependencies": {

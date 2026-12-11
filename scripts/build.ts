@@ -1,14 +1,20 @@
 /**
- * Builds `dist/index.js` (one minified ES module) and `dist/index.d.ts` (TypeScript's own
- * declarations). Bun's bundler is the minifier, so the package needs no bundler dependency.
+ * Builds `dist/index.js` and one `dist/presets/<name>.js` per preset (minified ES modules), with
+ * the code they share in `dist/chunks/`, so a preset import loads the engine once and no other
+ * preset. Then TypeScript's own declarations. Bun's bundler is the minifier, so the package needs
+ * no bundler dependency.
  */
 import { rmSync } from "node:fs";
+import { Glob } from "bun";
 
 const started = performance.now();
 rmSync("dist", { recursive: true, force: true });
 const result = await Bun.build({
-  entrypoints: ["src/index.ts"],
+  entrypoints: ["src/index.ts", ...new Glob("src/presets/*.ts").scanSync(".")],
   outdir: "dist",
+  root: "src",
+  splitting: true,
+  naming: { entry: "[dir]/[name].[ext]", chunk: "chunks/[hash].[ext]" },
   target: "browser",
   format: "esm",
   minify: true,

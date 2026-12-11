@@ -78,6 +78,9 @@ export interface Shape {
   spin?: boolean;
 }
 
+/** What every built-in shape takes besides its own options. */
+export type ShapeOptions = Pick<Shape, "size" | "aspect" | "weight" | "colors" | "flip" | "spin">;
+
 export interface BurstOptions {
   /** Where it starts. Default: the center of the viewport (or of `canvas`). */
   from?: Origin;

@@ -1,4 +1,4 @@
-import { confetti } from "./shapes.ts";
+import { confettiShapes } from "./shapes/confetti.ts";
 import { stageOf, stages } from "./stage.ts";
 import type { Area, BurstOptions, Owner, Particle, Range } from "./types.ts";
 
@@ -8,6 +8,39 @@ export const COLORS: readonly string[] = ["#ff5e7e", "#ffb020", "#ffe14d", "#3dd
 /** Short local names, so the minifier can shorten every call to one letter. */
 const random = Math.random;
 const TAU = Math.PI * 2;
+
+/** What each number option is when a burst does not set it. */
+export const DEFAULTS: Readonly<{
+  count: number;
+  angle: number;
+  spread: number;
+  speed: number;
+  scale: number;
+  duration: number;
+  gravity: number;
+  drag: number;
+  wind: number;
+  sway: number;
+  spin: number;
+  flip: number;
+  emit: number;
+  fade: number;
+}> = {
+  count: 80,
+  angle: 90,
+  spread: 70,
+  speed: 1,
+  scale: 1,
+  duration: 3400,
+  gravity: 1,
+  drag: 0.94,
+  wind: 0,
+  sway: 1,
+  spin: 1,
+  flip: 1,
+  emit: 0.07,
+  fade: 0.6,
+};
 
 /** A number from a fixed value or a `[min, max]` range. */
 const pick = (range: Range): number =>
@@ -64,25 +97,25 @@ export function burst(options: BurstOptions = {}): Promise<void> {
   }
 
   const host = element ?? canvas ?? doc.body;
-  const shapes = options.shapes ?? confetti;
+  const shapes = options.shapes ?? confettiShapes;
   const palette = resolve(options.colors ?? COLORS, host);
   const palettes = shapes.map((shape) => (shape.colors ? resolve(shape.colors, host) : palette));
   const total = shapes.reduce((sum, shape) => sum + (shape.weight ?? 1), 0);
 
-  const count = Math.max(0, Math.round(options.count ?? 80));
-  const center = ((options.angle ?? 90) * Math.PI) / 180;
-  const half = ((options.spread ?? 70) * Math.PI) / 360;
-  const speed = options.speed ?? 1;
-  const scale = options.scale ?? 1;
-  const duration = (options.duration ?? 3400) / 1000;
-  const gravity = 0.22 * (options.gravity ?? 1);
-  const drag = options.drag ?? 0.94;
-  const wind = options.wind ?? 0;
-  const sway = (options.sway ?? 1) * scale;
-  const spin = 0.12 * (options.spin ?? 1);
-  const flip = options.flip ?? 1;
-  const emit = options.emit ?? 0.07;
-  const fade = options.fade ?? 0.6;
+  const count = Math.max(0, Math.round(options.count ?? DEFAULTS.count));
+  const center = ((options.angle ?? DEFAULTS.angle) * Math.PI) / 180;
+  const half = ((options.spread ?? DEFAULTS.spread) * Math.PI) / 360;
+  const speed = options.speed ?? DEFAULTS.speed;
+  const scale = options.scale ?? DEFAULTS.scale;
+  const duration = (options.duration ?? DEFAULTS.duration) / 1000;
+  const gravity = 0.22 * (options.gravity ?? DEFAULTS.gravity);
+  const drag = options.drag ?? DEFAULTS.drag;
+  const wind = options.wind ?? DEFAULTS.wind;
+  const sway = (options.sway ?? DEFAULTS.sway) * scale;
+  const spin = 0.12 * (options.spin ?? DEFAULTS.spin);
+  const flip = options.flip ?? DEFAULTS.flip;
+  const emit = options.emit ?? DEFAULTS.emit;
+  const fade = options.fade ?? DEFAULTS.fade;
   const width = area.width ?? 0;
   const height = area.height ?? 0;
 

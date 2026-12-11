@@ -16,6 +16,34 @@ button.addEventListener("click", (event) => {
 
 `burst()` returns a promise that resolves when the last particle is gone.
 
+## Presets
+
+24 ready-made effects. Each one has its own import path, so you ship that preset and the engine, and nothing else. A preset is 2.5 to 3.2 kB gzip with the engine included.
+
+```ts
+import { fireworks } from "particle-burst/presets/fireworks";
+import { hearts } from "particle-burst/presets/hearts";
+
+fireworks();
+hearts({ from: likeButton, count: 60 }); // your options go on top of the preset's own
+```
+
+| Group     | Presets |
+| --------- | ------- |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks`, `pop`, `streamers`, `glitter`, `sides`, `pride` |
+| Reactions | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `shockwave` |
+| Ambient   | `snow`, `rain`, `petals`, `leaves`, `bubbles`, `embers` |
+
+`cannons`, `fireworks`, `sides`, `pride`, `snow`, `rain`, `petals` and `leaves` start at the page's edges, so they need no `from`. Each preset keeps its options on `preset.options`.
+
+Make your own the same way:
+
+```ts
+import { preset, path, HEART } from "particle-burst";
+
+export const valentine = preset({ count: 50, colors: ["#e11d48", "#fb7185"], shapes: [path(HEART)] });
+```
+
 ## How it works
 
 - **One canvas per page.** The first burst adds a fixed canvas over the viewport (`aria-hidden`, no pointer events). Bursts that overlap share it. The last particle removes it and stops the frame loop, so an idle page has no canvas, no listener and no loop.
@@ -69,10 +97,10 @@ burst({ shapes: [square] });
 
 Shapes also take `colors` (their own palette), `flip: false` and `spin: false`.
 
-Built-in shapes (each one is tree-shaken away unless you import it):
+Built-in shapes (each one is tree-shaken away unless you import it). `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC` and `RING` are ready-made path data for `path()`:
 
 ```ts
-import { burst, circle, confetti, image, path, rect, text } from "particle-burst";
+import { burst, circle, confettiShapes, image, path, rect, text } from "particle-burst";
 
 rect({ radius: 0 }); // paper strip; radius 0 uses fillRect, the cheapest fill
 circle({ size: [3, 6] }); // dot
@@ -81,7 +109,7 @@ path([{ d: face }, { d: eyes, color: "#fff" }], { viewBox: [0, 0, 32, 32] }); //
 text("🎉"); // emoji or short text, drawn once into a bitmap
 text("+1", { tint: true }); // in the burst's colors
 image("/logo.png", { size: 20 }); // a picture, or any CanvasImageSource
-confetti; // the default: three strips for each dot
+confettiShapes; // the default: three strips for each dot
 ```
 
 ## Recipes
@@ -108,16 +136,18 @@ burst({ from: button, shapes: [circle({ flip: false })], gravity: -0.4, spread: 
 
 ## Performance
 
-These figures come from the demo page in headless Chrome at 4× CPU slowdown, from the frame gaps the page measures itself: every demo, including 1,000 particles, ran with 0 frames over 20 ms. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
+`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. 19 of the 24 presets ran with 0 frames over 20 ms. The other 5 each had one 33 ms frame (one dropped frame), with no common cause. 1,000 confetti pieces also ran with 0 frames over 20 ms. The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
 
 ## Development
 
 ```sh
-bun install
-bun run demo    # http://localhost:4321
-bun run check   # types, tests, build, size
-bun run trace   # every demo at 4x CPU slowdown (needs the demo running and agent-browser)
+bun install && (cd demo && bun install)
+bun run demo    # the Vite + React playground: http://localhost:4321
+bun run check   # types, tests, build, sizes
+bun run trace   # every preset at 4x CPU slowdown (needs the demo running and agent-browser)
 ```
+
+The demo runs on `src/` directly, with the same import paths a user writes. Its preset list comes from the files in `src/presets`.
 
 ## License
 

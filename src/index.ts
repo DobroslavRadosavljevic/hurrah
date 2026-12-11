@@ -1,4 +1,10 @@
-export { burst, clear, COLORS } from "./burst.ts";
-export { circle, confetti, image, path, rect, text } from "./shapes.ts";
-export type { PathPart } from "./shapes.ts";
-export type { Area, BurstOptions, Origin, Particle, Range, Shape } from "./types.ts";
+export { burst, clear, COLORS, DEFAULTS } from "./burst.ts";
+export { circle } from "./shapes/circle.ts";
+export { confettiShapes } from "./shapes/confetti.ts";
+export { DISC, HEART, LEAF, PETAL, RING, SPARKLE, STAR } from "./figures.ts";
+export { preset, type Preset } from "./preset.ts";
+export { image } from "./shapes/image.ts";
+export { path, type PathPart } from "./shapes/path.ts";
+export { rect } from "./shapes/rect.ts";
+export { text } from "./shapes/text.ts";
+export type { Area, BurstOptions, Origin, Particle, Range, Shape, ShapeOptions } from "./types.ts";
