@@ -21,7 +21,7 @@ description: How the engine stays fast, and what it costs.
 At 4× CPU slowdown in headless Chrome:
 
 - 1,000 confetti pieces ran with 0 frames over 20 ms.
-- 38 of the 42 presets ran with 0 frames over 20 ms. The other 4 had one 33 ms frame each, and none on two runs right after.
+- Every preset ran with 0 frames over 20 ms on its last runs. Five had one 33 ms frame on some runs (`comets`, `hearts`, `snow`, `sparkler`, `breeze`), and none on the runs right after.
 - With the [WebGL renderer](/guides/webgl), 20,000 particles ran at 56 fps.
 
 ## Bundle size
@@ -29,7 +29,7 @@ At 4× CPU slowdown in headless Chrome:
 | Import | Gzip |
 | --- | --- |
 | `burst()` alone | 4.3 kB |
-| One preset, engine included | 4.5 to 7 kB (`blizzard` includes WebGL) |
+| One preset, engine included | 4.5 to 7.7 kB (`galaxy`, `downpour` and `blizzard` include WebGL) |
 | Everything | 12.6 kB |
 
 Behaviors, shapes and spawners each live in their own module. Your bundle keeps only what you import.

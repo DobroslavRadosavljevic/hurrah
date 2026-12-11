@@ -1,6 +1,6 @@
 # particle-burst
 
-A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 4.3 kB gzip. Each of the 42 presets ships about 4.5 to 7 kB with the engine included. Paper tumbles in 3D, streamers are real ribbons, particles hit your page's elements, form words and morph between shapes, pop on click, and feel wind across every effect. A WebGL renderer draws up to 50,000 particles.
+A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 4.3 kB gzip. Each of the 49 presets ships about 4.5 to 7.7 kB with the engine included. Paper tumbles in 3D, streamers are real ribbons, particles hit your page's elements, form words and morph between shapes, pop on click, and feel wind across every effect. A WebGL renderer draws up to 50,000 particles.
 
 ```sh
 bun add particle-burst
@@ -27,7 +27,7 @@ The engine has five kinds of parts. Each lives in its own module, so a bundle ke
 | **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `ribbon` (a twisting streamer), `path`, `text`, `image`, `sprite` (animated)    |
 | **Behaviors**| What a particle does over its life                                 | Look: `over`, `fadeIn`, `twinkle`, `glow`, `trail`, `align`. Motion: `turbulence`, `wind`, `attract`, `repel`, `vortex`, `form`. Collisions: `collide`. Events: `on`, `explode`, `pop`. Any behavior can act on every particle as a `field()` |
 | **Renderers**| What draws the particles                                           | `canvas2d` (default, 5,000 particles), `webgl` (50,000)                                          |
-| **Presets**  | A ready config: shapes + behaviors + physics                       | 42 (35 bursts, 7 streams), each at `particle-burst/presets/<name>`                                |
+| **Presets**  | A ready config: shapes + behaviors + physics                       | 49 (41 bursts, 8 streams), each at `particle-burst/presets/<name>`                                |
 
 To add a feature, you write one of these, not a change to the engine.
 
@@ -43,12 +43,12 @@ hearts({ from: likeButton, count: 60 }); // your options go on top of the preset
 
 | Group     | Presets |
 | --------- | ------- |
-| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (shells rise on trails and explode into even rings at their peak), `pop`, `streamers` (twisting ribbons), `spell` (confetti spells your words, then bursts), `pile` (lands on the elements you name), `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `logo` (your logo with confetti in your brand colors), `pinata` (candy with a weight per kind, bounces) |
-| Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink), `blackhole` (ring spawner, vortex, attract into the target), `jackpot` (coins, bags and gems, each its own weight, bounce), `magic` (twinkle, turbulence, pink to cyan) |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (shells rise on trails and explode into even rings at their peak), `pop`, `streamers` (twisting ribbons), `spell` (confetti spells your words, then bursts), `pile` (lands on the elements you name), `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `logo` (your logo with confetti in your brand colors), `assemble` (confetti assembles into your logo, then bursts), `balloons` (rise; click to pop into confetti), `parade` (ticker tape and streamers on gusts), `breeze` (blows in from the left, tumbling), `galaxy` (6,000 stars on winding spiral arms, WebGL), `pinata` (candy with a weight per kind, bounces) |
+| Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink), `blackhole` (ring spawner, vortex, attract into the target), `jackpot` (coins, bags and gems, each its own weight, bounce), `ricochet` (glowing sparks bounce off every edge and the elements you name), `magic` (twinkle, turbulence, pink to cyan) |
 | Ambient   | `snow`, `rain` (leans with the wind, splashes on the floor), `petals`, `leaves` (with turbulence), `bubbles` (fade in, grow, pop on click), `embers` (glow, cools from yellow to red, shrinks), `smoke` (swells, thins out, curls), `lanterns` (rise from the bottom edge) |
-| Streams   | `snowfall`, `blizzard` (thousands of flakes in gusts, WebGL), `fireflies` and `pollen` (moves aside from the cursor) run until you stop them; `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
+| Streams   | `snowfall`, `blizzard` (thousands of flakes in gusts, WebGL), `downpour` (a heavy storm in gusts, WebGL), `fireflies` and `pollen` (moves aside from the cursor) run until you stop them; `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
 
-`cannons`, `fireworks`, `sides`, `pride`, `comets`, `pile`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `blizzard`, `fireflies`, `pollen` and `confetti-rain` start at the page's edges or across it, so they need no `from`.
+`cannons`, `fireworks`, `sides`, `pride`, `comets`, `pile`, `balloons`, `parade`, `breeze`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen` and `confetti-rain` start at the page's edges or across it, so they need no `from`.
 
 A stream preset returns the stream, so you can stop it:
 
@@ -308,7 +308,7 @@ rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physic
 
 ## Performance
 
-`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. On the last full run, 38 of the 42 presets had 0 frames over 20 ms, including the 3D-tumbling confetti, the ribbons, spell, pile and the WebGL blizzard. `comets`, `hearts`, `snow` and `sparkler` each had one 33 ms frame, and had none on two runs right after, so these look random rather than tied to a preset. `bun run bench` compares the renderers (see [Renderers](#renderers)). The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
+`bun run trace` fires every preset in the demo app in headless Chrome at 4× CPU slowdown and reads the frame gaps the page measures itself. Every preset ran with 0 frames over 20 ms on its last runs, including the 3D-tumbling confetti, the ribbons, spell, pile and the WebGL galaxy, blizzard and downpour. `comets`, `hearts`, `snow`, `sparkler` and `breeze` each had one 33 ms frame on some runs and none on the runs right after, so these look random rather than tied to a preset. `bun run bench` compares the renderers (see [Renderers](#renderers)). The device pixel ratio is capped at 2, because a third device pixel adds fill cost no one can see.
 
 ## Development
 
