@@ -34,6 +34,7 @@ import {
   vortex,
   type Stream,
 } from "particle-burst";
+import { logo } from "particle-burst/presets/logo";
 
 /** A slider of a demo: which value it sets, its range, and where it starts. */
 export type Control = { key: string; label: string; min: number; max: number; step: number; value: number };
@@ -80,6 +81,11 @@ export const DEMOS: Record<string, DemoSpec> = {
     auto: true,
     run: ({ canvas, button }) => burst({ from: button, canvas }),
     code: () => `burst({ from: button });`,
+  },
+  logo: {
+    label: "Launch",
+    run: ({ canvas, button }) => logo({ from: button, canvas, image: "/mark.png", colors: ["#ff4f73", "#ffb020", "#fff4d6"] }),
+    code: () => `logo({ from: button, image: "/logo.svg", colors: ["#ff4f73", "#ffb020", "#fff4d6"] });`,
   },
   aim: {
     label: "Fire",

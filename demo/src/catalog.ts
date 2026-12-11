@@ -23,6 +23,8 @@ export type Entry = {
   gzip: number | undefined;
   /** Starts at the page's edges, whatever `from` is. */
   edges: boolean;
+  /** Options the demo passes when it fires (what it needs to show, such as a logo). */
+  example?: Record<string, unknown>;
 };
 
 

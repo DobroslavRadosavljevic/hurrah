@@ -17,6 +17,8 @@ export const PRESETS: Record<
     glyph?: string;
     /** It starts at the page's edges or across it, and ignores `from`. */
     edges?: boolean;
+    /** Options the demo and the docs pass when they fire it: what it needs to show (a logo). */
+    example?: Record<string, unknown>;
   }
 > = {
   confetti: { category: "Celebrate", title: "Confetti", blurb: "The classic paper burst: strips and dots that flip and sway as they fall." },
@@ -45,6 +47,12 @@ export const PRESETS: Record<
   embers: { category: "Ambient", title: "Embers", blurb: "Hot sparks rise, cool from yellow to red and glow where they overlap." },
   comets: { category: "Celebrate", title: "Comets", blurb: "Shooting stars with long glowing tails streak in from the left.", edges: true },
   supernova: { category: "Celebrate", title: "Supernova", blurb: "A perfect ring of light that burns white to violet to blue." },
+  logo: {
+    category: "Celebrate",
+    title: "Your logo",
+    blurb: "Your logo thrown with confetti in your brand colors: a launch, a signup, a welcome.",
+    example: { image: "/mark.png", colors: ["#ff4f73", "#ffb020", "#fff4d6"] },
+  },
   pinata: { category: "Celebrate", title: "Piñata", blurb: "Candy bursts out and bounces on the floor, each kind with its own weight.", glyph: "🍭" },
   jackpot: { category: "Reactions", title: "Jackpot", blurb: "Coins, money bags and gems rain down and bounce.", glyph: "💰" },
   magic: { category: "Reactions", title: "Magic", blurb: "Sparkles drift up on a breeze, twinkling pink to cyan." },

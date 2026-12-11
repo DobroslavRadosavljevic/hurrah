@@ -31,7 +31,7 @@ export function App() {
         origin = { x: origin.x - box.left, y: origin.y - box.top };
       }
       // Edge presets pick their own start (the top edge, the corners), so they get no `from`.
-      const run = entry.preset({ ...changes, ...(entry.edges ? {} : { from: origin }), canvas: into });
+      const run = entry.preset({ ...entry.example, ...changes, ...(entry.edges ? {} : { from: origin }), canvas: into });
       measure(run instanceof Promise ? run : run.done);
     },
     [changes, entry, target],

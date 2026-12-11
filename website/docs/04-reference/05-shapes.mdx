@@ -11,7 +11,7 @@ Every shape function takes the shared [ShapeOptions](#shapeoptions) and returns 
 | `circle(options)` | `[5, 10]` | none. An `aspect` other than 1 makes an ellipse |
 | `path(parts, options)` | `12`, aspect from the `viewBox` | `viewBox` (default `[0, 0, 24, 24]`) |
 | `text(value, options)` | `[14, 24]`, no flip | `font`, `tint` (draw in the burst's colors) |
-| `image(source, options)` | `16`, no flip | none. Set `aspect` to the picture's height / width |
+| `image(source, options)` | `16`, no flip | none. Keeps the picture's own shape unless you set `aspect`. Each URL loads once |
 | `sprite(source, options)` | `24`, no flip | `frames`, `columns` (default `frames`), `fps` (default 12) |
 
 `confettiShapes` is the default list: `rect({ weight: 3 })` and `circle()`.

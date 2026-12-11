@@ -1,6 +1,6 @@
 # particle-burst
 
-A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 3.4 kB gzip. Each of the 38 presets ships about 3.6 to 4.8 kB with the engine included.
+A small particle engine for the web: confetti, emoji, hearts, fireworks, snow, or any particle you define. It draws on one shared canvas and has no dependencies. An app that calls only `burst()` ships 3.4 kB gzip. Each of the 39 presets ships about 3.6 to 4.8 kB with the engine included.
 
 ```sh
 bun add particle-burst
@@ -26,7 +26,7 @@ The engine has four kinds of parts. Each lives in its own module, so a bundle ke
 | **Spawners** | Where each particle starts                                         | `ring`, `line`, `outline`, `sample` (the pixels of a text or picture), or any function            |
 | **Shapes**   | What a particle looks like                                         | `rect`, `circle`, `path`, `text`, `image`, `sprite` (animated)                                    |
 | **Behaviors**| What a particle does over its life                                 | Look: `alphaOverLife`, `sizeOverLife`, `colorOverLife`, `fadeIn`, `twinkle`, `glow`, `trail`, `align`. Motion: `turbulence`, `attract`, `repel`, `vortex`, `seek`. Collisions: `bounce`, `land`. Events: `on`, `explode` |
-| **Presets**  | A ready config: shapes + behaviors + physics                       | 38 (32 bursts, 6 streams), each at `particle-burst/presets/<name>`                                |
+| **Presets**  | A ready config: shapes + behaviors + physics                       | 39 (33 bursts, 6 streams), each at `particle-burst/presets/<name>`                                |
 
 To add a feature, you write one of these, not a change to the engine.
 
@@ -42,7 +42,7 @@ hearts({ from: likeButton, count: 60 }); // your options go on top of the preset
 
 | Group     | Presets |
 | --------- | ------- |
-| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (shells rise on trails and explode into even rings at their peak), `pop`, `streamers`, `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `pinata` (candy with a weight per kind, bounces) |
+| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks` (shells rise on trails and explode into even rings at their peak), `pop`, `streamers`, `glitter` (twinkle), `sides`, `pride`, `comets` (glowing tails from the left edge), `supernova` (even ring, glow, white to violet to blue, shrink), `logo` (your logo with confetti in your brand colors), `pinata` (candy with a weight per kind, bounces) |
 | Reactions | `hearts`, `likes` (fade in, grow), `stars` (twinkle), `sparkles` (twinkle, grow and shrink), `emoji`, `thumbs`, `money` (floating bills and falling coins in one burst), `coins` (bounce on the floor), `shockwave` (even ring, shrink), `blackhole` (ring spawner, vortex, attract into the target), `jackpot` (coins, bags and gems, each its own weight, bounce), `magic` (twinkle, turbulence, pink to cyan) |
 | Ambient   | `snow`, `rain` (leans with the wind, splashes on the floor), `petals`, `leaves` (with turbulence), `bubbles` (fade in, grow), `embers` (glow, cools from yellow to red, shrinks), `smoke` (swells, thins out, curls), `lanterns` (rise from the bottom edge) |
 | Streams   | `snowfall`, `fireflies` and `pollen` (moves aside from the cursor) run until you stop them;, `confetti-rain` (3.5 s over the page), `fountain` and `sparkler` (from an element, anchored to the page) |
@@ -315,7 +315,7 @@ bun run build                        # static site in website/dist
 bun x alchemy deploy --stage prod    # build and deploy (Alchemy's default profile)
 ```
 
-The docs import the built package (`file:..`), so run `bun run build` at the root first when the engine changes. Preset titles and blurbs live in `catalog/presets.ts`, shared by the docs and the local demo.
+The docs import the library's source through an alias that mirrors the package's import paths (set in `website/blume.config.ts`), so they always match the code. Preset titles and blurbs live in `catalog/presets.ts`, shared by the docs and the local demo.
 
 ## License
 

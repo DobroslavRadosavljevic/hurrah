@@ -6,15 +6,15 @@ import { CATEGORIES, PRESETS } from "../../catalog/presets.ts";
 const ORDER = Object.keys(PRESETS);
 
 /**
- * Every preset the package ships, from its own `dist/presets` folder, so a new preset shows up
- * here after `bun run build` with no list to update. Its words come from `catalog/presets.ts`,
+ * Every preset the package ships, from the library's `src/presets` folder, so a new preset
+ * shows up here with no list to update. Its words come from `catalog/presets.ts`,
  * which the local demo reads too.
  */
-const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../node_modules/particle-burst/dist/presets/*.js", { eager: true });
+const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", { eager: true });
 
 const entries = Object.entries(modules)
   .map(([file, module]) => {
-    const name = file.slice(file.lastIndexOf("/") + 1, -3);
+    const name = file.slice(file.lastIndexOf("/") + 1, -3); // drops ".ts"
     const [id, run] = Object.entries(module)[0] ?? [];
     const meta = PRESETS[name];
     return meta && id && run ? { name, id, run, meta, stream: "rate" in run.options } : undefined;
@@ -38,7 +38,7 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
       setStreaming(false);
       return;
     }
-    const result = entry.run(entry.meta.edges ? {} : { from: button.current ?? undefined });
+    const result = entry.run({ ...entry.meta.example, ...(entry.meta.edges ? {} : { from: button.current ?? undefined }) });
     if (!(result instanceof Promise)) {
       running.current = result;
       setStreaming(true);

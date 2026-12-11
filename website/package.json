@@ -12,8 +12,7 @@
     "destroy": "alchemy destroy"
   },
   "dependencies": {
-    "blume": "2.3.0",
-    "particle-burst": "file:.."
+    "blume": "2.3.0"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
