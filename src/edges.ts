@@ -6,10 +6,13 @@ import type { BurstOptions, EmitOptions } from "./types.ts";
  * never pulls another preset in.
  */
 
-/** The size of where a burst draws, in CSS px: its `canvas`, or the viewport. */
+/**
+ * The size of where a burst draws, in CSS px: its `canvas`, or the viewport. 0 by 0 on a server
+ * (no `window`), where the burst then resolves at once and draws nothing, like every other call.
+ */
 export const sizeOf = (options: EmitOptions): { width: number; height: number } => ({
-  width: options.canvas?.clientWidth ?? innerWidth,
-  height: options.canvas?.clientHeight ?? innerHeight,
+  width: options.canvas?.clientWidth ?? (typeof window === "undefined" ? 0 : window.innerWidth),
+  height: options.canvas?.clientHeight ?? (typeof window === "undefined" ? 0 : window.innerHeight),
 });
 
 /** The whole top edge as a start area, `above` px over it (particles start out of sight). */

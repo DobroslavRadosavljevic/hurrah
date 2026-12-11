@@ -60,7 +60,7 @@ export type Stage = {
 };
 
 /** One stage per page overlay (keyed by its document) or per caller's canvas. */
-export const stages = new Map<Document | HTMLCanvasElement, Stage>();
+export const stages: Map<Document | HTMLCanvasElement, Stage> = new Map();
 
 /**
  * Sizes the bitmap to the canvas's CSS box, for the overlay too, so the two always match: on iOS
@@ -168,7 +168,7 @@ export function cancel(owner: Owner): void {
 export type Field = { behavior: Behavior; canvas: HTMLCanvasElement | undefined };
 
 /** The fields in force now. */
-export const fields = new Set<Field>();
+export const fields: Set<Field> = new Set();
 
 /** The one look object every particle's draw reuses. */
 const look: Look = { alpha: 1, scale: 1, color: "", blend: "source-over" };

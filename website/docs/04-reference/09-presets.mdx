@@ -8,12 +8,10 @@ description: "preset(), streamPreset() and the list of presets."
 ```ts
 function preset<Extra extends object = {}>(
   options: BurstOptions,
-  run?: (options: BurstOptions & Extra) => Promise<unknown>
+  run?: (options: BurstOptions & Extra) => Promise<unknown>,
 ): Preset<Extra>;
 
-type Preset<Extra = {}> = ((options?: BurstOptions & Extra) => Promise<void>) & {
-  readonly options: BurstOptions;
-};
+type Preset<Extra = {}> = ((options?: BurstOptions & Extra) => Promise<void>) & { readonly options: BurstOptions };
 ```
 
 Makes a reusable burst. Calling it merges your options over its own. Pass `run` to fire more than one burst.
@@ -21,10 +19,7 @@ Makes a reusable burst. Calling it merges your options over its own. Pass `run` 
 ## streamPreset
 
 ```ts
-function streamPreset(
-  options: StreamOptions,
-  run?: (options: StreamOptions) => Stream
-): StreamPreset;
+function streamPreset(options: StreamOptions, run?: (options: StreamOptions) => Stream): StreamPreset;
 
 type StreamPreset = ((options?: StreamOptions) => Stream) & { readonly options: StreamOptions };
 ```

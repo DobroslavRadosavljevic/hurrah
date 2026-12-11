@@ -347,14 +347,37 @@ rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physic
 
 ```sh
 bun install && (cd demo && bun install)
-bun run demo    # the Vite + React playground: http://localhost:4321
-bun run check   # types, tests, build, sizes
-bun run api-check # the engine API in a real browser (needs the demo running and agent-browser)
-bun run trace   # presets at 4x CPU slowdown; 38 at 4 s each passes the 90 s cap, so name them in groups:
-                # bun run trace fireworks rain blackhole … (needs the demo running and agent-browser)
+bun run demo        # the Vite + React playground: http://localhost:4321
+bun run check       # lint with type check, format check, tests, build, sizes
+bun run lint        # Oxlint with Ultracite's rules; type-aware rules and the type check run in it through tsrs
+bun run format      # Oxfmt, Ultracite's format
+bun run build       # tsdown: dist/, package.json exports, publint, Are the Types Wrong, API snapshot
+bun run dev         # tsdown in watch mode
+bun run smoke       # packs the tarball, installs it in an empty project, imports every export
+bun run api-check   # the engine API in a real browser (needs the demo running and agent-browser)
+bun run bench       # renderer frame cost at 4x CPU slowdown (needs the demo running and agent-browser)
+bun run trace       # presets at 4x CPU slowdown, 4 s each, so name them in groups under the 90 s cap:
+                    # bun run trace fireworks rain blackhole … (needs the demo running and agent-browser)
 ```
 
-The demo runs on `src/` directly, with the same import paths a user writes. Its preset list comes from the files in `src/presets`.
+The demo and the docs run on `src/` directly, with the same import paths a user writes. Their preset lists come from the files in `src/presets`.
+
+### The build
+
+`tsdown.config.ts` builds the engine and one entry per preset as ES modules for Baseline Widely Available browsers, with source maps and `.d.ts` files (Oxc, from `isolatedDeclarations`). Shared code goes to `dist/chunks/`. It writes `exports` in `package.json` from the output, so commit that file after a build that adds or removes a preset.
+
+Every build checks the package with publint and Are the Types Wrong, and compares the public API with the snapshots in `__snapshots__/tsnapi/`. An API change fails the build once and shows the diff. Accept it with `bun run build:update-api`; a breaking change (an export or a member removed) also needs `TSNAPI_ALLOW_BREAKING=1`.
+
+### Releases
+
+Releases run from this machine; there is no CI.
+
+```sh
+bun run changeset   # for each change: the bump (patch, minor, major) and one changelog line
+bun run version     # applies them: bumps package.json, writes CHANGELOG.md
+bun run release     # check + smoke test, then `changeset publish` (npm asks for your 2FA)
+git push --follow-tags
+```
 
 ## Docs site
 

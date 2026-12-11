@@ -27,9 +27,7 @@ Particles land on the top of an element, slide off its sides, and bounce off its
 <Demo id="collide-card" />
 
 ```ts
-burst({
-  behaviors: [collide({ with: document.querySelectorAll(".card"), bounce: 0.2, friction: 0.6 })],
-});
+burst({ behaviors: [collide({ with: document.querySelectorAll(".card"), bounce: 0.2, friction: 0.6 })] });
 ```
 
 - `collide` checks only the elements you name. It never scans the whole page. Each element is measured once a frame.

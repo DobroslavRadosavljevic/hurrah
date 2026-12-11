@@ -206,7 +206,9 @@ const wait = async (ms) => {
   await wait(100);
   const stopWind = pb.field(pb.wind({ x: 0.3, gusts: 0 }));
   await wait(400);
-  out.fieldMoved = all().every((p) => p.x > 240);
+  // Without a field they stay within 4 px of x = 200. The lightest particles (0.8 of the push)
+  // move about 45 px in 400 ms, so 215 px proves the push without timing noise.
+  out.fieldMoved = all().every((p) => p.x > 215);
   stopWind();
   pb.clear();
   await wait(60);

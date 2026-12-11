@@ -34,3 +34,19 @@ test("a preset bundled alone holds no other preset", async () => {
   );
   expect(leaks).toEqual([]);
 });
+
+test("every preset resolves at once on a server, with no window", async () => {
+  expect(typeof window).toBe("undefined");
+  const modules = await Promise.all(
+    names.map(async (name) => (await import(`${folder}${name}.ts`)) as Record<string, unknown>)
+  );
+  const fired = modules.map(async (module) => {
+    const preset = Object.values(module)[0] as ((options?: object) => unknown) & {
+      options: object;
+    };
+    const result = preset();
+    // A stream preset returns its stream; its `done` settles at once with nothing to draw.
+    await ("rate" in preset.options ? (result as { done: Promise<void> }).done : result);
+  });
+  await Promise.all(fired);
+});

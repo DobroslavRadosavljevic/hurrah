@@ -29,11 +29,7 @@ How a particle looks on this frame. The engine fills it, each behavior's `look` 
 
 ```ts
 type SpawnPoint = { x: number; y: number; angle?: number };
-type Spawner = (
-  random: () => number,
-  index: number,
-  offset: { x: number; y: number }
-) => SpawnPoint;
+type Spawner = (random: () => number, index: number, offset: { x: number; y: number }) => SpawnPoint;
 ```
 
 `offset` is where the canvas sits in the viewport: `0, 0` for the page overlay. A spawner that measures an element subtracts it.

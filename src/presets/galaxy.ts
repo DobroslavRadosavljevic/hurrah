@@ -32,6 +32,10 @@ export const galaxy: Preset<{ radius?: number }> = preset<{ radius?: number }>(
     renderer: webgl,
   },
   async ({ radius = 240, ...options }) => {
+    // It measures its target before the engine's own server check, so it checks first.
+    if (typeof window === "undefined") {
+      return;
+    }
     const size = sizeOf(options);
     const { from } = options;
     const target =

@@ -17,11 +17,7 @@ A spawner is a `from` value that places each particle. It returns a [Spawner](/r
 ```ts
 function sample(
   source: string | CanvasImageSource,
-  options: {
-    box: Element | { x: number; y: number; width: number; height: number };
-    gap?: number;
-    font?: string;
-  }
+  options: { box: Element | { x: number; y: number; width: number; height: number }; gap?: number; font?: string },
 ): Sample;
 
 type Sample = Spawner & { readonly points: Float32Array };

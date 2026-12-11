@@ -26,11 +26,11 @@ Paper turns on two axes as it falls: `flip` over its long axis and `roll` over i
 
 <Demo id="tumble" />
 
-| Option  | Default | What it does                                                          |
-| ------- | ------- | --------------------------------------------------------------------- |
-| `flip`  | `1`     | The speed of the turn over the long axis                              |
-| `roll`  | `1`     | The speed of the turn over the short axis. `0` flips on one axis only |
-| `shade` | `0.4`   | How much darker the back side is, 0 to 1. `0` turns shading off       |
+| Option | Default | What it does |
+| --- | --- | --- |
+| `flip` | `1` | The speed of the turn over the long axis |
+| `roll` | `1` | The speed of the turn over the short axis. `0` flips on one axis only |
+| `shade` | `0.4` | How much darker the back side is, 0 to 1. `0` turns shading off |
 
 ## Ribbons
 
@@ -89,14 +89,14 @@ sprite("/butterfly-sheet.png", { frames: 4, columns: 4, fps: 10 });
 
 Every built-in shape also takes:
 
-| Option        | What it does                                                             |
-| ------------- | ------------------------------------------------------------------------ |
-| `weight`      | How often the shape is picked next to the others                         |
-| `colors`      | Its own palette                                                          |
-| `flip: false` | No 3D flip                                                               |
-| `spin: false` | No turn                                                                  |
-| `physics`     | Its own physics, for example heavy coins and floating bills in one burst |
-| `behaviors`   | Its own behaviors                                                        |
+| Option | What it does |
+| --- | --- |
+| `weight` | How often the shape is picked next to the others |
+| `colors` | Its own palette |
+| `flip: false` | No 3D flip |
+| `spin: false` | No turn |
+| `physics` | Its own physics, for example heavy coins and floating bills in one burst |
+| `behaviors` | Its own behaviors |
 
 ## Your own shape
 
@@ -120,4 +120,6 @@ const diamond: Shape = {
 burst({ shapes: [diamond] });
 ```
 
-:::note If your shape changes `fillStyle`, set it back before `draw` returns. The engine writes `fillStyle` only when the color changes. :::
+:::note
+If your shape changes `fillStyle`, set it back before `draw` returns. The engine writes `fillStyle` only when the color changes.
+:::

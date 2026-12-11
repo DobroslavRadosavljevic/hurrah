@@ -17,7 +17,13 @@ import react from "ultracite/oxlint/react";
 export default defineConfig({
   env: core.env,
   extends: [core, react],
-  ignorePatterns: [...(core.ignorePatterns ?? []), "website/.blume/**", "website/.alchemy/**"],
+  ignorePatterns: [
+    ...(core.ignorePatterns ?? []),
+    "website/.blume/**",
+    "website/.alchemy/**",
+    // Written by tsnapi on build and compared byte for byte: never linted or formatted.
+    "__snapshots__/**",
+  ],
   options: { typeAware: true, typeCheck: true },
   rules: {
     // Counters and bit math are the engine's core: `index++` in every hot loop, `>>> 0` and
@@ -91,6 +97,14 @@ export default defineConfig({
         "typescript/no-unsafe-return": "off",
         "typescript/no-floating-promises": "off",
       },
+    },
+    {
+      // The package source is built with `isolatedDeclarations` (src/tsconfig.json), so an exported
+      // `const stages: Map<K, V> = new Map()` must carry its type on the name. This rule's Oxlint
+      // port does not read that option and would move the type onto `new Map<K, V>()`, which the
+      // declaration build then rejects (TS9010).
+      files: ["src/**"],
+      rules: { "typescript/consistent-generic-constructors": "off" },
     },
     {
       // Blume makes each file in `website/islands` a component named after the file (`<Demo>`),

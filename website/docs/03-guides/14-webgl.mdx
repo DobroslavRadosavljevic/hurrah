@@ -23,11 +23,11 @@ Each particle is one textured square. Up to 4,096 particles go to the GPU in one
 
 At 4× CPU slowdown in headless Chrome (`bun run bench`), main-thread time per frame:
 
-| Particles | 2D canvas      | WebGL          |
-| --------- | -------------- | -------------- |
-| 5,000     | 12.3 ms        | 4.3 ms         |
-| 20,000    | over the limit | 17 ms (56 fps) |
-| 50,000    | over the limit | 62 ms (16 fps) |
+| Particles | 2D canvas | WebGL |
+| --- | --- | --- |
+| 5,000 | 12.3 ms | 4.3 ms |
+| 20,000 | over the limit | 17 ms (56 fps) |
+| 50,000 | over the limit | 62 ms (16 fps) |
 
 On a slow phone, about 20,000 is the most that stays smooth. At 50,000, the physics, not the drawing, takes the time.
 

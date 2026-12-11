@@ -4,8 +4,7 @@ description: "Targets, locate() and boxOf() for behaviors that react to the page
 ---
 
 ```ts
-type Target =
-  Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
+type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
 type Box = { left: number; top: number; right: number; bottom: number };
 
 function locate(target: Target, particle: Particle): { x: number; y: number } | undefined;

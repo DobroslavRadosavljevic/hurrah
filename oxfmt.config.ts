@@ -15,5 +15,12 @@ export default defineConfig({
     "website/.blume/**",
     "website/.alchemy/**",
     "demo/src/sizes.json",
+    // Written by tsnapi on build and compared byte for byte.
+    "__snapshots__/**",
+    // Written by tsdown on build.
+    "dist/**",
+    // Blume pages: a `:::note` callout needs its text on the lines below the opening, and
+    // Ultracite's `proseWrap: "never"` joins them into one line, which Blume then drops.
+    "website/docs/**",
   ],
 });
