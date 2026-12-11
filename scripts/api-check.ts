@@ -1,0 +1,53 @@
+/**
+ * Checks the engine's API in a real browser: child bursts and their promise, events, seeds, depth
+ * order, object reuse, landing, attract, repel, spawners, sample and seek, sequences, a rate
+ * function and follow. Runs `api-check-page.js` inside the demo (it imports the demo's own module
+ * instances) and compares the results. Needs `bun run demo` on port 4321 and agent-browser.
+ * About 10s; stops at 90s.
+ */
+setTimeout(() => {
+  console.error("api-check: over 90s, stopped.");
+  process.exit(1);
+}, 90_000).unref();
+
+const PAGE = "http://localhost:4321/#confetti";
+const run = (...args: string[]) => {
+  const out = Bun.spawnSync(["agent-browser", ...args], { env: { ...process.env, AGENT_BROWSER_SESSION: "particle-burst-api-check" } });
+  if (out.exitCode !== 0) throw new Error(`agent-browser ${args[0]} failed: ${out.stderr.toString()}`);
+  return out.stdout.toString().trim();
+};
+
+run("open", PAGE);
+run("wait", "1500");
+const script = await Bun.file(new URL("api-check-page.js", import.meta.url)).text();
+const raw = run("eval", script);
+run("close");
+const result = JSON.parse(JSON.parse(raw) as string) as Record<string, unknown> & {
+  landed: { lands: number; resting: number };
+  rateRamp: { early: number; late: number };
+};
+
+const checks: [string, boolean][] = [
+  ["children count toward the parent promise", result.childrenWaited === true],
+  ["death events reach parents and children", result.deaths === 3 && result.childDeaths === 15],
+  ["a seed repeats a burst", result.seedSame === true],
+  ["depth sets the draw order", result.depthOrder === "000111"],
+  ["dead particles are reused", result.poolReused === true],
+  ["land rests particles on an element", result.landed.resting >= 8 && result.landed.lands >= 8],
+  ["attract sends arrive", result.arrived === 10],
+  ["repel keeps particles off the pointer", (result.repelledMin as number) >= 100],
+  ["ring spawns on its radius", result.ringRadius === 0],
+  ["outline spawns on the edge", result.outlineOnEdge === true],
+  ["sample finds the text's pixels", (result.samplePoints as number) > 0],
+  ["seek flies particles into the shape", (result.seekInside as number) >= 55],
+  ["sequence fires on time", result.sequenceAt300 === true],
+  ["a rate function shapes a stream", result.rateRamp.early === 0 && result.rateRamp.late > 20],
+  ["follow tracks a moving element", result.followMoved === true],
+  ["the new exports exist", result.exports === true],
+];
+for (const [name, ok] of checks) console.log(`${ok ? "pass" : "FAIL"}  ${name}`);
+const failed = checks.filter(([, ok]) => !ok).length;
+if (failed) {
+  console.error(`${failed} failed. Raw: ${JSON.stringify(result)}`);
+  process.exit(1);
+}

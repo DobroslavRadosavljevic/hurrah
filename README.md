@@ -295,6 +295,7 @@ rect({ physics: { gravity: 0.4 }, behaviors: [twinkle()] }); // per-shape physic
 bun install && (cd demo && bun install)
 bun run demo    # the Vite + React playground: http://localhost:4321
 bun run check   # types, tests, build, sizes
+bun run api-check # the engine API in a real browser (needs the demo running and agent-browser)
 bun run trace   # presets at 4x CPU slowdown; 38 at 4 s each passes the 90 s cap, so name them in groups:
                 # bun run trace fireworks rain blackhole … (needs the demo running and agent-browser)
 ```

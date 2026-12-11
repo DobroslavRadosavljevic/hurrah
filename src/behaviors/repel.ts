@@ -1,11 +1,13 @@
-import { locate, type Target } from "../world.ts";
+import { locate, watchPointer, type Target } from "../world.ts";
 import type { Behavior } from "../types.ts";
 
 /**
  * Pushes particles away from `target` (default the pointer) when they come within `radius` px,
  * harder the closer they are: a cursor that parts the snow, a button that brushes confetti aside.
  */
-export const repel = (target: Target = "pointer", { radius = 120, strength = 1.4 }: { radius?: number; strength?: number } = {}): Behavior => ({
+export const repel = (target: Target = "pointer", { radius = 120, strength = 1.4 }: { radius?: number; strength?: number } = {}): Behavior => {
+  if (target === "pointer") watchPointer();
+  return {
   step(p) {
     const at = locate(target, p);
     if (!at) return;
@@ -17,4 +19,5 @@ export const repel = (target: Target = "pointer", { radius = 120, strength = 1.4
     p.vx += (dx / distance) * push;
     p.vy += (dy / distance) * push;
   },
-});
+  };
+};

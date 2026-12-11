@@ -18,7 +18,13 @@ export type Box = { left: number; top: number; right: number; bottom: number };
  */
 const pointer: { x: number; y: number; seen: boolean; watched: boolean } = { x: 0, y: 0, seen: false, watched: false };
 
-const watchPointer = () => {
+/**
+ * Starts watching the pointer, once. Behaviors that target `"pointer"` call it when they are made
+ * (for a preset, at import), so the place is known before their first step; waiting for the first
+ * step missed every move made before it.
+ */
+export const watchPointer = (): void => {
+  if (pointer.watched || typeof addEventListener === "undefined") return;
   pointer.watched = true;
   const move = (event: PointerEvent) => {
     pointer.x = event.clientX;
@@ -51,7 +57,7 @@ export function boxOf(element: Element, p: Particle): Box {
 /** Where `target` is now, in the canvas px of `p`, or undefined when it has no place yet. */
 export function locate(target: Target, p: Particle): { x: number; y: number } | undefined {
   if (target === "pointer") {
-    if (!pointer.watched) watchPointer();
+    watchPointer();
     if (!pointer.seen) return;
     return { x: pointer.x - p.batch.stage.left, y: pointer.y - p.batch.stage.top };
   }

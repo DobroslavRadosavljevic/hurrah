@@ -1,5 +1,5 @@
 import { signal } from "../stage.ts";
-import { locate, type Target } from "../world.ts";
+import { locate, watchPointer, type Target } from "../world.ts";
 import type { Behavior } from "../types.ts";
 
 /**
@@ -11,7 +11,9 @@ import type { Behavior } from "../types.ts";
 export const attract = (
   target: Target,
   { strength = 0.6, radius = 14, absorb = true }: { strength?: number; radius?: number; absorb?: boolean } = {},
-): Behavior => ({
+): Behavior => {
+  if (target === "pointer") watchPointer();
+  return {
   step(p) {
     const at = locate(target, p);
     if (!at) return;
@@ -31,4 +33,5 @@ export const attract = (
   init(p) {
     if (p.state) p.state.arrived = false;
   },
-});
+  };
+};

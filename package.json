@@ -25,6 +25,7 @@
     "test": "bun test",
     "size": "bun run scripts/size.ts",
     "trace": "bun run scripts/trace.ts",
+    "api-check": "bun run scripts/api-check.ts",
     "demo": "cd demo && bun run dev",
     "check": "bun run typecheck && bun test && bun run build && bun run size"
   },
