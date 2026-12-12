@@ -12,7 +12,7 @@ export function Swatch({ entry }: { entry: Entry }) {
   }
   return (
     <span className="swatch" aria-hidden>
-      {entry.colors.slice(0, 3).map((color) => (
+      {[...new Set(entry.colors)].slice(0, 3).map((color) => (
         <span key={color} style={{ background: color }} />
       ))}
     </span>
@@ -42,6 +42,7 @@ export function PresetList({
         <MagnifyingGlassIcon size={15} aria-hidden />
         <input
           type="search"
+          aria-label="Search presets"
           placeholder="Search presets"
           value={query}
           onChange={(event) => {

@@ -8,18 +8,29 @@
  */
 import { devtools } from "./browser.ts";
 
-const page = await devtools("http://localhost:4321/bench.html", "hurrah-bench");
-await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 const asked = process.argv.slice(2);
 const cases =
   asked.length > 0
     ? asked
     : ["direct:2000", "cache:2000", "webgl:2000", "direct:5000", "cache:5000", "webgl:5000"];
-for (const item of cases) {
-  const [mode, count] = item.split(":");
-  console.log(
-    JSON.stringify(await page.evaluate(`bench(${JSON.stringify(mode)}, ${Number(count)})`))
-  );
+const requests = cases.map((item) => {
+  const match = /^(?<mode>(?:direct|cache|webgl)(?:-path)?):(?<count>[1-9]\d*)$/u.exec(item);
+  const count = Number(match?.groups?.count);
+  if (!match?.groups || !Number.isSafeInteger(count)) {
+    throw new TypeError(`Invalid benchmark "${item}". Try cache:2000 or webgl-path:5000.`);
+  }
+  return { mode: match.groups.mode, count };
+});
+const page = await devtools("http://localhost:4321/bench.html", "hurrah-bench");
+try {
+  await page.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  for (const { mode, count } of requests) {
+    const result = await page.evaluate(`bench(${JSON.stringify(mode)}, ${count})`);
+    if (result === undefined) {
+      throw new Error(`Benchmark failed for ${mode}:${count}. Check renderer support.`);
+    }
+    console.log(JSON.stringify(result));
+  }
+} finally {
+  page.close();
 }
-page.close();
-process.exit(0);

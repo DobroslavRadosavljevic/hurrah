@@ -1,14 +1,36 @@
 ---
-title: sequence
-description: "sequence(beats): fire effects at set times on the engine clock."
+title: "sequence"
+description: "Schedule callbacks in milliseconds and track the effects they return. Choose a canvas for the clock and see how simultaneous beats run."
 ---
 
 ```ts
-function sequence(beats: readonly Beat[], options?: { canvas?: HTMLCanvasElement }): Promise<void>;
-
 type Beat = readonly [at: number, fire: () => Promise<unknown> | Stream | void];
+function sequence(
+  beats: readonly Beat[],
+  options?: SequenceOptions
+): Promise<void>;
 ```
 
-Fires each beat at `at` ms from the start, on the engine's 60 Hz clock. It pauses with the tab. The promise resolves when every beat has fired and everything it started is done. A stream counts by its `done`.
+## Timing
 
-Pass `canvas` to run the clock of that canvas. The beats themselves choose where they draw.
+The engine sorts a copy by start time. Each `at` is an absolute offset in milliseconds. Equal times preserve input order. The first step runs time zero. Later beats run on the first step that reaches their time.
+
+## Completion
+
+| Callback result | What the timeline waits for |
+| --- | --- |
+| `void` | Only the callback itself |
+| Promise | Settlement of that promise |
+| `Stream` | Its `done` promise |
+
+The timeline resolves after all scheduled callbacks and tracked results finish. A thrown error or rejected result rejects the timeline and cancels future beats. Already launched effects have their own lifetimes. Handle errors with `try/catch`. You can also supply `onError` and `onComplete`.
+
+An empty list, a missing window, or an unavailable drawing context finishes without calling any beats.
+
+## Surface and cancellation
+
+`canvas` selects the surface for the clock. Use `renderer` to open a fresh surface with a specific renderer. Pass drawing options to each individual effect.
+
+`clear()` stops pending beats globally. For a single show, pass a shared `signal` to the timeline and each effect. Aborting just the timeline cancels its pending beats.
+
+See [a complete timeline](/guides/timelines).

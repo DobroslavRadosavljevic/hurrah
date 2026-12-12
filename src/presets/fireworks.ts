@@ -7,6 +7,8 @@ import { preset } from "../preset.ts";
 import type { Preset } from "../preset.ts";
 import { sequence } from "../sequence.ts";
 import { circle } from "../shapes/circle.ts";
+import { seeded } from "../spawn.ts";
+import { stages } from "../stage.ts";
 
 const PALETTES = [
   ["#ff5e7e", "#ffd1dc"],
@@ -59,16 +61,21 @@ export const fireworks: Preset = preset(
   },
   async (options) => {
     const { width, height } = sizeOf(options);
+    const random =
+      options.seed === undefined
+        ? ((options.canvas && stages.get(options.canvas)?.random) ?? Math.random)
+        : seeded(options.seed);
     await sequence(
       Array.from({ length: 6 }, (_, index) => [
         index * 350,
         async () =>
           await burst({
             ...options,
-            from: options.from ?? { x: width * (0.15 + Math.random() * 0.7), y: height + 10 },
+            seed: options.seed === undefined ? undefined : Math.floor(random() * 2 ** 32),
+            from: options.from ?? { x: width * (0.15 + random() * 0.7), y: height + 10 },
           }),
       ]),
-      { canvas: options.canvas }
+      { canvas: options.canvas, signal: options.signal, renderer: options.renderer }
     );
   }
 );

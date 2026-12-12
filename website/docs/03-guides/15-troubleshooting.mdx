@@ -1,0 +1,56 @@
+---
+title: "Troubleshooting"
+description: "Find the cause of an invisible burst, a missing picture, an offset launch, or a promise that stays pending. Check the simplest working case first."
+---
+
+## Nothing appears
+
+Run this in a browser module on a page with no other effects.
+
+```js
+import { burst } from "hurrah";
+
+await burst({ count: 30, seed: 7 });
+```
+
+If paper appears, restore your settings one at a time. Check these common causes first.
+
+- Give a [custom canvas](/guides/canvas) a visible CSS width and height. Check that the origin falls inside it.
+- Start with a positive count and a nonempty `shapes` list. Check `scale`, opacity, and palette contrast.
+- Create a new abort controller after canceling. An already aborted signal skips the effect.
+- Try a fresh canvas with the default renderer. Check [WebGL support](/guides/webgl) if this works.
+- Let a stream run for at least one emission. Calling `stop()` immediately can prevent the first particle.
+
+## Pictures disappear or a logo becomes a rectangle
+
+Open the picture URL and confirm it loads. For `image` or `sprite`, decode the picture before the burst. For `sample`, supply the decoded object. A URL string there spells out the URL.
+
+```ts
+import { burst, image } from "hurrah";
+
+export async function showMark(url: string) {
+  const mark = new Image();
+  mark.crossOrigin = "anonymous";
+  mark.src = url;
+  await mark.decode();
+  await burst({ shapes: [image(mark, { spin: false })] });
+}
+```
+
+For another site’s image, its server must also allow your origin through CORS, the browser’s cross-site access check. Use a same-site file if you control the asset. `assemble` can reject when loading fails. Handle that error where you call it.
+
+A solid background fills the entire sampled rectangle. Export the artwork with transparency. If letters have gaps, decrease `gap` or increase `count`.
+
+## Pieces start in the wrong place
+
+Use `clientX` and `clientY` on the overlay. For a custom canvas, subtract its bounding rectangle’s left and top from those values. Passing an element handles that conversion for you. Rebuild sampled words if the layout moves.
+
+## The effect never finishes
+
+Check `for` and `rate`. A stream at zero rate stays open until stopped. In a timeline, inspect every returned stream. In a burst, check whether a child keeps creating more children.
+
+If effects continue after navigation, abort the component’s signal and call each field’s removal function. See [canvas cleanup](/guides/canvas).
+
+## A listener never runs
+
+[Check the event names](/reference/events). A piece that leaves the canvas sends `out`. Cancellation skips both `out` and `death`. Slow contacts can bounce without sending `hit` or `land`.

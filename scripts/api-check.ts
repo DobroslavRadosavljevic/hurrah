@@ -57,6 +57,16 @@ const checks: [string, boolean][] = [
     "webgl skips a cross-origin picture and keeps running",
     JSON.stringify(result.crossOrigin) === JSON.stringify({ after: "settled", warned: true }),
   ],
+  ["scene seed and capacity", result.repeat === true],
+  ["pause and time scaling stay local", result.independent === true],
+  ["formation clock stays local", result.localClock === true],
+  ["recycled members leave formations and init sends events", result.formation === true],
+  ["nested bursts preserve depth and canceled children stay canceled", result.reentrant === true],
+  ["failures settle without stopping other effects", result.isolation === true],
+  ["effects and scenes remove their overlays", result.teardown === true],
+  ["destroy during initialization releases the scene", result.initDestroy === true],
+  ["reduced motion preference and overrides", result.motionPolicy === true],
+  ["the controller exposes the run promise", result.finishedIdentity === true],
   ["the exports exist", result.exports === true],
 ];
 for (const [name, ok] of checks) {

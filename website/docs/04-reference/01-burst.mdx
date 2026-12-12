@@ -1,31 +1,82 @@
 ---
-title: burst
-description: "burst(options): throw particles at once. Also clear()."
+title: "burst and clear"
+description: "Look up launch settings, shared options, motion units, and cancellation behavior. See which settings also work on streams and individual shapes."
 ---
 
 ```ts
 function burst(options?: BurstOptions): Promise<void>;
 ```
 
-Throws particles and returns a promise. The promise resolves when the last particle is gone, child bursts included. On the server it resolves at once.
+`burst()` schedules one group. Its promise resolves when every piece and its descendants finish or the group is canceled. No drawing occurs without a browser window, an available drawing context, or room for particles.
 
 ## BurstOptions
 
-`BurstOptions` has every option in `EmitOptions` and `Physics`, plus `count` and `emit`.
+These options apply only to bursts. Add any [shared option](#emitoptions) or [motion setting](#physics).
 
-<AutoTypeTable path="../src/types.ts" name="BurstOptions" />
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `count` | `80` | Requested pieces, rounded to the nearest integer with a minimum of zero. |
+| `emit` | `0.07` | Maximum random launch delay in seconds. Zero launches together. |
+| `stagger` | None | Set `each` in seconds and choose `forward`, `reverse`, `center-out`, or `outside-in` as the order. Replaces `emit`. |
+
+Invalid settings such as a negative count, empty palette, or zero shape size reject the promise.
 
 ## EmitOptions
 
-The options `burst()` and `stream()` share.
+Both `burst` and [stream](/reference/stream) accept these settings.
 
-<AutoTypeTable path="../src/types.ts" name="EmitOptions" />
+### Position and direction
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `from` | Canvas center | [Origin](/reference/types#area-origin-and-range). An element uses its center. A box distributes pieces across its area. |
+| `follow` | `false` | Measure an origin element again for new batches. A burst creates its batch up front. |
+| `angle` | `90` | Center direction in degrees, measured counterclockwise from right. A spawner can override it per piece. |
+| `spread` | `70` | Total fan width in degrees around the direction. |
+| `even` | `false` | Divide a burst into equal angular slots. Streams use successive offsets to fill the fan. |
+| `velocity` | No added speed | Add `{ x, y }` in CSS pixels per step. Positive y points down. |
+| `seed` | Random | Number used to repeat launch choices with [seeded](/reference/constants#seeded). |
+
+### Appearance and lifetime
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `shapes` | `confettiShapes` | Nonempty list of [shapes](/reference/shapes), chosen by weight. |
+| `colors` | `COLORS` | CSS colors in rotation. Variables resolve at the origin element, otherwise the canvas you supplied or the document body. |
+| `behaviors` | `[]` | Ordered [behaviors](/reference/behaviors) for every particle. Shape behaviors run afterward. |
+| `scale` | `1` | Multiply shape size and sway distance. |
+| `shade` | `0.4` | Darkening as pieces tilt, from 0 to 1. Requires a flipping shape. |
+| `duration` | `3400` | Maximum lifetime in milliseconds. Each particle gets 70–100% of this value. |
+| `fade` | `0.6` | Final fade in seconds, capped at 40% of each lifetime. |
+
+### Surface and cleanup
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `canvas` | Page overlay | An `HTMLCanvasElement` with a CSS size. Points become local to it. |
+| `anchor` | `"viewport"` | Use `"page"` to move overlay particles with document scrolling. |
+| `depth` | `0` | Higher values draw later. Within a depth, newer pieces appear on top. |
+| `zIndex` | `2147483647` | CSS stacking level when the engine creates the overlay. |
+| `renderer` | `canvas2d` | [Drawing function](/reference/constants#renderers) used when opening a surface. |
+| `signal` | None | An `AbortSignal` cancels this group, including its children. |
+| `reducedMotion` | Inherited | Choose `respect`, `reduce`, or `ignore` for this effect. |
+| `onComplete` | None | Called once after normal group completion, including children. Cancellation skips it. |
+| `onError` | None | Receives the error. The promise still rejects. |
 
 ## Physics
 
-Every value except `drag` and `wind` multiplies the engine's base.
+Supply any of these numbers directly on an effect. Inside a shape, put overrides under `physics`. Each step represents 1/60 of a second.
 
-<AutoTypeTable path="../src/types.ts" name="Physics" />
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `speed` | `1` | Multiply the initial speed of 11–20 CSS pixels per step. |
+| `gravity` | `1` | Multiply downward acceleration of 0.22 pixels per step squared. |
+| `drag` | `0.94` | Fraction of velocity retained before adding wind and gravity. |
+| `wind` | `0` | Horizontal acceleration in pixels per step squared. |
+| `sway` | `1` | Multiply sideways oscillation. |
+| `spin` | `1` | Multiply rotation speed in the drawing plane. |
+| `flip` | `1` | Multiply rotation speed around the long axis. |
+| `roll` | `1` | Multiply rotation speed around the short axis. |
 
 ## clear
 
@@ -33,4 +84,6 @@ Every value except `drag` and `wind` multiplies the engine's base.
 function clear(): void;
 ```
 
-Removes every particle and stops every stream on every canvas. Their promises resolve.
+`clear()` cancels active particles, streams, and pending timeline beats on every surface. It resolves their active completion promises. The next frame removes canceled drawings. No final particle events fire.
+
+Remove shared fields separately. To cancel one component, [pass a signal](/guides/canvas).

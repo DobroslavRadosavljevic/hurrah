@@ -1,43 +1,35 @@
 ---
-title: Performance
-description: How the engine stays fast, and what it costs.
+title: "Keep effects smooth"
+description: "Estimate how many particles overlap, find expensive settings, and test changes on the devices you support. Compare stream rates and canvas limits."
 ---
 
-## How it works
+## Estimate the busiest moment
 
-- **One canvas per page.** Every burst and stream shares it: one clear and one draw pass a frame.
-- **Fixed 60 Hz steps.** Each frame runs the whole steps its time holds, at most 6, and draws between the last two. A 120 Hz screen looks smoother but moves the same. A tab that comes back does not jump ahead.
-- **No allocation per frame.** Particles change in place. One look object is reused for every draw. Dead particle objects go back to a pool for the next burst.
-- **Few canvas writes.** `fillStyle` and the composite mode are written only when they change. Each particle gets one `setTransform`.
-- **The 3D tumble is one matrix.** The turn on two axes is folded into the same `setTransform`. The darker back side uses 6 shades per color, made once.
-- **Particles end where nothing shows.** A particle ends 40 px under the bottom, 100 px past a side, or over the top when nothing pulls it back.
-- **Up to 2 device px.** A third device pixel adds fill cost no one can see.
-- **Slow work ahead of time.** Emoji bitmaps and color ramps are prepared when the page is idle.
-- **Elements measured once a frame.** `collide()`, `attract()` and the other behaviors that read the page measure each element at most once a frame, and reuse one box object for all particles.
-- **A second renderer for big effects.** The [WebGL renderer](/guides/webgl) holds 50,000 particles.
+Multiply a stream’s rate by its maximum lifetime in seconds. A stream at 120 pieces per second with `duration: 3000` can have roughly 360 pieces in flight. Add overlapping bursts and their children to that estimate.
 
-## Measured
+A single Canvas 2D surface accepts 5,000 particles. WebGL accepts 50,000. These limits include pieces waiting to launch. When the surface fills, the engine skips excess pieces. A device can slow down well before that point.
 
-At 4× CPU slowdown in headless Chrome:
+## Change one setting at a time
 
-- 1,000 confetti pieces ran with 0 frames over 20 ms.
-- Every preset ran with 0 frames over 20 ms on its last runs. Five had one 33 ms frame on some runs (`comets`, `hearts`, `snow`, `sparkler`, `breeze`), and none on the runs right after.
-- With the [WebGL renderer](/guides/webgl), 20,000 particles ran at 56 fps.
-
-## Bundle size
-
-| Import | Gzip |
+| Symptom | First experiment |
 | --- | --- |
-| `burst()` alone | 4.3 kB |
-| One preset, engine included | 4.5 to 7.7 kB (`galaxy`, `downpour` and `blizzard` include WebGL) |
-| Everything | 12.6 kB |
+| Repeated clicks slow the page | Lower `count` or `duration`. Increase `scale` slightly to keep the effect visible. |
+| A stream gets slower over time | Check for duplicate streams and [stop them](/guides/streams) when the view closes. |
+| Bouncing pieces stutter | Reduce the number of obstacles. Reuse an element list. |
+| Trails or streamers cost too much | Shorten `trail` history or reduce ribbon segments. |
+| The first picture appears late | Decode it before launching. Reuse the shape across calls. |
+| Thousands of dots overwhelm Canvas 2D | Compare the same scene with [WebGL](/guides/webgl). |
 
-Behaviors, shapes and spawners each live in their own module. Your bundle keeps only what you import.
+## Know what the engine shares
 
-## Tips
+Overlapping effects on one canvas share a frame loop. The engine reuses particle objects and caches element measurements during a frame. It caps the drawing resolution at two device pixels per CSS pixel.
 
-- Keep `count` near the default for bursts that fire often. Use `scale` to make a small burst look full.
-- `rect({ radius: 0 })` uses `fillRect`, the fastest fill.
-- Use `glow()` and long `trail()`s for short effects. They cost more per particle.
-- Give `collide()` only the elements you need.
-- For more than a few thousand particles, use the [WebGL renderer](/guides/webgl).
+Physics advances in fixed steps. Drawing blends the last two positions for smoother motion on fast screens. After a long gap, the engine runs at most six steps in one frame.
+
+## Measure your own case
+
+Compare the first run with repeated runs. Test scrolling and rapid clicks while the animation is active. Use the same dimensions, count, and `seed` for each comparison.
+
+In a local checkout, run `bun run demo` in one terminal. Use `bun run bench` or `bun run trace hearts snowfall` in another with `agent-browser` available. Check the [project README](https://github.com/DobroslavRadosavljevic/hurrah#development) for setup.
+
+For download size, import only the helpers and preset paths you use. Run `bun run size` after building to see compressed sizes for this checkout.

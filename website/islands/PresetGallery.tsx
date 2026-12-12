@@ -1,5 +1,5 @@
 import type { Preset, Stream, StreamPreset } from "hurrah";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CATEGORIES, PRESETS } from "../../catalog/presets.ts";
 
@@ -33,6 +33,7 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
   const button = useRef<HTMLButtonElement>(null);
   const running = useRef<Stream | null>(null);
   const [streaming, setStreaming] = useState(false);
+  useEffect(() => () => running.current?.stop(), []);
   const fire = () => {
     if (running.current) {
       running.current.stop();
@@ -49,7 +50,10 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
       setStreaming(true);
       void (async () => {
         await result.done;
-        setStreaming(false);
+        if (running.current === result) {
+          running.current = null;
+          setStreaming(false);
+        }
       })();
     }
   };
@@ -65,8 +69,8 @@ function Card({ entry }: { entry: (typeof entries)[number] }) {
         </span>
       </div>
       <span className="text-muted-foreground flex-1 text-sm">{entry.meta.blurb}</span>
-      <code className="text-muted-foreground block truncate font-mono text-xs">
-        hurrah/presets/{entry.name}
+      <code className="text-muted-foreground block font-mono text-xs break-all">
+        {`import { ${entry.id} } from "hurrah/presets/${entry.name}";`}
       </code>
       <button
         ref={button}

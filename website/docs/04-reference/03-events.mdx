@@ -1,33 +1,62 @@
 ---
-title: Events and children
-description: "children(), signal(), on() and explode()."
+title: "Events and children"
+description: "Find which behavior sends each event and how child particles inherit motion and timing. Check the order of impacts, arrivals, and taps."
 ---
-
-## children
-
-```ts
-function children(parent: Particle, options?: ChildOptions): void;
-```
-
-Starts a burst where `parent` is now. The children draw on the parent's canvas with its anchor and depth. They take its color unless `colors` is set. They count toward the parent burst's promise. Safe to call from any hook: the burst is made right after the current step. Default: 30 children that all leave at once.
-
-<AutoTypeTable path="../src/children.ts" name="ChildOptions" />
-
-## signal
-
-```ts
-function signal(particle: Particle, name: string): void;
-```
-
-Sends the event `name` to every behavior of `particle`. Particles of an aborted burst send nothing.
 
 ## on
 
 ```ts
-function on(name: string, listener: (particle: Particle) => void): Behavior;
+function on(name: string, listener: (particle: Particle, detail: ParticleEvent) => void): Behavior;
 ```
 
-A behavior that calls `listener` when the event happens: `death`, `out`, `land`, `arrive`, or your own name.
+Add the returned behavior to the particle’s `behaviors` list. Names are case-sensitive.
+
+| Name | Sender | When it fires |
+| --- | --- | --- |
+| `birth` | Engine | First active step after the launch delay. |
+| `peak` | Engine | Vertical speed changes from rising to level or falling during the built-in physics step. |
+| `rest` | Engine | Movement drops below 0.01 px on both axes. |
+| `collision` | `collideParticles` | Two pieces collide. The detail includes the other piece, speed, and surface direction. |
+| `enterZone`, `exitZone` | `zone` | A piece moves into or out of a region. |
+| `hover`, `leave`, `press`, `drag`, `release` | `interactive` | A pointer interacts with a piece. |
+| `hit` | `collide` | Impact speed perpendicular to a surface exceeds 1 CSS pixel per step. |
+| `land` | `collide` | After `hit` on the floor or the top of an element. |
+| `arrive` | `attract` | First entry into the target radius. Absorption also ends the particle. |
+| `pop` | `pop` | A pointer press reaches the particle, just before `death`. |
+| `form` | `form` | A particle changes to another formation or scatters after the last one. Initial placement is silent. |
+| `death` | Engine | Lifetime expires or a step returns `false`. |
+| `out` | Engine | The particle crosses a removal boundary. This replaces `death`. |
+
+The engine removes pieces more than 100 px beyond either side or 40 px below the bottom. Above the top by more than 40 px, removal requires both vertical velocity and gravity to be zero or negative.
+
+The second argument can include `element`, `normal`, `speed`, `other`, or `pointer`, depending on the sender. For one notification after the whole group finishes, pass `onComplete` to the effect.
+
+Canceling a group suppresses its remaining events. [Try the event examples](/guides/events).
+
+## signal
+
+```ts
+function signal(particle: Particle, name: string, detail?: ParticleEvent): void;
+```
+
+Calls the particle’s event hooks immediately in order. A custom name works like a built-in one. Avoid sending the same signal from its own listener. The `signal` option for cancellation is a separate browser object.
+
+## children
+
+```ts
+type ChildOptions = BurstOptions & { inherit?: number };
+function children(parent: Particle, options?: ChildOptions): void;
+```
+
+Call this from a live particle’s step or event hook. The engine queues the new pieces until the step ends. They share the original group’s promise and cancellation.
+
+| Setting | Child default |
+| --- | --- |
+| `count`, `emit` | 30 pieces with zero delay |
+| `from`, `colors`, `depth` | Parent’s current position, base color, and layer. Each can be overridden. |
+| `canvas`, `anchor` | Always use the parent’s surface and scrolling mode. |
+| `inherit` | `0`. Use `1` for the full parent velocity. Any explicit `velocity` adds to that share. |
+| Shapes, physics, and behaviors | Ordinary [burst defaults](/reference/burst) unless supplied. |
 
 ## explode
 
@@ -35,4 +64,4 @@ A behavior that calls `listener` when the event happens: `death`, `out`, `land`,
 function explode(options?: ChildOptions | ((particle: Particle) => ChildOptions)): Behavior;
 ```
 
-A behavior that starts `children()` when a particle's life ends. It does not explode on `out`.
+Runs `children` on `death` only. Use the callback form to choose a different count or color for each parent. For children on a landing, call `children` inside `on("land", ...)`.

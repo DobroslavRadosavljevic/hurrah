@@ -23,10 +23,18 @@ test("a preset bundled alone holds no other preset", async () => {
   const leaks: string[] = [];
   await Promise.all(
     names.map(async (name) => {
-      const result = await Bun.build({ entrypoints: [`${folder}${name}.ts`], target: "browser" });
-      const code = await result.outputs[0]!.text();
-      for (const other of names) {
-        if (other !== name && new RegExp(`\\b(var|const|let) ${other} =`, "u").test(code)) {
+      const result = await Bun.build({
+        entrypoints: [`${folder}${name}.ts`],
+        target: "browser",
+        metafile: true,
+      });
+      const presets = Object.keys(result.metafile!.inputs).flatMap((file) => {
+        const match = /(?:^|\/)src\/presets\/([^/]+)\.ts$/u.exec(file.replaceAll("\\", "/"));
+        return match ? [match[1]!] : [];
+      });
+      expect(presets).toContain(name);
+      for (const other of presets) {
+        if (other !== name) {
           leaks.push(`${name} → ${other}`);
         }
       }

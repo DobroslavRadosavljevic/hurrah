@@ -1,0 +1,158 @@
+---
+title: "Link and drag particles"
+description: "Build a moving network, bounce pieces off each other, and let people drag them. Guide pieces along a curve or catch them on a moving element."
+---
+
+## Draw a moving network
+
+Use `flock` to steer nearby dots together and `connect` to draw lines between them. Drag a dot to pull its neighbors along. The lines show which dots are close, but exert no force themselves.
+
+```ts
+import { burst, circle, connect, flock, interactive, noise, wrap } from "hurrah";
+
+await burst({
+  from: { x: 0, y: 0, width: innerWidth, height: innerHeight },
+  count: 100, duration: 12000, emit: 0,
+  gravity: 0, sway: 0, speed: 0.1, spread: 360,
+  shapes: [circle({ size: 12, flip: false })],
+  behaviors: [
+    noise({ strength: 0.025 }),
+    flock({ radius: 110, separation: 32 }),
+    wrap({ padding: 8 }),
+    interactive({ draggable: true, reach: 2 }),
+    connect({ distance: 110, maxLinks: 5 }),
+  ],
+});
+```
+
+Increase `separation` for more space between dots. Increase `alignment` to match their speeds and directions, or `cohesion` to draw them closer. `strength` scales all three effects. A dot that crosses a canvas edge reappears on the opposite side with `wrap`. Set `y: false` to wrap only left and right.
+
+Nearby pieces find each other through a grid. Large search distances and dense clusters still increase the work. Start with a small `radius` and `distance`. Each dot can draw up to `maxLinks` new lines to earlier dots, and other dots can still draw lines to it. Lines work on Canvas 2D and WebGL.
+
+## Bounce two groups off each other
+
+Create `collideParticles()` **once** and pass the same object to both bursts. They must overlap in time and use the same canvas. Separate calls create independent groups. The same rule applies to `flock`, `connect`, and `constrain`.
+
+```ts
+import { burst, circle, collideParticles, mass, on } from "hurrah";
+
+const contacts = collideParticles({ bounce: 0.85, friction: 0.1 });
+
+function launch(x: number, angle: number, weight: number, color: string) {
+  return burst({
+    from: { x, y: innerHeight / 2 },
+    count: 1, angle, spread: 0, speed: 0.55,
+    gravity: 0, drag: 1, sway: 0, colors: [color],
+    shapes: [circle({ size: 32, flip: false })],
+    behaviors: [
+      mass(weight),
+      contacts,
+      on("collision", (piece, hit) => {
+        if (hit.other) piece.spin += 0.1;
+      }),
+    ],
+  });
+}
+
+const center = innerWidth / 2;
+await Promise.all([
+  launch(center - 100, 0, 3, "#f97316"),
+  launch(center + 100, 180, 1, "#0ea5e9"),
+]);
+```
+
+The heavier piece changes speed less. Both pieces receive `collision` with the other particle, their closing speed along the impact direction, and a `normal` vector pointing away from the contact. Counting both events counts the impact twice.
+
+- `bounce` runs from 0 for no rebound to 1 for a fully elastic rebound.
+- `collideParticles` uses `friction` for the fraction of sideways speed **removed**. The [surface behavior](/guides/collisions) uses it for the fraction **kept**.
+- Contacts use circles with the larger scaled dimension as the diameter. Fast pieces can pass through each other between steps. Reduce launch speed or use `limitVelocity`.
+
+For a flexible chain, use `constrain({ chain: true, length: 16, stiffness: 0.5 })`. It links consecutive live pieces in simulation order, so neighbors can change as pieces expire. With `chain: false`, every pair within `distance` moves toward the desired `length`. Constraints move particles without drawing lines.
+
+## Lift pieces over a card
+
+Wrap a force in `zone` to apply it only while a particle’s center is inside an element or a rectangle in canvas coordinates. Listen for `enterZone` and `exitZone` to react when the center crosses the boundary.
+
+```ts
+import { angularAcceleration, buoyancy, burst, limitVelocity, zone } from "hurrah";
+
+export function updraft(card: Element) {
+  const box = card.getBoundingClientRect();
+  return burst({
+    from: { x: box.left, y: box.bottom - 4, width: box.width },
+    speed: 0.1, gravity: 0.12, sway: 0,
+    behaviors: [
+      zone(card, buoyancy(0.35)),
+      angularAcceleration(0.001),
+      limitVelocity(4),
+    ],
+  });
+}
+```
+
+Hurrah moves each particle, then runs behaviors in list order, 60 steps per simulated second. Put the speed limit after the forces. Here it caps velocity at four CSS pixels per step. `angularAcceleration` changes spin in radians per step each step. `mass(2)` halves the effect of buoyancy and springs.
+
+## Choose how to reach a target
+
+Pass an element to aim for its center, a point in canvas pixels, `"pointer"`, or a function that returns a point. Use `followPath` when you know how long the trip should take.
+
+```ts
+import { burst, circle, easeInOut, followPath } from "hurrah";
+
+export function sendCoins(button: Element, wallet: Element) {
+  return burst({
+    from: button, count: 8, emit: 0.4, duration: 1800,
+    shapes: [circle({ size: 14, flip: false })],
+    colors: ["#eab308"],
+    behaviors: [
+      followPath({
+        to: wallet, curve: -0.25, after: 0.1,
+        duration: 0.7, ease: easeInOut, absorb: true,
+      }),
+    ],
+  });
+}
+```
+
+For a trip to the right, `curve: -0.25` bends the path upward by a quarter of the trip distance at its midpoint. Reverse the sign to bend the other way. The destination can move. On arrival, the piece sends `arrive` once and follows the destination until it expires, unless `absorb: true` removes it immediately.
+
+Behavior delays and durations use **seconds**. The burst’s `duration` uses **milliseconds**, and a piece can live for just 70% of it. Leave enough time for both the delay and the trip, or omit the path duration to use the remaining life.
+
+| Desired motion | Behavior |
+| --- | --- |
+| Overshoot and settle | `spring(target, { stiffness: 0.08, damping: 0.85 })` keeps 85% of velocity after each pull. |
+| Pull hardest at a set distance | `radialGravity(target, { radius: 50 })` weakens toward the center and beyond 50 pixels. |
+| Catch nearby pieces | `magnet(target, { radius: 100, snap: 2 })` pulls within 100 pixels, then holds within two and sends `arrive`. |
+| Circle a moving target | `orbit(target, { radius: 50, speed: 0.5 })` makes one clockwise turn every two seconds. |
+| Keep the starting offset | `attach(target)` moves the piece as far as the target moves. |
+| Chase the cursor | `followPointer({ strength: 0.08, damping: 0.85 })` springs toward the last pointer position. |
+
+To make a burst pause and rewind, combine `scatter({ speed: 5 })`, `freeze({ after: 0.3, duration: 0.2 })`, and `returnToOrigin({ after: 0.5 })` in that order. The first adds a single push, the second holds position and rotation while the lifetime clock runs, and the last uses the remaining time to return to the launch point.
+
+## Land on a moving element
+
+Start above the element. Use `stick(card)` to stay where the piece lands, or `slide(card, { speed: 1 })` to move right by one pixel per step until it slides off. A negative speed moves left. Both send `hit` and `land` on contact. Omit the element to use the canvas floor.
+
+These behaviors catch only the top edge of the rectangular box. For a clear area around a label, use `avoid(label, { radius: 50, strength: 0.6 })` to push nearby pieces away from all four sides.
+
+## React to a press or drag
+
+`interactive` checks the primary pointer against a circle around each piece. Increase `reach` to enlarge the hit area. Overlapping pieces can respond together, and the page underneath still receives the input.
+
+```ts
+import { burst, circle, interactive } from "hurrah";
+
+await burst({
+  count: 12, speed: 0.2, gravity: 0, spread: 360, duration: 8000,
+  shapes: [circle({ size: 32, flip: false })],
+  behaviors: [
+    interactive({
+      draggable: true,
+      onPress(piece) { piece.scale = 1.4; },
+      onRelease(piece) { piece.scale = 1; },
+    }),
+  ],
+});
+```
+
+Callbacks receive the particle and the original pointer event. Use `onEnter`, `onLeave`, `onPress`, `onDrag`, and `onRelease`, or listen for [particle events](/guides/events) named `hover`, `leave`, `press`, `drag`, and `release`. Dragging leaves normal page scrolling enabled. Keep essential actions on accessible page controls.

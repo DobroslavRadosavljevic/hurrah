@@ -1,5 +1,5 @@
+import { enqueue, release } from "./lifecycle.ts";
 import { make, prepare } from "./spawn.ts";
-import { release } from "./stage.ts";
 import type { BurstOptions, Particle } from "./types.ts";
 
 /** A child burst's options: a burst's, plus how much of the parent's speed the children keep. */
@@ -31,7 +31,7 @@ export function children(parent: Particle, options: ChildOptions = {}): void {
   };
   const { color } = parent;
   owner.left++;
-  batch.stage.queue.push(() => {
+  enqueue(batch.stage, owner, () => {
     const child = prepare(
       {
         colors: [color],
@@ -46,7 +46,10 @@ export function children(parent: Particle, options: ChildOptions = {}): void {
     );
     const count = Math.round(options.count ?? 30);
     if (child) {
-      make(child, count, options.emit ?? 0, count);
+      if (options.seed === undefined) {
+        child.random = batch.random;
+      }
+      make(child, count, options.emit ?? 0, count, options.stagger);
     }
     release(owner);
   });

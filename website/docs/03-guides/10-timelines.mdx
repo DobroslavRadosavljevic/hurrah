@@ -1,30 +1,51 @@
 ---
-title: Timelines
-description: Fire effects in order on the engine's clock.
+title: "Schedule a sequence"
+description: "Overlap bursts and streams on one clock and wait for the full show to finish. Read the latest page layout when each scheduled beat runs."
 ---
 
-`sequence(beats)` fires effects at set times. A beat is `[ms, fire]`. It runs on the engine's own clock, not on timers, so it pauses with the tab and stays in time with the particles.
+## Plan the start times
 
 <Demo id="sequence" />
 
+Each entry is a beat. Its first value is milliseconds from the start of the show. Its second value is a function that runs at that time.
+
 ```ts
-import { burst, sequence } from "hurrah";
-import { fireworks } from "hurrah/presets/fireworks";
+import { sequence } from "hurrah";
+import { cannons } from "hurrah/presets/cannons";
+import { confettiRain } from "hurrah/presets/confetti-rain";
+import { hearts } from "hurrah/presets/hearts";
 
 await sequence([
-  [0, () => burst({ from: { x: 0, y: innerHeight }, angle: 60 })],
-  [300, () => burst({ from: { x: innerWidth, y: innerHeight }, angle: 120 })],
-  [900, () => fireworks()],
+  [0, () => cannons()],
+  [600, () => hearts()],
+  [1500, () => confettiRain({ for: 1800 })],
 ]);
 ```
 
-The promise resolves when every beat has fired and everything it started is done. A beat can return a promise, a stream, or nothing.
+The shower begins 900 ms after the hearts launch. Earlier effects can still be visible. The clock advances with animation steps, so a background tab can stretch the show.
 
-## Values that change
+## Return the work you want to wait for
 
-Some values can change while particles fly:
+An arrow like `() => hearts()` returns the promise. With braces, write `() => { return hearts(); }`. A function that returns nothing lets the timeline finish without waiting for that effect.
 
-- A stream's `rate` can be a function of time. See [Streams](/guides/streams#a-rate-that-changes).
-- `follow: true` measures a `from` element each time particles are made.
-- A spawner is called for each particle, so it can move.
-- An `attract`, `repel` or `vortex` target can be a function that returns a new point each step.
+Return a stream directly. An async wrapper that returns a stream resolves to its handle before the stream finishes. Use `for` or arrange a later `stop()` for open-ended streams.
+
+## Read the page at each beat
+
+```ts
+import { burst, sequence } from "hurrah";
+
+export function highlight(canvas: HTMLCanvasElement) {
+  return sequence([0, 400, 800].map(at => [
+    at,
+    () => {
+      const current = document.querySelector(".current");
+      if (current) return burst({ canvas, from: current, count: 15 });
+    },
+  ] as const), { canvas });
+}
+```
+
+The selector runs three times, so each burst follows the current selection. The outer `canvas` chooses the clock. Each burst still needs its own `canvas` option.
+
+See [sequence](/reference/sequence) for cancellation and renderer details.

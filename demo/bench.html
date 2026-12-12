@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/hurrah.svg" />
     <title>hurrah bench</title>
     <style>
       html,
@@ -36,11 +37,16 @@
         clear();
         await wait(400);
         const [kind, figure] = mode.split("-");
-        const cache = kind !== "direct";
+        const renderer = {
+          direct: engine.canvas2d,
+          cache: engine.cached2d,
+          webgl: engine.createWebGL({ fallback: false }),
+        }[kind];
+        if (!renderer) throw new Error("Unknown benchmark renderer: " + kind);
         const shapes =
           figure === "path"
-            ? [engine.path(engine.HEART, { cache }), engine.path(engine.STAR, { cache })]
-            : [rect({ weight: 3, cache }), circle({ cache })];
+            ? [engine.path(engine.HEART), engine.path(engine.STAR)]
+            : [rect({ weight: 3 }), circle()];
         burst({
           count,
           shapes,
@@ -51,13 +57,18 @@
           emit: 0,
           spread: 360,
           from: { x: 0, y: 0, width: innerWidth, height: innerHeight },
-          renderer: kind === "webgl" ? engine.webgl : undefined,
+          renderer,
+          seed: 42,
         });
         await wait(600);
         times.length = 0;
         gaps.length = 0;
         last = 0;
         await wait(2500);
+        if (!gaps.length) {
+          clear();
+          throw new Error("No benchmark frames were drawn");
+        }
         const result = {
           mode,
           count,

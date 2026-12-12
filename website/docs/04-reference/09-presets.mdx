@@ -1,44 +1,110 @@
 ---
-title: preset and streamPreset
-description: "preset(), streamPreset() and the list of presets."
+title: "Preset exports"
+description: "Find every import name, stream duration, extra option, and factory signature. Build a reusable effect with its own defaults and optional settings."
 ---
+
+## The presets
+
+Each of the 99 presets has its own module under `hurrah/presets/`. For a multiword name, use hyphens in the path and capitalize each word after the first in the export. For example, `add-to-cart` exports `addToCart`.
+
+```ts
+import { confettiRain } from "hurrah/presets/confetti-rain";
+import { stars } from "hurrah/presets/stars";
+
+await stars();
+await confettiRain().done;
+```
+
+### Bursts
+
+These 78 effects return `Promise<void>`. The `pop` preset uses its own import path. The root package’s `pop` is a tap behavior.
+
+| Effect | Export names |
+| --- | --- |
+| Paper and celebrations | `confetti`, `realistic`, `cannons`, `pop`, `streamers`, `pile`, `sides`, `pride`, `parade`, `breeze`, `balloons`, `pinata`, `champagne`, `festival`, `goldRush`, `rainingStars` |
+| Light and motion | `fireworks`, `glitter`, `comets`, `supernova`, `galaxy`, `shockwave`, `blackhole`, `ricochet`, `magic`, `warpSpeed`, `portal`, `wormhole`, `electricity`, `plasma`, `orbitals` |
+| Words and pictures | `spell`, `logo`, `assemble`, `typewriter`, `particleText`, `countdown`, `textReveal` |
+| Transformations | `dissolve`, `rebuild`, `shatter`, `pixelate`, `disintegrate`, `morph` |
+| Reactions and rewards | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `jackpot`, `addToCart`, `collect`, `reward`, `save`, `favorite`, `unlock` |
+| Weather and atmosphere | `snow`, `rain`, `petals`, `leaves`, `bubbles`, `embers`, `smoke`, `lanterns`, `constellation`, `hail`, `autumn`, `cherryBlossom` |
+| Motion and interaction | `magnetic`, `marbles`, `domino`, `coinStack`, `elastic`, `waves`, `swarm` |
+
+### Streams
+
+These 21 effects return a [Stream](/reference/stream). Override `for` to set a new emission window.
+
+| Export names | Default emission time |
+| --- | --- |
+| `snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen` | Until stopped or canceled |
+| `cursorTrail`, `scratch`, `paint`, `sparkTouch` | Until stopped or canceled |
+| `aurora`, `dust`, `underwater`, `starfield`, `firefliesSwarm`, `sandstorm`, `fog`, `network`, `flowField` | Until stopped or canceled |
+| `fountain` | 2,500 ms |
+| `sparkler` | 3,000 ms |
+| `confettiRain` | 3,500 ms |
+
+### Extra options
+
+| Preset | Additional inputs |
+| --- | --- |
+| `logo` | `LogoOptions` accepts `image` and `logoSize` (width, default `[20, 30]`). Omitting the picture leaves plain paper. |
+| `assemble` | `AssembleOptions` accepts `image`, `box`, and `hold` (2 seconds). Omitting the picture skips the effect. |
+| `spell` | `SpellOptions` accepts `words` (default `["HELLO"]`), `box`, and `hold` (1.6 seconds per word). Use at least one word. |
+| `pile`, `ricochet` | `PileOptions` and `RicochetOptions` accept `on` as a CSS selector, element, or iterable of elements. |
+| `galaxy` | `radius` sets the spiral radius in CSS pixels, initially 240. |
+| `portal` | `radius` sets the ring radius in CSS pixels, initially 84. |
+| `addToCart`, `collect` | `to` sets the destination, such as a button. Both default to the upper right. Pass a URL or canvas image source as `thumbnail` to replace the shopping bag in `addToCart`. |
+| `reward` | `label` changes the floating text from `"+100"`. |
+| `typewriter` | `message` defaults to `"hurrah!"`. `interval` sets the seconds between characters, initially 0.1. |
+| `particleText`, `textReveal` | Set `message`, `box`, `font`, and the spacing between dots in pixels with `gap`. The defaults are `"LIGHT"` with a 3 px gap and `"HELLO"` with a 4 px gap. |
+| `countdown` | `box` positions the digits. |
+| `dissolve`, `rebuild`, `pixelate`, `disintegrate`, `morph` | Set `source`, `box`, `font`, `gap`, and `sourceColors`. The `morph` preset also takes `to` and changes `"HI"` to `"HEY"` by default. For `dissolve`, choose `direction` from `"left"`, `"right"` (default), `"up"`, or `"down"`. |
+
+Import named option types from the corresponding preset module. `image` accepts a URL or canvas image source. `box` accepts an element or a viewport rectangle with `x`, `y`, `width`, and `height`.
+
+For transformations, `source` accepts text, an image, an element, or a set of sampled points. Pass an image element for a picture because a URL string becomes text. Set `sourceColors: true` to keep the picture’s own colors. The preset imports take one options object. The root package’s `morph` takes `from` and `to` in its options, and its `dissolve` takes the source as the first argument.
+
+Some effects set options inside their own routines. For example, `sides` and `pride` choose their own origins and directions. `fireworks` applies `count` to each launch. [Preview the effects](/guides/presets).
 
 ## preset
 
 ```ts
-function preset<Extra extends object = {}>(
+function preset<Extra = unknown>(
   options: BurstOptions,
-  run?: (options: BurstOptions & Extra) => Promise<unknown>,
+  run?: (options: BurstOptions & Extra) => Promise<unknown>
 ): Preset<Extra>;
 
-type Preset<Extra = {}> = ((options?: BurstOptions & Extra) => Promise<void>) & { readonly options: BurstOptions };
+type Preset<Extra = unknown> = ((options?: BurstOptions & Extra) => Promise<void>)
+  & { readonly options: BurstOptions };
 ```
 
-Makes a reusable burst. Calling it merges your options over its own. Pass `run` to fire more than one burst.
+The factory merges call settings over saved options one level deep. Lists replace earlier lists. The optional `run` callback receives that result and defaults to `burst`.
+
+```ts
+import { burst, preset } from "hurrah";
+
+export const split = preset({ count: 15 }, options =>
+  Promise.all([55, 125].map(angle => burst({ ...options, angle })))
+);
+```
+
+`split.options` contains only the saved count. Likewise, `confetti.options` is empty because that preset relies on the [engine defaults](/reference/constants).
 
 ## streamPreset
 
 ```ts
-function streamPreset(options: StreamOptions, run?: (options: StreamOptions) => Stream): StreamPreset;
+function streamPreset(
+  options: StreamOptions,
+  run?: (options: StreamOptions) => Stream
+): StreamPreset;
 
-type StreamPreset = ((options?: StreamOptions) => Stream) & { readonly options: StreamOptions };
+type StreamPreset = ((options?: StreamOptions) => Stream)
+  & { readonly options: StreamOptions };
 ```
 
-A preset can take options beyond a burst's: `Preset<Extra>`. The `logo` preset is `Preset<LogoOptions>`:
+The merge works the same way. A custom runner must return the stream handle synchronously.
 
 ```ts
-type LogoOptions = { image?: string | CanvasImageSource; logoSize?: Range };
+import { streamPreset } from "hurrah";
+
+export const mist = streamPreset({ rate: 30, for: 1500, speed: 0.2, gravity: -0.1 });
 ```
-
-## The presets
-
-Import each from `hurrah/presets/<name>`. The export name is the camel-case name: `confetti-rain` exports `confettiRain`.
-
-| Group | Presets |
-| --- | --- |
-| Celebrate | `confetti`, `realistic`, `cannons`, `fireworks`, `pop`, `streamers`, `glitter`, `sides`, `pride`, `comets`, `supernova`, `logo`, `pinata` |
-| Reactions | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `shockwave`, `blackhole`, `jackpot`, `magic` |
-| Ambient | `snow`, `rain`, `petals`, `leaves`, `bubbles`, `embers`, `smoke`, `lanterns` |
-| Streams | `snowfall`, `fireflies`, `pollen`, `confetti-rain`, `fountain`, `sparkler` |
-
-Try them in [Presets](/guides/presets).

@@ -1,19 +1,24 @@
 ---
-title: stream
-description: "stream(options): emit particles steadily until stopped."
+title: "stream"
+description: "Look up rate functions, emission time, and the controls for a running effect. Find out when the last particle releases the completion promise."
 ---
 
 ```ts
 function stream(options?: StreamOptions): Stream;
 ```
 
-Emits particles at `rate` a second until `stop()`, the `for` time, or the signal. It runs on the engine's 60 Hz clock.
-
 ## StreamOptions
 
-`StreamOptions` has every option in [EmitOptions](/reference/burst#emitoptions), plus `rate` and `for`.
+Use [EmitOptions](/reference/burst#emitoptions) and [Physics](/reference/burst#physics) plus these two keys. Burst-only `count` and `emit` do not apply.
 
-<AutoTypeTable path="../src/types.ts" name="StreamOptions" />
+| Key | Type | Default |
+| --- | --- | --- |
+| `rate` | Number of particles per second or `(seconds: number) => number` | `60` |
+| `for` | Milliseconds of emission | No time limit |
+
+The rate callback receives elapsed simulation time, starting at 1/60 second. Return a finite, nonnegative number. If the callback throws or returns an invalid rate, `done` rejects and that stream stops. Fractional pieces carry into later steps. A zero rate pauses emission while time continues.
+
+The canvas limit applies to all overlapping effects. The engine drops launches that exceed the available space.
 
 ## Stream
 
@@ -21,5 +26,8 @@ Emits particles at `rate` a second until `stop()`, the `for` time, or the signal
 type Stream = { stop: () => void; done: Promise<void> };
 ```
 
-- `stop()` stops emitting. Particles in flight live out their life.
-- `done` resolves when the stream has stopped and its last particle is gone.
+`stop()` stops new launches on the next step. Repeated calls are safe. `done` resolves after emission ends and all surviving particles and children finish.
+
+Aborting `signal` resolves `done` immediately. Without a window or drawing context, or with an already aborted signal, the handle starts finished.
+
+See [examples for continuous effects](/guides/streams).

@@ -3,6 +3,7 @@ import type { Preset, StreamPreset } from "hurrah";
 
 import { PRESETS as META } from "../../catalog/presets.ts";
 import type { Category } from "../../catalog/presets.ts";
+import { toRgba } from "../../src/colors.ts";
 import sizes from "./sizes.json";
 
 export { CATEGORIES } from "../../catalog/presets.ts";
@@ -28,6 +29,17 @@ export type Entry = {
   example?: Record<string, unknown>;
 };
 
+// Color inputs edit RGB only. Keep the preset's alpha when changing translucent pieces.
+function hexColor(color: string): string {
+  if (/^#[\da-f]{6}$/iu.test(color)) {
+    return color;
+  }
+  const [r, g, b, a] = toRgba(color);
+  return `#${[r, g, b, Math.round(a * 255)]
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 const ORDER = Object.keys(META);
 
 const modules = import.meta.glob<Record<string, Preset | StreamPreset>>("../../src/presets/*.ts", {
@@ -44,6 +56,11 @@ export const ENTRIES: readonly Entry[] = Object.entries(modules)
         `The demo has no catalog row for the preset "${name}" (demo/src/catalog.ts).`
       );
     }
+    const palette = meta.example?.colors;
+    const colors =
+      Array.isArray(palette) && palette.every((color): color is string => typeof color === "string")
+        ? palette
+        : (preset.options.colors ?? COLORS);
     return {
       name,
       id,
@@ -51,7 +68,7 @@ export const ENTRIES: readonly Entry[] = Object.entries(modules)
       stream: "rate" in preset.options,
       ...meta,
       edges: meta.edges ?? false,
-      colors: preset.options.colors ?? COLORS,
+      colors: colors.map(hexColor),
       gzip: (sizes as Record<string, number>)[name],
     } satisfies Entry;
   })

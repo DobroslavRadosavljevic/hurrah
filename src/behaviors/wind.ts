@@ -1,4 +1,3 @@
-import { clock } from "../stage.ts";
 import type { Behavior } from "../types.ts";
 
 /**
@@ -18,7 +17,7 @@ export const wind = ({
   step(p) {
     // Two slow waves of unrelated lengths (about 4.7s and 2.9s): their sum does not repeat soon,
     // so gusts feel uneven. Light particles (small) are pushed a little more than heavy ones.
-    const t = clock.step / 60;
+    const t = p.batch.stage.ticks / 60;
     const gust = 1 + gusts * (0.6 * Math.sin(t * 1.33) + 0.4 * Math.sin(t * 2.17 + 1.7));
     const light = 1.2 - 0.4 * p.seed;
     p.vx += x * gust * light;

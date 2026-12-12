@@ -5,6 +5,7 @@ export function circle(options: ShapeOptions = {}): Shape {
   return {
     size: [5, 10],
     ...options,
+    mask: `circle:${String(options.aspect ?? 1)}`,
     draw(context, { w, h }) {
       context.beginPath();
       context.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);

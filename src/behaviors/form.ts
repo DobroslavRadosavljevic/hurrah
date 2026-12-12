@@ -1,5 +1,5 @@
 import type { Sample } from "../spawners/sample.ts";
-import { clock, signal } from "../stage.ts";
+import { signal } from "../stage.ts";
 import type { Behavior, Owner, Particle } from "../types.ts";
 
 export type FormOptions = {
@@ -14,7 +14,7 @@ export type FormOptions = {
 };
 
 /** One burst's formation: its particles, when it started, and the shape it is on. */
-type Group = { members: Particle[]; start: number; shape: number };
+type Group = { members: Set<Particle>; start: number; shape: number };
 
 /** Spreads the 16 bits of a coordinate (shifted by 8192 px, so off-screen places count) one apart. */
 function spread(value: number): number {
@@ -55,6 +55,9 @@ export function form(
   shapes: readonly Sample[],
   { hold = 1.6, then = "scatter", strength = 0.06, damping = 0.82 }: FormOptions = {}
 ): Behavior {
+  if (!shapes.length || !Number.isFinite(hold) || hold <= 0) {
+    throw new RangeError("form needs at least one sample and a positive hold time");
+  }
   const groups = new WeakMap<Owner, Group>();
   // Each shape's places, sorted along the Z-order curve once.
   const sorted = shapes.map((shape) => {
@@ -73,15 +76,14 @@ export function form(
   };
   const reshape = (group: Group, shape: number) => {
     group.shape = shape;
-    const alive = group.members.filter((p) => p.state?.group === group && p.owner.left > 0);
-    group.members = alive;
+    const alive = [...group.members];
     if (shape >= shapes.length) {
       if (then === "stay") {
         return;
       }
       for (const p of alive) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 8;
+        const angle = p.batch.random() * Math.PI * 2;
+        const speed = 4 + p.batch.random() * 8;
         p.vx += Math.cos(angle) * speed;
         p.vy += Math.sin(angle) * speed - 3;
         p.gravity = 0.22;
@@ -104,19 +106,22 @@ export function form(
     init(p) {
       let group = groups.get(p.owner);
       if (!group) {
-        groups.set(p.owner, (group = { members: [], start: clock.step, shape: 0 }));
+        groups.set(p.owner, (group = { members: new Set(), start: p.batch.stage.ticks, shape: 0 }));
       }
       const state = (p.state ??= {});
       state.group = group;
-      state.free = false;
+      state.free = group.shape >= shapes.length && then === "scatter";
       // The first shape fills in order, as particles are made.
-      aim(p, 0, group.members.length);
-      group.members.push(p);
+      aim(p, Math.min(group.shape, shapes.length - 1), group.members.size);
+      group.members.add(p);
+    },
+    dispose(p) {
+      groups.get(p.owner)?.members.delete(p);
     },
     step(p) {
       const state = p.state as { group: Group; tx: number; ty: number; free: boolean };
       const { group } = state;
-      const shape = Math.floor((clock.step - group.start) / (hold * 60));
+      const shape = Math.floor((p.batch.stage.ticks - group.start) / (hold * 60));
       if (shape > group.shape && group.shape < shapes.length) {
         reshape(group, Math.min(shape, shapes.length));
       }

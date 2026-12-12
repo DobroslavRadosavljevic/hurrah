@@ -1,80 +1,62 @@
 ---
-title: Bursts
-description: Aim a burst, tune its physics, and control timing, size and randomness.
+title: "Aim a burst"
+description: "Control the launch point, direction, speed, and lifetime of a single group of particles. Use the live controls to compare two launches with the same seed."
 ---
 
-`burst(options)` throws all its particles at once and returns a promise. Every option has a default. This page shows each group of options with live sliders.
+## Pick a starting point
 
-## Where it starts
+This example launches paper where you press the page. The overlay uses the same coordinates as `clientX` and `clientY`.
 
-`from` sets the start:
+```js
+import { burst } from "hurrah";
 
-| Value | Start |
-| --- | --- |
-| An element | Its center |
-| `{ x, y }` | A point in viewport px, or in the canvas's px with `canvas` |
-| `{ x, y, width, height }` | Anywhere in the box, for example the top edge |
-| A spawner | A start shape: see [Start shapes](/guides/start-shapes) |
-| Nothing | The center of the viewport, or of the canvas |
+document.addEventListener("pointerdown", event => {
+  void burst({ from: { x: event.clientX, y: event.clientY }, count: 20 });
+});
+```
 
-## Aim
+For keyboard-friendly buttons, use a click handler and pass the button itself. For rain, give `from` a `width` to distribute drops across a horizontal strip. [Spawners](/guides/start-shapes) give you more precise placement.
 
-`angle` sets the direction in degrees: 90 is up, 0 is right, and -90 is down. `spread` sets the width of the fan. `count` sets how many particles there are.
+## Set the direction
+
+Start with `spread` at zero. Try `angle` at 0° for right, 90° for up, 180° for left, and −90° for down. Now widen the fan.
 
 <Demo id="aim" />
 
-## Physics
+## Change the flight
 
-Each 60 Hz step multiplies the speed by `drag` and adds `gravity` and `wind`. The fall reaches a steady speed, so pieces drift down like paper.
-
-- `speed` multiplies the start speed of 11 to 20 px a step.
-- `gravity` multiplies the pull of 0.22 px a step². A negative value floats up.
-- `drag` is the share of speed each step keeps.
-- `wind` is a steady push to the side.
+Raise `speed` for a higher launch. Raise `gravity` to bring the pieces back sooner. A negative value makes them float up.
 
 <Demo id="physics" />
 
-`sway`, `spin` and `flip` multiply the side-to-side swing, the turn and the 3D flip. Set `flip: 0` for flat pieces.
+`drag` is the fraction of speed that survives each step. A value closer to 1 lets pieces travel farther. Positive `wind` pushes right.
 
-## An even ring
+To launch from a moving object, add `velocity: { x: 3, y: -2 }`. That adds three pixels right and two up per step. Divide pixels per second by 60 to get these units.
 
-`even: true` spaces the directions evenly over the fan. With `spread: 360`, the particles make a clean ring.
+## Spread directions evenly
+
+Set `even: true` and `spread: 360` to give every piece its own slice of a circle. The launch speeds still vary.
 
 <Demo id="even" />
 
-## Timing
+## Separate launch time from lifetime
 
-`emit` sets the time in seconds over which the particles leave. A small value reads as a puff. A large value reads as a short stream.
+Keep the count fixed and increase `emit`. The same number of pieces now leave over a longer interval.
 
 <Demo id="emit" />
 
-`duration` sets the life of the longest particle in ms. Each particle lives 70% to 100% of it. `fade` sets the fade-out at the end of each life, in seconds.
+| Option | Unit | Example |
+| --- | --- | --- |
+| `emit` | seconds | `0.3` spreads departures over 300 ms. |
+| `duration` | milliseconds | `2000` gives each piece 1.4 to 2 seconds after launch. |
+| `fade` | seconds | `0.2` dims the last fifth of a second. |
 
-## Size
+Leaving the canvas or hitting a target can end a particle early. Use `await burst(...)` to wait for completion, including [children](/guides/events).
 
-`scale` multiplies the size of every particle and its sway.
+## Compare two settings
 
-## The same burst every time
-
-`seed` makes the random choices repeat. The same seed gives the same burst. Use it for screenshots, tests and demos.
+Repeat the same `seed` to reuse the random choices. Then change `scale` to enlarge all the shapes together. A seed controls launch choices. Moving targets and later random behavior can still change the result.
 
 <Demo id="seed" />
 
-## Start speed from a moving thing
-
-`velocity` adds a speed to every particle, in px a step. Use it to throw from something that moves.
-
-```ts
-burst({ from: card, velocity: { x: 6, y: 0 } });
-```
-
-## Wait for the end
-
-The promise resolves when the last particle is gone. Child bursts count too.
-
-```ts
-await burst({ from: button });
-showNextStep();
-```
-
-See [Burst](/reference/burst) for the full list of options.
+See [all burst options](/reference/burst).

@@ -16,6 +16,9 @@ export function trail({
   width = 0.6,
   alpha = 0.5,
 }: { length?: number; width?: number; alpha?: number } = {}): Behavior {
+  if (!Number.isInteger(length) || length < 1 || length > 65_536) {
+    throw new RangeError("hurrah trail: length must be an integer from 1 to 65536");
+  }
   return {
     init(p) {
       const points = new Float32Array(length * 2);
@@ -31,6 +34,27 @@ export function trail({
       t.points[t.head * 2 + 1] = p.y;
       t.head = (t.head + 1) % length;
     },
+    segments(draw, p, look) {
+      if (p.age <= 0) {
+        return;
+      }
+      const { points, head } = trackOf(p);
+      const size = p.w * p.scale * look.scale * width;
+      const shown = Math.max(1, Math.ceil(length * p.batch.stage.quality));
+      for (let index = length - shown; index < length; index++) {
+        const at = ((head + index) % length) * 2;
+        const next = (at + 2) % points.length;
+        draw(
+          points[at]!,
+          points[at + 1]!,
+          index === length - 1 ? p.x : points[next]!,
+          index === length - 1 ? p.y : points[next + 1]!,
+          size,
+          look.color,
+          alpha
+        );
+      }
+    },
     under(context, p, look, ratio) {
       if (p.age <= 0) {
         return;
@@ -43,11 +67,12 @@ export function trail({
       context.lineWidth = Math.max(0.5, p.w * p.scale * look.scale * width * ratio);
       context.beginPath();
       // Oldest place first, then round the ring to the newest, then the particle itself.
-      for (let index = 0; index < length; index++) {
+      const first = length - Math.max(1, Math.ceil(length * p.batch.stage.quality));
+      for (let index = first; index < length; index++) {
         const slot = ((head + index) % length) * 2;
         const x = points[slot]! * ratio;
         const y = points[slot + 1]! * ratio;
-        if (index === 0) {
+        if (index === first) {
           context.moveTo(x, y);
         } else {
           context.lineTo(x, y);

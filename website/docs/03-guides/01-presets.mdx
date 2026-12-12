@@ -1,144 +1,106 @@
 ---
-title: Presets
-description: 49 ready effects. Each preset has its own import path and pulls in only itself and the engine.
+title: "Preset gallery"
+description: "Try 78 one-off effects and 21 streams. Each card shows the package path you can use in your project. See how to supply a logo, message, or target."
 ---
 
-Press any card to fire its preset on this page. A stream preset runs until you press **Stop**.
+[Jump to the previews](#try-every-preset) or [look up a preset’s options](/reference/presets).
 
-<PresetGallery />
+## Run an effect once
 
-## Use a preset
-
-Import a preset from its own path and call it. It returns what `burst()` returns: a promise.
+Import the effect by name. This example replaces the heart colors and uses the default launch point in the middle of the screen.
 
 ```ts
-import { confetti } from "hurrah/presets/confetti";
+import { hearts } from "hurrah/presets/hearts";
 
-await confetti({ from: button });
+await hearts({ count: 18, colors: ["#db2777", "#fb7185"] });
 ```
 
-Your options go on top of the preset's own options. The preset keeps every option you do not set.
+Use `from` to choose a button or point for a local effect. Page-wide effects such as `fireworks()` already choose launch positions.
+
+## Send an item to a button
+
+`addToCart` moves one thumbnail from a product to a cart. `collect` sends a group of tokens to a counter. Run these after the action succeeds so the animation matches the result.
 
 ```ts
-confetti({ from: button, count: 200, colors: ["#38bdf8", "#f472b6"] });
+import { addToCart } from "hurrah/presets/add-to-cart";
+import { collect } from "hurrah/presets/collect";
+
+export async function showPurchase(product: Element, cart: Element, points: Element) {
+  await addToCart({ from: product, to: cart, thumbnail: "/hurrah.svg" });
+  await collect({ from: cart, to: points });
+}
 ```
 
-Each preset shows its options on `.options`:
+## Let an effect run
 
-```ts
-console.log(confetti.options); // { count: 80, … }
-```
-
-## Your logo
-
-The `logo` preset throws your logo with confetti in your brand colors. The logos are the larger, heavier pieces. They never spin or flip, so they always read the right way up.
-
-<Demo id="logo" />
-
-```ts
-import { logo } from "hurrah/presets/logo";
-
-logo({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
-```
-
-- `image` is a URL (SVG, PNG, WebP) or any canvas image source.
-- `logoSize` sets the logo's width in CSS px. The default is `[20, 30]`.
-- The logo keeps its own shape, so a wide logo stays wide.
-- Each URL loads once. A logo already shown on the page, for example in your header, comes from the browser cache, so the first burst has it.
-
-:::note
-Use your own logo, or a logo you have the right to use. The package ships no company logos.
-:::
-
-## Spell your words
-
-The `spell` preset throws confetti out of the button. The confetti spells each word in turn, then bursts apart. It uses as many pieces as the longest word needs, at most 900.
-
-```ts
-import { spell } from "hurrah/presets/spell";
-
-spell({ from: button, words: ["THANK", "YOU"], box: heading });
-```
-
-- `words` are formed one after another. The default is `["HELLO"]`.
-- `box` is where the words go: an element or a box in viewport px. The default is the middle of the viewport.
-- `hold` is the seconds each word stays. The default is `1.6`.
-
-## Pile on your cards
-
-The `pile` preset drops confetti from the top edge onto the elements you name. The confetti piles up and slides off their edges.
-
-```ts
-import { pile } from "hurrah/presets/pile";
-
-pile({ on: ".card" });
-```
-
-`on` takes a CSS selector, an element or a list. With a selector, new matches count at once. The floor always stops the confetti.
-
-## Your logo, assembled
-
-The `assemble` preset throws confetti out of the button. The confetti assembles into your logo, holds it, then bursts apart. Use a logo with a transparent background, so its shape reads.
-
-```ts
-import { assemble } from "hurrah/presets/assemble";
-
-assemble({ from: button, image: "/logo.svg", colors: ["#0a66ff", "#00c2a8"] });
-```
-
-`image`, `box` and `hold` work as in `spell`. Without `image`, it does nothing.
-
-## More presets built on the engine's features
-
-| Preset | What it shows |
-| --- | --- |
-| `balloons` | Balloons rise from the bottom edge. Click one and it pops into confetti (`pop`, `children`) |
-| `parade` | Ticker tape and long streamers drift on gusts (`ribbon`, `wind`) |
-| `breeze` | Confetti blows in from the left and tumbles on two axes (`wind`, `roll`) |
-| `galaxy` | 6,000 stars along spiral arms that wind up as they turn (a custom spawner, `vortex`, `webgl`) |
-| `ricochet` | Glowing sparks bounce off every page edge and the elements you name in `on` (`collide`, `trail`, `glow`) |
-| `downpour` | A heavy storm that leans with gusts and splashes, as a stream (`webgl`, `wind`) |
-
-## Stream presets
-
-`snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen`, `confetti-rain`, `fountain` and `sparkler` are streams. `blizzard` and `downpour` draw thousands of particles with the [WebGL renderer](/guides/webgl). They return the stream, so you can stop it.
+A stream returns controls immediately. Give it a time limit in milliseconds or keep the controls so you can stop it later.
 
 ```ts
 import { snowfall } from "hurrah/presets/snowfall";
 
-const snow = snowfall();
-snow.stop();
+const snow = snowfall({ for: 4000, rate: 35 });
+await snow.done;
 ```
 
-## Presets that start at the edges
+The last flakes can keep falling after those four seconds. See [stopping a stream](/guides/streams).
 
-`cannons`, `fireworks`, `sides`, `pride`, `comets`, `pile`, `balloons`, `parade`, `breeze`, `snow`, `rain`, `petals`, `leaves`, `lanterns`, `snowfall`, `blizzard`, `downpour`, `fireflies`, `pollen` and `confetti-rain` start at the edges of the page or across it, so they need no `from`. Pass `from` to start them somewhere else. With `canvas`, they use the edges of that canvas.
-
-## Bundle size
-
-A preset ships 4.5 to 7.7 kB gzip with the engine included. A preset never imports another preset. A test checks this for every preset.
-
-## Make your own preset
-
-`preset()` turns options into a reusable effect. `streamPreset()` does the same for a stream.
+To follow a pointer, start `paint`, `cursorTrail`, `sparkTouch`, or `scratch` once. The stream tracks movement on its own.
 
 ```ts
-import { HEART, over, path, preset } from "hurrah";
+import { cursorTrail } from "hurrah/presets/cursor-trail";
 
-export const valentine = preset({
-  count: 50,
-  colors: ["#e11d48", "#fb7185"],
-  shapes: [path(HEART)],
-  behaviors: [over({ size: [0.5, 1, 0.8] })],
-});
+const trail = cursorTrail();
+document.addEventListener("pointerdown", () => trail.stop(), { once: true });
 ```
 
-A preset that fires more than one burst passes a function as the second argument. The function gets the merged options:
+## Add a logo or message
+
+<Demo id="logo" />
+
+Choose `logo` to mix little copies of an image with paper. Choose `assemble` to build one large picture out of many pieces.
 
 ```ts
-import { burst, preset } from "hurrah";
+import { assemble } from "hurrah/presets/assemble";
+import { logo } from "hurrah/presets/logo";
+import { spell } from "hurrah/presets/spell";
 
-export const twin = preset({ count: 60 }, (options) =>
-  Promise.all([burst({ ...options, angle: 60 }), burst({ ...options, angle: 120 })]),
-);
+export async function welcome(heading: Element) {
+  await logo({ image: "/hurrah.svg", logoSize: [18, 30], colors: ["#0284c7"] });
+  await spell({ words: ["WELCOME", "BACK"], box: heading });
+  await assemble({ image: "/hurrah.svg", box: heading, hold: 2 });
+}
 ```
+
+Replace `/hurrah.svg` with a picture you can use. A transparent background gives `assemble` a clear outline. See [image loading](/guides/troubleshooting) if the picture comes from another site.
+
+### Change one word into another
+
+Use `source` and `to` with the `morph` preset. The dots move between two shapes. To make the last word disappear in pieces, run `dissolve` on the same word.
+
+```ts
+import { dissolve } from "hurrah/presets/dissolve";
+import { morph } from "hurrah/presets/morph";
+
+await morph({ source: "READY", to: "GO" });
+await dissolve({ source: "GO", direction: "up" });
+```
+
+A string is always text in these two presets. For a picture, pass an image element and set `sourceColors: true` to keep its colors. The animation leaves the page content in place.
+
+## Make the page part of the effect
+
+```ts
+import { pile } from "hurrah/presets/pile";
+import { ricochet } from "hurrah/presets/ricochet";
+
+await pile({ on: ".card" });
+await ricochet({ on: ".card" });
+```
+
+The first effect drops paper onto matching cards. The second sends sparks bouncing off the same cards. For precise control over each impact, use [collide](/guides/collisions).
+
+## Try every preset
+
+Select **Fire** for a burst or **Start** for a stream. Select **Stop** to let the remaining particles finish. Let one preview finish before comparing it with another, especially when switching between [renderers](/guides/webgl).
+
+<PresetGallery />

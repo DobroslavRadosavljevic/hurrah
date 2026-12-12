@@ -1,58 +1,65 @@
-import { release, stageOf } from "./stage.ts";
-import type { Owner, Stream } from "./types.ts";
+import { fail, own, register, release } from "./lifecycle.ts";
+import { stageOf } from "./stage.ts";
+import type { EmitOptions, Stream } from "./types.ts";
 
-/** One beat of a sequence: when (ms from the start) and what to fire. */
 export type Beat = readonly [at: number, fire: () => Promise<unknown> | Stream | void];
+export type SequenceOptions = Pick<
+  EmitOptions,
+  "canvas" | "signal" | "renderer" | "onComplete" | "onError"
+>;
 
-/**
- * Fires effects at set times on the engine's own 60 Hz clock, not on timers: a show of cannons,
- * then fireworks, then a confetti rain. It pauses with the tab and stays in time with the
- * particles. Resolves when every beat has fired and everything it started is done (a stream
- * counts by its `done`).
- * ```ts
- * sequence([[0, () => cannons()], [600, () => fireworks()], [1800, () => confettiRain()]]);
- * ```
- */
+/** Schedule absolute millisecond offsets. Return each beat's work to track completion. */
 export async function sequence(
   beats: readonly Beat[],
-  { canvas }: { canvas?: HTMLCanvasElement } = {}
+  options: SequenceOptions = {}
 ): Promise<void> {
-  await new Promise<void>((resolve) => {
-    const stage =
-      typeof window === "undefined"
-        ? undefined
-        : stageOf(canvas?.ownerDocument ?? document, canvas);
-    if (!stage || beats.length === 0) {
-      resolve();
-      return;
-    }
-    const owner: Owner = { left: 1, done: resolve };
-    const order = beats.toSorted((a, b) => a[0] - b[0]);
-    let next = 0;
-    let steps = 0;
-    stage.emitters.push({
-      owner,
-      tick() {
-        if (owner.left <= 0) {
-          return false;
-        }
-        const now = (steps++ * 1000) / 60;
-        while (next < order.length && order[next]![0] <= now) {
-          const result = order[next++]![1]();
-          const running = result instanceof Promise ? result : result?.done;
-          if (running) {
-            owner.left++;
-            void running.finally(() => {
-              release(owner);
-            });
-          }
-        }
-        if (next < order.length) {
-          return true;
-        }
+  await new Promise<void>((resolve, reject) => {
+    const owner = own(options, resolve, reject);
+    try {
+      if (typeof window === "undefined" || !owner.left || !beats.length) {
         release(owner);
-        return false;
-      },
-    });
+        return;
+      }
+      if (beats.some(([at]) => !Number.isFinite(at) || at < 0)) {
+        throw new RangeError("Invalid beat time");
+      }
+      const { canvas } = options;
+      const stage = stageOf(canvas?.ownerDocument ?? document, canvas, undefined, options.renderer);
+      if (!stage) {
+        release(owner);
+        return;
+      }
+      register(owner, stage);
+      const order = beats.toSorted((a, b) => a[0] - b[0]);
+      let next = 0;
+      let steps = 0;
+      stage.emitters.push({
+        timeline: true,
+        owner,
+        tick() {
+          if (owner.left <= 0) {
+            return false;
+          }
+          const now = (steps++ * 1000) / 60;
+          while (owner.left > 0 && next < order.length && order[next]![0] <= now) {
+            const result = order[next++]![1]();
+            const running = result instanceof Promise ? result : result?.done;
+            if (running) {
+              if (owner.left > 0) {
+                owner.left++;
+              }
+              void running.then(() => release(owner)).catch((error: unknown) => fail(owner, error));
+            }
+          }
+          if (next < order.length && owner.left > 0) {
+            return true;
+          }
+          release(owner);
+          return false;
+        },
+      });
+    } catch (error) {
+      fail(owner, error);
+    }
   });
 }

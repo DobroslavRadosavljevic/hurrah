@@ -1,6 +1,6 @@
 import type { Cell } from "../atlas.ts";
 import type { Shape, ShapeOptions } from "../types.ts";
-import { loaded, sizeOf } from "./image.ts";
+import { imageSource, sizeOf } from "./image.ts";
 
 /**
  * An animated picture: `frames` cells of one sheet (a URL or any canvas image source) in a grid of
@@ -17,25 +17,33 @@ export function sprite(
     ...options
   }: ShapeOptions & { frames: number; columns?: number; fps?: number }
 ): Shape {
-  const url = typeof source === "string" ? source : undefined;
-  if (url && typeof Image !== "undefined") {
-    loaded(url);
+  if (
+    !Number.isSafeInteger(frames) ||
+    frames < 1 ||
+    !Number.isSafeInteger(columns) ||
+    columns < 1 ||
+    !Number.isFinite(fps) ||
+    fps < 0
+  ) {
+    throw new RangeError(
+      "hurrah sprite: frames and columns must be positive integers and fps must be finite and nonnegative."
+    );
   }
   const rows = Math.ceil(frames / columns);
   // One cell object per frame, made once the sheet is known: no allocation per draw.
   let cells: Cell[] | undefined;
-  return {
+  const shape: Shape = {
     size: 24,
     flip: false,
     ...options,
     picture({ age, seed }) {
       if (!cells) {
-        const sheet = url ? loaded(url) : (source as CanvasImageSource);
+        const sheet = read();
         if (!sheet) {
           return undefined;
         }
         const { width, height } = sizeOf(sheet);
-        if (!width) {
+        if (!width || !height) {
           return undefined;
         }
         const cellWidth = width / columns;
@@ -53,4 +61,6 @@ export function sprite(
       return cells[Math.floor(Math.max(0, age) * fps + seed * frames) % frames];
     },
   };
+  const read = imageSource(source, shape);
+  return shape;
 }

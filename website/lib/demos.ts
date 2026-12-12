@@ -87,7 +87,7 @@ const butterflies =
     ? undefined
     : sprite("/butterfly-sheet.png", { frames: 4, fps: 10, size: [22, 30] });
 const mark =
-  typeof Image === "undefined" ? undefined : image("/mark.png", { size: [16, 24], flip: false });
+  typeof Image === "undefined" ? undefined : image("/hurrah.svg", { size: [16, 24], flip: false });
 
 export const DEMOS: Record<string, DemoSpec> = {
   quick: {
@@ -102,11 +102,11 @@ export const DEMOS: Record<string, DemoSpec> = {
       await logo({
         from: button,
         canvas,
-        image: "/mark.png",
-        colors: ["#ff4f73", "#ffb020", "#fff4d6"],
+        image: "/hurrah.svg",
+        colors: ["#7900ff", "#ff354b", "#ffbe00", "#00d4b5"],
       }),
     code: () =>
-      `logo({ from: button, image: "/logo.svg", colors: ["#ff4f73", "#ffb020", "#fff4d6"] });`,
+      `logo({ from: button, image: "/hurrah.svg", colors: ["#7900ff", "#ff354b", "#ffbe00", "#00d4b5"] });`,
   },
   aim: {
     label: "Fire",
@@ -176,7 +176,7 @@ export const DEMOS: Record<string, DemoSpec> = {
         duration: 4000,
       }),
     code: (v) =>
-      `const rain = stream({ from: topEdge, rate: ${v.rate}, angle: -90 });\nrain.stop();`,
+      `const rain = stream({ from: topEdge, rate: ${v.rate}, angle: -90, for: 4000 });\nawait rain.done;`,
   },
   "rate-fn": {
     label: "Start",
@@ -208,7 +208,7 @@ export const DEMOS: Record<string, DemoSpec> = {
         duration: 1400,
         shapes: [circle({ size: [3, 5], flip: false })],
       }),
-    code: () => `stream({ from: item, follow: true, rate: 90, spread: 360 });`,
+    code: () => `stream({ from: item, follow: true, rate: 90, spread: 360, for: 3000 });`,
   },
   "shape-rect": {
     label: "Strips",
@@ -243,7 +243,7 @@ export const DEMOS: Record<string, DemoSpec> = {
     label: "Logos",
     run: async ({ canvas, button }) =>
       await burst({ from: button, canvas, count: 24, shapes: mark ? [mark] : undefined }),
-    code: () => `burst({ from: button, shapes: [image("/mark.png", { size: [16, 24] })] });`,
+    code: () => `burst({ from: button, shapes: [image("/hurrah.svg", { size: [16, 24] })] });`,
   },
   "shape-sprite": {
     label: "Butterflies",
@@ -430,7 +430,7 @@ export const DEMOS: Record<string, DemoSpec> = {
         behaviors: [fadeIn(0.5), repel("pointer", { radius: 90, strength: 1.2 })],
       }),
     code: () =>
-      `stream({ from: wholeBox, gravity: 0, behaviors: [repel("pointer", { radius: 90 })] });\n// Move the pointer through the box.`,
+      `stream({ from: wholeBox, for: 4000, gravity: 0, behaviors: [repel("pointer", { radius: 90 })] });\n// Move the pointer through the box.`,
   },
   vortex: {
     label: "Drain",
@@ -562,7 +562,7 @@ export const DEMOS: Record<string, DemoSpec> = {
       // The field starts a second in, so you see it take the snow that is already falling.
       const start = setTimeout(() => {
         const stop = field(wind({ x: 0.12, gusts: 0.9 }), { canvas });
-        say("Wind on: it moves the flakes already in the air.");
+        say("Watch the wind bend the falling snow.");
         void snow.done.then(stop);
       }, 1000);
       void (async () => {
@@ -573,7 +573,7 @@ export const DEMOS: Record<string, DemoSpec> = {
     },
     dark: true,
     code: () =>
-      `const snow = stream({ from: topEdge, rate: 50, angle: -90 });\nconst stop = field(wind({ x: 0.12, gusts: 0.9 }));`,
+      `const snow = stream({ from: topEdge, rate: 50, angle: -90, for: 4000 });\nconst removeWind = field(wind({ x: 0.12, gusts: 0.9 }));\nawait snow.done;\nremoveWind();`,
   },
   pop: {
     label: "Blow bubbles",

@@ -29,6 +29,9 @@ export function path(
     size: 12,
     aspect: height / width,
     ...options,
+    mask: colored
+      ? undefined
+      : `path:${JSON.stringify([[minX, minY, width, height], list, options.aspect])}`,
     draw(context, { w }) {
       built ??= list.map((part) => {
         const { d, color, rule } =

@@ -1,4 +1,4 @@
-import type { Behavior, Particle } from "../types.ts";
+import type { Behavior, Particle, ParticleEvent } from "../types.ts";
 
 /**
  * Calls `listener` when `name` happens to a particle: `death`, `out`, `hit`, `land`, `arrive`, `pop`, or a name
@@ -7,10 +7,13 @@ import type { Behavior, Particle } from "../types.ts";
  * burst({ shapes: [coin], behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
  * ```
  */
-export const on = (name: string, listener: (particle: Particle) => void): Behavior => ({
-  event(p, event) {
+export const on = (
+  name: string,
+  listener: (particle: Particle, detail: ParticleEvent) => void
+): Behavior => ({
+  event(p, event, detail) {
     if (event === name) {
-      listener(p);
+      listener(p, detail ?? {});
     }
   },
 });

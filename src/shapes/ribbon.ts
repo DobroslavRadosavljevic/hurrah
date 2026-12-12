@@ -12,7 +12,7 @@ type Chain = { points: Float32Array; phase: number; turn: number };
  *
  * The chain is a few points joined at a fixed distance (Verlet: each point keeps its own speed,
  * falls, then is pulled back to its link length), stored in one `Float32Array` per particle. It
- * draws on the 2D canvas only (through the `under` hook), not with `webgl`.
+ * draws with Canvas 2D polygons or WebGL instanced strips.
  * @see https://www.gamedeveloper.com/programming/advanced-character-physics (Jakobsen, Verlet chains)
  */
 /** The particle's chain, written by the ribbon's `init`. */
@@ -29,6 +29,9 @@ export function ribbon({
   twist?: number;
   size?: Range;
 } = {}): Shape {
+  if (!Number.isInteger(segments) || segments < 1 || segments > 65_536) {
+    throw new RangeError("hurrah ribbon: segments must be an integer from 1 to 65536");
+  }
   const link = length / segments;
   return {
     size: [5, 8],
@@ -79,6 +82,30 @@ export function ribbon({
             const k = (link * p.scale) / distance;
             points[at] = points[at - 4]! + dx * k;
             points[at + 1] = points[at - 3]! + dy * k;
+          }
+        },
+        segments(draw, p, look) {
+          if (p.age <= 0) {
+            return;
+          }
+          const { points, phase } = chainOf(p);
+          const width = p.w * p.scale * look.scale;
+          for (let index = 0; index < segments; index++) {
+            const at = index * 4;
+            const seen = Math.cos(phase + index * twist);
+            const level = Math.min(
+              LEVELS - 1,
+              Math.round((1 - Math.abs(seen)) * (LEVELS - 1)) + (seen < 0 ? 1 : 0)
+            );
+            draw(
+              points[at]!,
+              points[at + 1]!,
+              points[at + 4]!,
+              points[at + 5]!,
+              width * Math.abs(seen),
+              shade(look.color, level, 0.45),
+              1
+            );
           }
         },
         under(context, p, look, ratio) {

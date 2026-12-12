@@ -57,3 +57,92 @@ export type {
   Stream,
   StreamOptions,
 } from "./types.ts";
+export {
+  createScene,
+  createEffect,
+  type Effect,
+  type Scene,
+  type SceneOptions,
+  type SceneStats,
+  type LiveOptions,
+} from "./scene.ts";
+export { configure, type Configuration } from "./config.ts";
+export type { SequenceOptions } from "./sequence.ts";
+export type { ParticleEvent, MotionPreference } from "./types.ts";
+export { cached2d } from "./render.ts";
+export { createWebGL, type WebGLOptions } from "./webgl.ts";
+export { clearAtlas, atlasUsage } from "./atlas.ts";
+export {
+  mass,
+  spring,
+  radialGravity,
+  noise,
+  limitVelocity,
+  buoyancy,
+  angularAcceleration,
+  zone,
+  collideParticles,
+  flock,
+  constrain,
+  connect,
+  type Zone,
+  type ParticleCollisionOptions,
+  type FlockOptions,
+  type ConstraintOptions,
+  type ConnectOptions,
+} from "./physics.ts";
+export {
+  orbit,
+  followPath,
+  attach,
+  stick,
+  slide,
+  avoid,
+  wrap,
+  magnet,
+  followPointer,
+  scatter,
+  freeze,
+  returnToOrigin,
+  type PathOptions,
+  interactive,
+  type InteractiveOptions,
+} from "./interaction.ts";
+export {
+  ellipse,
+  disk,
+  arc,
+  box,
+  grid,
+  spiral,
+  bezier,
+  svgPath,
+  pointer,
+  surface,
+  imagePixels,
+  textOutline,
+  type SpawnerPoint,
+  polygon,
+  type SampleOptions,
+} from "./spawners.ts";
+export {
+  dissolve,
+  reveal,
+  morph,
+  type TransformSource,
+  type TransformOptions,
+  type MorphOptions,
+} from "./transformations.ts";
+export { clearAssets, preload, type PreloadOptions, evictImage } from "./assets.ts";
+export { createGPUCloud, gpu, type GPUCloudOptions, type GPUCloud } from "./gpu.ts";
+export {
+  linear,
+  easeOut,
+  easeOutCubic,
+  easeInOut,
+  elastic,
+  springEase,
+  bounce,
+  easing,
+  type Easing,
+} from "./easing.ts";

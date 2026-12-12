@@ -1,125 +1,117 @@
 ---
-title: Shapes
-description: Strips and dots that tumble in 3D, ribbons, SVG paths, emoji, images, animated sprites, and your own shapes.
+title: "Choose particle shapes"
+description: "Mix paper, icons, pictures, and animated frames in the same effect. Set selection weights, keep logos upright, or draw your own shape on the canvas."
 ---
 
-A shape is what a particle looks like. Pass a list in `shapes`. Each particle picks one, by `weight`.
+## Mix light and heavy pieces
 
-## Strips and dots
+A shape describes a single piece. To make dots fall faster than strips, override gravity on the dots.
 
-`rect()` draws a paper strip. `circle()` draws a dot. The default burst uses three strips for each dot.
+```ts
+import { burst, circle, rect } from "hurrah";
+
+await burst({
+  shapes: [
+    rect({ size: [4, 8], weight: 3 }),
+    circle({ size: 9, flip: false, physics: { gravity: 2 } }),
+  ],
+});
+```
+
+A strip has three chances in four on each draw. Small bursts can vary. `size` sets the width in CSS pixels. An `aspect` of 2 makes a rectangle twice as tall as it is wide.
 
 <Demo id="shape-rect" />
 
-```ts
-rect({ size: [6, 10], aspect: [1.4, 2], radius: 0.8 });
-circle({ size: [5, 10] });
-```
+## Keep artwork upright
 
-- `size` is the width in CSS px: a number or a `[min, max]` range.
-- `aspect` is the height as a share of the width.
-- `radius` rounds the corners of a strip. `radius: 0` uses `fillRect`, the fastest fill.
-
-## 3D tumble
-
-Paper turns on two axes as it falls: `flip` over its long axis and `roll` over its short one. The engine draws the turn as seen from the front. A strip shows its thin edge as it turns, and its back side is darker. Set `shade` to change how much darker. Every shape that flips tumbles. Shapes with `flip: false` (emoji, images) stay flat.
+Paper can spin in the plane and turn over on two axes. Adjust `flip`, `roll`, and `shade` to see the difference.
 
 <Demo id="tumble" />
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `flip` | `1` | The speed of the turn over the long axis |
-| `roll` | `1` | The speed of the turn over the short axis. `0` flips on one axis only |
-| `shade` | `0.4` | How much darker the back side is, 0 to 1. `0` turns shading off |
+Set `spin: false` and `flip: false` on a shape to keep it upright. Setting the numeric speeds to zero can leave a random starting angle.
 
-## Ribbons
+## Add a streamer
 
-`ribbon()` draws a paper streamer. The ribbon trails behind the particle, sags, flutters, and twists. Where it turns over, it shows its darker back side.
+A ribbon bends along its length. Increase `segments` for smoother bends or `twist` for more turns. Use Canvas 2D for this shape.
 
 <Demo id="ribbon" />
 
-```ts
-ribbon({ size: [5, 7], length: 100, segments: 12, twist: 0.45 });
-```
+## Draw an icon
 
-- `size` is the ribbon's width and `length` its length, in CSS px.
-- `segments` is how many links it has. More links make a smoother ribbon and cost more.
-- `twist` is how far the ribbon turns from one link to the next, in radians.
-- A ribbon draws on the 2D canvas only, not with `webgl`.
-
-## SVG paths
-
-`path()` draws SVG path data. The package includes `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC` and `RING`.
+Pass SVG path data to `path()`. For an icon copied from an SVG file, match its `viewBox` and use the `d` attribute of each path.
 
 <Demo id="shape-path" />
 
-A path can have parts with their own colors, with `var()` too:
-
 ```ts
-path([DISC, { d: RING, color: "var(--rim)", rule: "evenodd" }], { viewBox: [0, 0, 24, 24] });
+import { burst, DISC, path, STAR } from "hurrah";
+
+const medal = path([DISC, { d: STAR, color: "#fff" }], { size: 22, flip: false });
+await burst({ shapes: [medal], colors: ["#ca8a04", "#64748b"] });
 ```
 
-## Emoji and text
+The disc uses the particle color. The star stays white. See [built-in figures](/reference/shapes#figures).
 
-`text()` draws an emoji or a short text. It draws each one once into a shared bitmap (the atlas), at the size it needs. Each frame then copies those pixels.
+## Show emoji or a short label
+
+Use `text("🎈")` for emoji. For a score, try `text("+1", { tint: true, spin: false })` so the label follows the palette.
 
 <Demo id="shape-text" />
 
+## Load a picture before launch
+
+A URL starts loading when you create the shape. The particle’s clock keeps running while the image loads. Decode the picture first when every frame matters.
+
 ```ts
-text("+1", { tint: true }); // in the burst's colors
+import { burst, image } from "hurrah";
+
+const mark = new Image();
+mark.src = "/hurrah.svg";
+await mark.decode();
+await burst({ shapes: [image(mark, { size: 28, spin: false })] });
 ```
-
-## Images
-
-`image()` draws a picture from a URL or any canvas image source. The 2D canvas draws an image from any origin. The [WebGL renderer](/guides/webgl), `sample()` and the `assemble` preset read its pixels, so an image from another origin needs CORS headers there.
 
 <Demo id="shape-image" />
 
-## Animated sprites
+## Prepare several assets together
 
-`sprite()` plays the frames of a sprite sheet. Each particle starts on its own frame.
+Use `preload` while the page is idle to decode image and sprite shapes, load font families, and prepare drawings for reuse. Pass the same shape objects to the burst.
+
+```ts
+import { burst, image, preload, text } from "hurrah";
+
+const shapes = [
+  image("/hurrah.svg", { size: 28, spin: false }),
+  text("+1", { font: "Inter", spin: false }),
+];
+await preload({ shapes, fonts: ["Inter"] });
+await burst({ shapes });
+```
+
+Declare the font on the page first. To load a URL before creating a shape, use `await preload({ images: [url] })`. Catch loading errors if the effect should continue with a fallback. See [asset cache controls](/reference/shapes#assets).
+
+## Play a sprite sheet
+
+Arrange equal-sized frames in rows. For eight frames in two rows of four, use `sprite("/wings.png", { frames: 8, columns: 4, fps: 12 })`. Each piece starts at a different point in the loop.
 
 <Demo id="shape-sprite" />
 
-```ts
-sprite("/butterfly-sheet.png", { frames: 4, columns: 4, fps: 10 });
-```
+## Draw a custom shape
 
-## Shape options
-
-Every built-in shape also takes:
-
-| Option | What it does |
-| --- | --- |
-| `weight` | How often the shape is picked next to the others |
-| `colors` | Its own palette |
-| `flip: false` | No 3D flip |
-| `spin: false` | No turn |
-| `physics` | Its own physics, for example heavy coins and floating bills in one burst |
-| `behaviors` | Its own behaviors |
-
-## Your own shape
-
-A shape is a plain object with a `draw` function. The engine sets the transform and the fill color. Draw `p.w` by `p.h` around 0,0, in CSS px. A shape can give a `picture(particle, color, drawn)` instead, to copy part of a bitmap:
+The engine centers the drawing coordinates on each particle and sets the fill color. Here two rectangles make a plus sign.
 
 ```ts
 import { burst, type Shape } from "hurrah";
 
-const diamond: Shape = {
-  size: [8, 12],
-  draw(context, p) {
-    context.beginPath();
-    context.moveTo(0, -p.h / 2);
-    context.lineTo(p.w / 2, 0);
-    context.lineTo(0, p.h / 2);
-    context.lineTo(-p.w / 2, 0);
-    context.fill();
+const plus: Shape = {
+  size: 16,
+  flip: false,
+  draw(ctx, { w, h }) {
+    ctx.fillRect(-w / 2, -h / 8, w, h / 4);
+    ctx.fillRect(-w / 8, -h / 2, w / 4, h);
   },
 };
 
-burst({ shapes: [diamond] });
+await burst({ shapes: [plus] });
 ```
 
-:::note
-If your shape changes `fillStyle`, set it back before `draw` returns. The engine writes `fillStyle` only when the color changes.
-:::
+Restore any styles you change before returning. The next shape shares the same drawing context. See [Shape and Cell](/reference/types#shape) for bitmap drawing.

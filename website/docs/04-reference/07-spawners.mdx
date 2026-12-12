@@ -1,26 +1,59 @@
 ---
-title: Spawners
-description: "ring, line, outline and sample."
+title: "Spawners and samples"
+description: "Choose launch points along paths, inside shapes, or at the pointer. Read positions and colors from text, SVG outlines, and pictures."
 ---
 
-A spawner is a `from` value that places each particle. It returns a [Spawner](/reference/types#spawner).
+Pass a spawner as `from` on a burst or stream. It returns a position for each new particle. Its optional `angle` replaces the effect direction before `spread` applies. Its optional `color` takes priority over the palette.
 
-| Spawner | What it does |
+## Coordinates and directions
+
+A point is `{ x, y }` in CSS pixels from the top left of the canvas. A rectangle adds `width` and `height`. For `center`, pass a point or an element. For `bounds`, pass a rectangle or an element. Element positions include the canvas offset automatically. Angles start at 0° to the right and increase toward 90° up.
+
+| Call | Where particles start |
 | --- | --- |
-| `ring(center, radius, { outward = true })` | A circle around an element or a point. Thrown straight out |
-| `line(a, b, { angle })` | Anywhere on the line from `a` to `b`, in canvas px |
-| `outline(element, { outward = true })` | The edge of an element's box. Thrown away from each side |
-| `sample(source, { box, gap = 5, font })` | The solid pixels of a text or an image in a box |
+| `ring(center, radius, options?)` | On a circle. Faces outward by default. |
+| `disk(center, radius, options?)` | Across a filled circle. |
+| `ellipse(center, radiusX, radiusY, options?)` | Across a filled oval. Set `edge: true` to trace its rim. |
+| `arc(center, radius, start, end, options?)` | On part of a circle. Pass angles in degrees. Reverse them for a clockwise sweep. Faces outward by default. |
+| `line(a, b, options?)` | Between two points. Set `angle` to choose a direction. |
+| `outline(element, options?)` | Around the bounding rectangle, with more pieces on longer sides. Faces outward by default. |
+| `surface(element, side?)` | On one side facing out. Choose `"top"`, `"bottom"`, `"left"`, `"right"`, or the default `"all"`. |
+| `box(bounds)` | At a random point inside the rectangle. |
+| `grid(bounds, { columns, rows })` | At cell centers in reading order, repeating after the last cell. Both counts must be positive integers. |
+| `polygon(points)` | Across a filled polygon. Pass at least three ordered vertices. Inward corners work. Edges must not cross. |
+| `spiral({ center, radius, turns, count })` | From center to rim, then repeats. Defaults to 3 turns over 80 pieces. |
+| `bezier(points)` | On a curve from the first to last point. Supply one or two control points between them. |
+| `svgPath(source)` | At a random distance along SVG path data or an SVG geometry element. Path data uses local coordinates. A rendered element includes its screen transform. |
+| `pointer(fallback?)` | At the last pointer move or press. Before that it uses the fallback point, initially `{ x: 0, y: 0 }`. |
+
+For `ring`, `arc`, `outline`, `disk`, and `ellipse`, set `outward: true` to send pieces away from the center or edge. Set it to false to use the effect angle. Radii must be finite and nonnegative. See [placement examples](/guides/start-shapes).
 
 ## sample
 
 ```ts
-function sample(
-  source: string | CanvasImageSource,
-  options: { box: Element | { x: number; y: number; width: number; height: number }; gap?: number; font?: string },
-): Sample;
+function sample(source: string | CanvasImageSource, options: SampleOptions): Sample;
 
-type Sample = Spawner & { readonly points: Float32Array };
+type SampleOptions = {
+  box: Element | { x: number; y: number; width: number; height: number };
+  gap?: number;
+  font?: string;
+  colors?: boolean;
+  outline?: boolean;
+  textColor?: string;
+};
+
+type Sample = Spawner & {
+  readonly points: Float32Array;
+  readonly colors?: readonly string[];
+};
 ```
 
-`points` holds x, y pairs in viewport px. `points.length / 2` is the number of places. Text is drawn bold, as large as fits the box. `sample()` reads the pixels once, when you call it.
+`box` uses viewport coordinates even on a custom canvas. The browser draws text in bold to fit or scales an image proportionally. The default `font` is `"system-ui, sans-serif"`.
+
+`gap` defaults to 5 CSS pixels. A value other than a positive integer throws a `RangeError`. The sampler keeps pixels with alpha above 128 out of 255. Set `outline: true` to keep just the edges.
+
+`points` stores alternating x and y values in reading order. Enable `colors: true` to store each point’s CSS color and use it at launch. For text, `textColor` defaults to black. As a spawner, the sample cycles through the points with a small random offset. Empty samples fall back to the box origin.
+
+`imagePixels(image, options)` enables colors by default. `textOutline(text, options)` always enables outlines. Both return a `Sample`.
+
+Sampling reads pixels once and requires a browser document. Wait for fonts or images first. See [text and image transformations](/guides/transformations) and [custom spawner arguments](/reference/types#spawner).

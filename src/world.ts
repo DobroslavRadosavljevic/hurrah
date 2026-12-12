@@ -109,3 +109,9 @@ export function locate(target: Target, p: Particle): { x: number; y: number } | 
   }
   return target;
 }
+
+/** Most recent pointer position in viewport coordinates. */
+export function readPointer(): { x: number; y: number } | undefined {
+  watchPointer();
+  return pointer.seen ? pointer : undefined;
+}

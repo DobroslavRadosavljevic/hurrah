@@ -1,48 +1,78 @@
 ---
-title: Streams
-description: Emit particles steadily, change the rate over time, and follow a moving element.
+title: "Start and stop a stream"
+description: "Create a steady shower, change its intensity, and stop it when the interaction ends. Choose between a gentle finish and immediate cleanup."
 ---
 
-`stream(options)` emits particles steadily until you stop it. It takes the same options as `burst()`, plus `rate` and `for`.
+## Set a time limit
+
+Try a low rate, stop the preview, then start again with a higher rate. Watch how long the last pieces take to disappear.
 
 <Demo id="stream" />
 
 ```ts
 import { stream } from "hurrah";
 
-const rain = stream({ rate: 40, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
-
-rain.stop(); // stops emitting
-await rain.done; // resolves when the last particle is gone
+const shower = stream({
+  from: { x: 0, y: 0, width: window.innerWidth },
+  angle: -90,
+  spread: 15,
+  rate: 40,
+  for: 2500,
+  duration: 1800,
+});
+await shower.done;
 ```
 
-- `rate` is particles a second. The default is 60.
-- `for` is how long it runs, in ms. Without it, it runs until you call `stop()` or abort its `signal`.
+This requests about 100 pieces over 2.5 seconds. Each can live up to 1.8 seconds. Leaving out `for` keeps a plain stream running until you stop or cancel it.
 
-A stream runs on the engine's own 60 Hz clock, not on timers. It pauses when the tab is hidden, and it emits the same count on any screen.
+## Build up gradually
 
-## A rate that changes
-
-`rate` can be a function. It gets the seconds since the stream started.
+Pass a function to `rate`. It receives elapsed seconds and returns particles per second. Try `rate: seconds => Math.min(120, 30 * seconds)` for a four-second ramp.
 
 <Demo id="rate-fn" />
 
-## Follow a moving element
+## Follow a moving button
 
-With `follow: true`, the stream measures its `from` element each step. Drag the chip:
+Start the preview and drag the chip. With `follow: true`, hurrah measures the element again when it adds particles. Pieces already in flight keep their own paths.
 
 <Demo id="follow" />
 
-```ts
-stream({ from: draggedItem, follow: true, rate: 90 });
-```
+## Emit while someone presses
 
-## Stop many at once
-
-`clear()` stops every stream and removes every particle on every canvas.
+This example captures the pointer so releasing outside the button also ends the shower. The time limit bounds each press.
 
 ```ts
-import { clear } from "hurrah";
+import { stream, type Stream } from "hurrah";
 
-clear();
+export function bindShower(button: HTMLButtonElement) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let active: Stream | undefined;
+
+  function stop() {
+    active?.stop();
+    active = undefined;
+  }
+
+  button.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    stop();
+    button.setPointerCapture(event.pointerId);
+    active = stream({ from: button, follow: true, for: 5000, signal });
+  }, { signal });
+  button.addEventListener("lostpointercapture", stop, { signal });
+
+  return () => controller.abort();
+}
 ```
+
+Call the returned function when you remove the button. It detaches the listeners and cancels this button’s effects. Keep the actual button action available through a keyboard-accessible click handler.
+
+## Choose a stopping method
+
+- `stop()` prevents further launches. Use `await active.done` on a saved stream handle to wait for the remaining pieces.
+- Aborting the signal ends all effects that received it. Their promises resolve even if you canceled them early.
+- `clear()` ends effects across the whole page, including other components. Reserve it for a page-wide reset.
+
+See the [stream reference](/reference/stream) for timing and return values.

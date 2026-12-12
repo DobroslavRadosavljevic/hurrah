@@ -3,7 +3,7 @@ import { DEFAULTS } from "hurrah";
 import type { Entry } from "../catalog.ts";
 
 export type NumberKey = keyof typeof DEFAULTS;
-export type Overrides = Partial<Record<NumberKey, number>>;
+export type Overrides = Partial<Record<NumberKey, number>> & { colors?: string[]; seed?: number };
 
 export type Control = {
   key: NumberKey;
@@ -79,6 +79,18 @@ const CONTROLS: readonly Control[] = [
   { key: "sway", label: "Sway", min: 0, max: 5, step: 0.1, unit: "×", hint: "Side to side swing" },
   { key: "flip", label: "Flip", min: 0, max: 4, step: 0.1, unit: "×", hint: "3D turn speed" },
   {
+    key: "roll",
+    label: "Roll",
+    min: 0,
+    max: 4,
+    step: 0.1,
+    unit: "×",
+    hint: "Turn around the second axis",
+  },
+  { key: "spin", label: "Spin", min: 0, max: 4, step: 0.1, unit: "×", hint: "Rotation speed" },
+  { key: "shade", label: "Shade", min: 0, max: 1, step: 0.05, hint: "How dark pieces turn" },
+  { key: "fade", label: "Fade", min: 0, max: 5, step: 0.05, unit: "s", hint: "Fade at the end" },
+  {
     key: "duration",
     label: "Duration",
     min: 300,
@@ -102,16 +114,18 @@ const CONTROLS: readonly Control[] = [
 /** What a slider shows: your change, else the preset's value, else the engine's default. */
 export const valueOf = (entry: Entry, overrides: Overrides, key: NumberKey): number =>
   overrides[key] ??
-  ((entry.preset.options as Record<string, unknown>)[key] as number | undefined) ??
-  DEFAULTS[key];
+  (typeof (entry.preset.options as Record<string, unknown>)[key] === "number"
+    ? (entry.preset.options as Record<string, number>)[key]!
+    : DEFAULTS[key]);
 
 /** The sliders that apply to `entry`. */
 export const controlsOf = (entry: Entry): readonly Control[] =>
   CONTROLS.filter(
     (control) => !control.only || control.only === (entry.stream ? "stream" : "burst")
-  );
-
-const format = (value: number) => String(Math.round(value * 1000) / 1000);
+  ).map((control) => {
+    const value = valueOf(entry, {}, control.key);
+    return { ...control, min: Math.min(value, control.min), max: Math.max(value, control.max) };
+  });
 
 /** The code a user copies: the import of this preset alone and the call with the changes made. */
 export function codeFor(entry: Entry, overrides: Overrides): string {
@@ -119,8 +133,21 @@ export function codeFor(entry: Entry, overrides: Overrides): string {
   for (const control of CONTROLS) {
     const value = overrides[control.key];
     if (value !== undefined) {
-      parts.push(`${control.key}: ${format(value)}`);
+      parts.push(`${control.key}: ${value}`);
     }
+  }
+  const extras = {
+    ...entry.example,
+    ...(overrides.colors ? { colors: overrides.colors } : {}),
+    ...(overrides.seed === undefined ? {} : { seed: overrides.seed }),
+  };
+  for (const [key, value] of Object.entries(extras)) {
+    if (!(key in overrides) || key === "colors" || key === "seed") {
+      parts.push(`${key}: ${JSON.stringify(value)}`);
+    }
+  }
+  if (entry.stream && !("for" in entry.preset.options)) {
+    parts.push("for: 4000");
   }
   const inline = `${entry.id}({ ${parts.join(", ")} });`;
   const call =
@@ -134,6 +161,51 @@ export function codeFor(entry: Entry, overrides: Overrides): string {
   const head = `import { ${entry.id} } from`;
   const line = `${head} ${from};`.length <= 38 ? `${head} ${from};` : `${head}\n  ${from};`;
   return entry.stream
-    ? `${line}\n\nconst ${entry.id}Stream = ${call}\n${entry.id}Stream.stop();`
+    ? `${line}\n\nconst ${entry.id}Stream = ${call}\nawait ${entry.id}Stream.done;`
     : `${line}\n\n${call}`;
+}
+
+/** Only allow known slider values and hex colors in shared links. */
+export function readSettings(entry: Entry, query: string): Overrides {
+  const params = new URLSearchParams(query);
+  const settings: Overrides = {};
+  for (const control of controlsOf(entry)) {
+    const raw = params.get(control.key);
+    if (!raw?.trim()) {
+      continue;
+    }
+    const value = Number(raw);
+    if (
+      Number.isFinite(value) &&
+      value >= control.min &&
+      value <= control.max &&
+      (control.key !== "count" || Number.isInteger(value))
+    ) {
+      settings[control.key] = value;
+    }
+  }
+  const seed = params.get("seed");
+  if (seed && /^\d{1,9}$/u.test(seed)) {
+    settings.seed = Number(seed);
+  }
+  const colors = params.get("colors")?.split(",");
+  if (
+    colors &&
+    colors.length <= 8 &&
+    colors.every((color) => /^#[\da-f]{6}(?:[\da-f]{2})?$/iu.test(color))
+  ) {
+    settings.colors = colors;
+  }
+  return settings;
+}
+
+export function shareURL(page: string, entry: Entry, settings: Overrides): string {
+  const result = new URL(page);
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(settings)) {
+    params.set(key, String(value));
+  }
+  result.search = "";
+  result.hash = entry.name + (params.size > 0 ? `?${params.toString()}` : "");
+  return result.href;
 }

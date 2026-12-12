@@ -1,43 +1,35 @@
 ---
-title: Introduction
-description: A small particle engine for the web. Confetti, fireworks, snow, or any particle you define. No dependencies.
+title: "Meet hurrah"
+description: "Add confetti to a button, send stars toward a score, or let snow fall across a page. Try a live preview and choose your first hurrah effect."
 ---
 
-hurrah throws particles across your page: confetti, hearts, coins, snow, fireworks, or shapes you draw yourself. It has no dependencies. An app that uses only `burst()` ships 4.3 kB gzip.
-
-Press the button. This is the whole API you need to start:
+A particle is one moving piece, like a paper strip or a snowflake. Try **Celebrate** to see how a handful of pieces move together.
 
 <Demo id="quick" />
 
-## What it does
+hurrah draws in the browser. It creates a transparent canvas above your page and removes it when the effects finish. You can also give it a canvas inside a card or dialog.
 
-- **One call, no setup.** Call `burst()` from any click handler. There is no provider and no component to mount.
-- **49 presets.** Import one preset, and your bundle gets that preset and the engine only.
-- **Real paper physics.** Drag and gravity give a steady fall. Strips sway and tumble in 3D, with a darker back side. Streamers are real ribbons that twist.
-- **Particles that react.** They hit your cards and buttons, form words and morph between shapes, pop when clicked, and feel wind that blows across every effect.
-- **A small engine you can extend.** Shapes, behaviors and start shapes are plain objects. Write your own in a few lines.
-- **Fast.** One shared canvas, fixed 60 Hz steps, and no allocation per frame. 1,000 particles hold 60 fps at 4× CPU slowdown. The WebGL renderer draws up to 50,000.
-- **Safe on the server.** On the server, every call does nothing and resolves at once.
-
-## Start here
+## Choose a starting point
 
 <CardGroup cols={2}>
-  <Card title="Installation" href="/installation" icon="download">
-    Add the package and use it in React, Vue, Svelte or plain JavaScript.
-  </Card>
-  <Card title="Quick start" href="/quick-start" icon="rocket">
-    Fire a burst, use a preset, and run a stream.
-  </Card>
-  <Card title="Presets" href="/guides/presets" icon="sparkles">
-    Try all 49 presets on this page.
-  </Card>
-  <Card title="Behaviors" href="/guides/looks" icon="wand-sparkles">
-    Trails, glow, color over life, wind, collisions, shapes that morph, and more.
-  </Card>
+  <Card title="Set up your project" href="/installation" icon="download">Install the package and connect a button in JavaScript, React, Vue, or Svelte.</Card>
+  <Card title="Build a first effect" href="/quick-start" icon="rocket">Turn a click into a short shower of stars.</Card>
+  <Card title="Browse 99 presets" href="/guides/presets" icon="sparkles">Preview ready-made effects and copy an import path.</Card>
+  <Card title="Solve a problem" href="/guides/troubleshooting" icon="code">Check missing images, unexpected positions, and effects that keep running.</Card>
 </CardGroup>
 
-## All pages
+Explore [playback controls](/guides/scenes), [physics and interaction](/guides/physics), [image and text transformations](/guides/transformations), or [editing and recording](/guides/tools).
 
-**Guides:** [Presets](/guides/presets), [Bursts](/guides/bursts), [Streams](/guides/streams), [Shapes](/guides/shapes), [Looks over time](/guides/looks), [Motion and forces](/guides/motion), [Collisions](/guides/collisions), [Events and child bursts](/guides/events), [Start shapes](/guides/start-shapes), [Timelines](/guides/timelines), [Canvas and layers](/guides/canvas), [Custom behaviors](/guides/custom-behaviors), [Performance](/guides/performance), [WebGL renderer](/guides/webgl).
+## Decide how long it should run
 
-**Reference:** [burst](/reference/burst), [stream](/reference/stream), [Events and children](/reference/events), [sequence](/reference/sequence), [Shape functions](/reference/shapes), [Behaviors](/reference/behaviors), [Spawners](/reference/spawners), [World](/reference/world), [preset and streamPreset](/reference/presets), [Types](/reference/types), [Constants](/reference/constants).
+| What you want | Start with | How it finishes |
+| --- | --- | --- |
+| A single celebration | [burst](/guides/bursts) | The last piece disappears. |
+| A continuous effect | [stream](/guides/streams) | You stop it or set a time limit, then the remaining pieces fade away. |
+| Several effects in order | [sequence](/guides/timelines) | Each scheduled step runs and the work it returns finishes. |
+
+## Design your own
+
+Choose [where pieces start](/guides/start-shapes), [what they look like](/guides/shapes), and [how they move](/guides/motion). Then add [changes over time](/guides/looks), [collisions](/guides/collisions), or [reactions to events](/guides/events).
+
+For exact names, units, and defaults, open the [options reference](/reference/burst).

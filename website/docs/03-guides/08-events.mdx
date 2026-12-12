@@ -1,104 +1,87 @@
 ---
-title: Events and child bursts
-description: Hooks for sounds, haptics and counters, and bursts that start from a particle.
+title: "React to events"
+description: "Count landings, pop bubbles on a tap, and launch smaller bursts from moving particles. Learn which events fire when a piece disappears."
 ---
 
-Things that happen to a particle are events. hurrah plays no sounds. It gives you hooks.
+## Listen to one particle at a time
 
-| Event | When |
-| --- | --- |
-| `death` | Its life ended, or a behavior ended it |
-| `out` | It left the canvas |
-| `hit` | It hit an edge or an element (`collide`) |
-| `land` | It hit a top: the floor, or the top of an element (`collide`) |
-| `arrive` | It reached an `attract` target |
-| `form` | A `form()` changed shape, or scattered |
-| `pop` | Someone clicked or tapped it (`pop`) |
-| Your own name | A behavior sent it with `signal(particle, name)` |
-
-An aborted or cleared burst sends no events.
-
-## Listen with on()
-
-`on(name, listener)` calls your function when the event happens. Use it for sounds, haptics and counters. The demo counts landings:
+Add `on` beside the behavior that sends the event. The preview counts landings, so a bouncing coin can increase the count more than once.
 
 <Demo id="collide-floor" />
 
 ```ts
 import { burst, collide, on } from "hurrah";
 
-burst({ behaviors: [collide({ edges: ["floor"] }), on("land", () => clink.play())] });
+let landings = 0;
+await burst({
+  behaviors: [
+    collide({ edges: ["floor"] }),
+    on("land", () => { landings++; }),
+  ],
+});
+console.log(landings);
 ```
 
-## Pop particles with a click
+To run something once for the whole effect, wait for the promise. Event listeners run synchronously for individual pieces.
 
-`pop({ reach })` lets people click or tap particles to pop them. A press within the particle's size, times `reach`, plus 8px for a fingertip, ends it. The particle sends `pop`, then `death`. The press still reaches the page under the particles.
+## Pop bubbles
+
+Press a bubble while it floats. The page beneath it still receives the press. Several nearby bubbles can pop together.
 
 <Demo id="pop" height={300} />
 
 ```ts
-burst({
-  shapes: [bubble],
-  behaviors: [pop(), on("pop", (p) => children(p, { count: 10, spread: 360 }))],
+import { burst, children, circle, on, pop } from "hurrah";
+
+await burst({
+  shapes: [circle({ size: 30, flip: false })],
+  count: 10, speed: 0.25, gravity: -0.15,
+  behaviors: [
+    pop({ reach: 1.2 }),
+    on("pop", bubble => children(bubble, { count: 6, spread: 360, speed: 0.3 })),
+  ],
 });
 ```
 
-The `bubbles` preset pops this way.
+`pop` comes before `death`. Attach the children to just one of these events to avoid two bursts.
 
-## Explode into children
+## Split one burst into many
 
-`explode(options)` turns a particle's death into a new burst at its place. Here, one shell rises on a trail and bursts at its peak:
+`explode` starts children on `death`. A particle that travels out of bounds sends `out` instead. Shorten its life or lower its speed if you never see the second burst.
 
 <Demo id="explode" height={320} />
 
 ```ts
-burst({
-  count: 1,
-  duration: 900,
-  behaviors: [trail(), explode({ count: 60, spread: 360, even: true, inherit: 0.2 })],
+import { burst, explode } from "hurrah";
+
+await burst({
+  count: 4, duration: 500, speed: 0.65, fade: 0,
+  behaviors: [explode({ count: 20, spread: 360, even: true, inherit: 0.2 })],
 });
 ```
 
-- Children take the parent's color unless you set `colors`.
-- `inherit` is the share of the parent's speed the children keep.
-- `options` can be a function of the dying particle, to vary each explosion.
-- Children count toward the parent burst's promise.
+Four parents can produce 80 children here. Children share the parent’s completion promise. They take its color by default and get their own shapes and behaviors.
 
-## Start children from any hook
+## Send an event once
 
-`children(particle, options)` starts a burst where a particle is. Call it from any behavior hook. This rain drop splashes when it hits the floor:
+This behavior signals the first downward step. It resets its flag for every new particle because hurrah reuses old particle objects.
 
 ```ts
-import { children, type Behavior } from "hurrah";
+import { burst, on, signal, type Behavior } from "hurrah";
 
-const splash: Behavior = {
-  step(p, _, height) {
-    if (p.y < height - 2) return;
-    children(p, { count: 4, spread: 120, speed: 0.16, duration: 380 });
-    return false; // the drop ends here
-  },
-};
-```
-
-## Send your own events
-
-`signal(particle, name)` sends an event to every behavior of the particle.
-
-```ts
-import { on, signal, type Behavior } from "hurrah";
-
-const halfway: Behavior = {
-  // Particle objects are reused, so init resets the flag.
+const detectFall: Behavior = {
   init(p) {
-    if (p.state) p.state.half = false;
+    (p.state ??= {}).fallStarted = false;
   },
   step(p) {
-    if (p.age > p.life / 2 && !p.state?.half) {
-      (p.state ??= {}).half = true;
-      signal(p, "halfway");
+    if (p.vy > 0 && p.state?.fallStarted === false) {
+      p.state.fallStarted = true;
+      signal(p, "fall");
     }
   },
 };
 
-burst({ behaviors: [halfway, on("halfway", (p) => console.log(p.x, p.y))] });
+await burst({ behaviors: [detectFall, on("fall", p => { p.wind = 0.08; })] });
 ```
+
+See [all event names and cancellation rules](/reference/events).

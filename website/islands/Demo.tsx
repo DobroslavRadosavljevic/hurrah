@@ -46,8 +46,8 @@ export default function Demo({ id, height = 260 }: { id: string; height?: number
         await result.done;
         if (running.current === result) {
           running.current = null;
+          setStreaming(false);
         }
-        setStreaming(false);
       })();
     }
   };
@@ -55,7 +55,7 @@ export default function Demo({ id, height = 260 }: { id: string; height?: number
   // Fire once on first show, for demos that open a page; stop a stream when the section leaves.
   // An effect event reads the latest `fire` without making the effect run again.
   const firstShow = useEffectEvent(() => {
-    if (spec?.auto) {
+    if (spec?.auto && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       fire();
     }
   });

@@ -1,80 +1,71 @@
 ---
-title: Custom behaviors
-description: Write your own behavior with a few hooks.
+title: "Write a behavior"
+description: "Change motion, respond to a target, or draw a pulse with a small object of callback functions. Store values safely when particles get reused."
 ---
 
-A behavior is a plain object with optional hooks. The engine calls each hook at the right time. You write only the hooks you need.
+## Start with one hook
 
-| Hook | When it runs | Use it for |
-| --- | --- | --- |
-| `init(particle)` | Once, when the particle is made | Data for the particle in `particle.state` |
-| `step(particle, width, height)` | Each 60 Hz step, after the physics | Forces and collisions. Return `false` to end the particle |
-| `event(particle, name)` | When an event happens | Child bursts, sounds, counters |
-| `look(particle, look)` | Each frame, before the draw | Change `look.alpha`, `look.scale`, `look.color` and `look.blend` |
-| `under(context, particle, look, ratio)` | Each frame, under the particle, in device px | Trails and halos |
-
-## A magnet
+A hook is a function hurrah calls at a specific time. This `look` hook makes each particle pulse twice per second.
 
 ```ts
-import type { Behavior } from "hurrah";
+import { burst, type Behavior } from "hurrah";
 
-/** Pulls every particle toward a point. */
-export const magnet = (x: number, y: number, strength = 0.02): Behavior => ({
-  step(p) {
-    p.vx += (x - p.x) * strength * 0.01;
-    p.vy += (y - p.y) * strength * 0.01;
-  },
-});
-```
-
-## A pulse
-
-`look` runs every frame. Change the look, not the particle.
-
-```ts
-export const pulse = (speed = 2): Behavior => ({
+const pulse: Behavior = {
   look(p, look) {
-    look.scale *= 1 + 0.3 * Math.sin((p.age * speed + p.seed) * Math.PI * 2);
+    look.scale *= 1 + 0.25 * Math.sin(4 * Math.PI * p.age);
   },
-});
+};
+
+await burst({ behaviors: [pulse] });
 ```
 
-`particle.seed` is a fixed random number from 0 to 1. Use it so each particle differs.
+Multiplying preserves size changes from earlier behaviors. Assign a value directly to replace their result.
 
-## Keep data per particle
+## Save a value for each particle
 
-Store data in `particle.state`. Particle objects are reused after they die, and so is their state. Write your keys fresh in `init`.
+This example picks a different horizontal push for each piece. It reverses that push when the piece starts falling.
 
 ```ts
-export const countBounces = (): Behavior => ({
+import { burst, type Behavior } from "hurrah";
+
+const drift: Behavior = {
   init(p) {
-    (p.state ??= {}).bounces = 0;
+    (p.state ??= {}).driftPush = (p.seed - 0.5) * 0.16;
   },
-  event(p, name) {
-    if (name === "land") (p.state as { bounces: number }).bounces++;
+  step(p) {
+    const push = p.state?.driftPush;
+    if (typeof push === "number") p.vx += p.vy < 0 ? push : -push;
   },
-});
+};
+
+await burst({ behaviors: [drift] });
 ```
 
-## Rules for fast behaviors
+Reset your own keys in `init`. Other behaviors share the same state object. Use `dispose(p)` to release external references before the engine clears the state and reuses the particle. Copy coordinates if you need them later.
 
-- Do not allocate in `step` or `look`. They run for every particle, every step or frame.
-- Measure the page at most once a frame. `locate()` and `boxOf()` do this for you.
-- A behavior that sets `fillStyle`, `globalAlpha` or the composite mode in `under` must set them back.
-
-## Find targets
-
-`locate(target, particle)` returns where a target is now, in the canvas's px. `boxOf(element, particle)` returns an element's box. Both measure each element at most once a frame.
+## React to layout
 
 ```ts
-import { locate, type Behavior, type Target } from "hurrah";
+import { boxOf, burst, type Behavior } from "hurrah";
 
-export const orbit = (target: Target): Behavior => ({
-  step(p) {
-    const at = locate(target, p);
-    if (!at) return;
-    p.vx += (at.y - p.y) * 0.002;
-    p.vy -= (at.x - p.x) * 0.002;
-  },
-});
+export function stopAt(footer: Element) {
+  const cutoff: Behavior = {
+    step(p) {
+      if (p.y >= boxOf(footer, p).top) return false;
+    },
+  };
+  return burst({ behaviors: [cutoff] });
+}
 ```
+
+Returning `false` ends the particle and triggers `death`. For the center of an element or a moving pointer, use [locate](/reference/world).
+
+## Pick the right hook
+
+- `init` sets up data once, even for particles waiting to launch.
+- `step` changes motion after the built-in physics, 60 times per simulated second.
+- `event` responds to [named signals](/reference/events).
+- `look` changes the drawing for the current frame. The engine reuses this object.
+- `under` paints beneath the particle on Canvas 2D. Multiply positions by `ratio` to convert to device pixels.
+
+Keep layout queries and large allocations out of repeated callbacks. See [hook types and order](/reference/types#behavior).

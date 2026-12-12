@@ -1,35 +1,105 @@
 ---
-title: Constants
-description: "DEFAULTS, COLORS, LIMIT, the renderers and seeded()."
+title: "Defaults and renderers"
+description: "Inspect numeric defaults, the color palette, canvas limits, and the drawing interface. Repeat a sequence of random choices with a fixed seed."
 ---
 
-| Export | Value |
-| --- | --- |
-| `DEFAULTS` | The default of every number option: `count` 80, `angle` 90, `spread` 70, `speed` 1, `scale` 1, `duration` 3400, `gravity` 1, `drag` 0.94, `wind` 0, `sway` 1, `spin` 1, `flip` 1, `roll` 1, `shade` 0.4, `emit` 0.07, `fade` 0.6, `rate` 60 |
-| `COLORS` | The default palette: `#ff5e7e`, `#ffb020`, `#ffe14d`, `#3ddc97`, `#38bdf8`, `#8b5cf6`, `#f472b6` |
-| `LIMIT` | `5000`: the most particles one 2D canvas holds at once. A WebGL canvas holds 50,000 |
-| `canvas2d` | The default [Renderer](#renderers): the 2D canvas |
-| `webgl` | The WebGL2 [Renderer](#renderers). See [WebGL renderer](/guides/webgl) |
+## DEFAULTS
+
+`DEFAULTS` is the read-only set of numeric starting values used by the engine. See [burst](/reference/burst) for units.
+
+```js
+({
+  count: 80, emit: 0.07, rate: 60,
+  angle: 90, spread: 70, speed: 1,
+  gravity: 1, drag: 0.94, wind: 0, sway: 1,
+  spin: 1, flip: 1, roll: 1, shade: 0.4,
+  scale: 1, duration: 3400, fade: 0.6,
+})
+```
+
+## COLORS
+
+The default palette cycles through `#ff5e7e`, `#ffb020`, `#ffe14d`, `#3ddc97`, `#38bdf8`, `#8b5cf6`, and `#f472b6`. Supply `colors` to replace it for a group or one shape.
+
+## LIMIT
+
+`LIMIT` is 5,000 active pieces per Canvas 2D surface. The WebGL painter has its own limit of 50,000. Overlapping effects share the available space.
 
 ## Renderers
+
+Choose a renderer when opening a fresh surface. See [Draw with WebGL](/guides/webgl) for working examples.
+
+| Renderer | What it draws |
+| --- | --- |
+| `canvas2d` | The default. Draws vector shapes every frame and runs Canvas 2D `under` hooks. |
+| `cached2d` | Caches static vector drawings as bitmaps. Compare its cost with `canvas2d` for repeated shapes. |
+| `webgl` | Draws cached shapes, pictures, trails, and ribbons in batches. Falls back to `canvas2d` when WebGL2 is unavailable. |
+| `createWebGL(options)` | Configures a WebGL renderer with an optional shader and background callback. |
+| `gpu(options)` | Adds a GPU cloud behind WebGL particles. The Canvas 2D fallback draws only the foreground. |
+
+### WebGL options
+
+- `fragment?: string` supplies the body of `vec4 customize(vec4 pixel, vec2 point)` in GLSL. The default returns `pixel` unchanged. Use premultiplied colors and local coordinates from 0 to 1.
+- `fallback?: boolean` defaults to `true`. With `false`, the renderer returns `undefined` if WebGL2 is unavailable.
+- `background?: (seconds: number) => void` runs after clearing and before drawing foreground particles. It receives simulation time in seconds. A clear without a frame skips this callback.
+
+### GPU cloud options
+
+Both `gpu(options)` and `createGPUCloud({ canvas, ...options })` accept these settings. Distances use canvas bitmap pixels. A canvas with two bitmap pixels per CSS pixel needs twice the speed for the same visible movement.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `count` | `10_000` | Integer from 0 to 1,000,000, separate from the ordinary particle limit. |
+| `seed` | `1` | Starting value for repeatable positions, sizes, and speeds. |
+| `speed` | `70` | Upward speed in pixels per second. Use a negative value for falling dots. |
+| `wind` | `15` | Horizontal speed in pixels per second. Positive moves right. |
+| `gravity` | `0` | Downward acceleration in pixels per second squared. |
+| `lifetime` | `5` | Positive number of seconds before the cloud repeats. |
+| `size` | `3` | Positive base diameter in pixels. Each dot varies in size and speed. |
+| `color` | `"#ffffff"` | One color for all dots. |
+
+`createGPUCloud` returns `undefined` without WebGL2. Otherwise it returns a `GPUCloud` with `render(seconds)`, `clear()`, and `destroy()`. It does not start a timer or resize the canvas.
+
+### Drawing cache
+
+The atlas stores small drawings together on up to four 1024 × 1024 bitmap pages. A full cache replaces the least recently used page. Oversized drawings scale down to fit. `atlasUsage()` returns the fraction of the total pixel budget occupied, including padding. `clearAtlas()` drops the shared cache and active effects refill it on demand.
+
+### Custom painters
+
+A custom renderer creates one painter for the canvas or returns `undefined` if it cannot draw.
 
 ```ts
 type Renderer = (canvas: HTMLCanvasElement) => Painter | undefined;
 
 interface Painter {
-  begin(width: number, height: number): void;
-  draw(p: Particle, look: Look, a: number, b: number, c: number, d: number, x: number, y: number, ratio: number): void;
-  end(): void;
   readonly limit: number;
+  readonly drawCalls?: number;
+  readonly atlasUsage?: number;
+  begin(width: number, height: number, simulationSeconds?: number): void;
+  draw(
+    p: Particle, look: Look,
+    a: number, b: number, c: number, d: number,
+    x: number, y: number, ratio: number
+  ): void;
+  end(): void;
+  dispose?(): void;
 }
 ```
 
-A renderer makes a painter for a canvas, or returns `undefined` when the canvas cannot do it. The engine works out each particle's look and its matrix: `a`, `b`, `c`, `d` map the particle's own CSS px to device px, and `x`, `y` is its center in device px. The painter only paints. Pass a renderer as the `renderer` option.
+`begin` receives bitmap dimensions in device pixels and clears the previous frame. For each visible piece, `draw` receives the same six transform values as Canvas 2D’s `setTransform`. They map local CSS pixels to device pixels. `ratio` gives the device pixels per CSS pixel. `end` finishes the frame.
+
+When `simulationSeconds` is missing, clear the surface without drawing a background. The engine calls `dispose` when the surface closes. Release any buffers, textures, and event listeners there. Avoid retaining the reusable particle and look objects.
+
+For diagnostics, report the number of drawing commands in the frame as `drawCalls` and the occupied fraction of the cache as `atlasUsage`.
 
 ## seeded
 
 ```ts
-function seeded(seed: number): () => number;
+import { seeded } from "hurrah";
+
+const first = seeded(42);
+const replay = seeded(42);
+console.log(first() === replay()); // true
 ```
 
-A small seeded random source (mulberry32). The same seed gives the same numbers in the same order. The `seed` option uses it.
+`seeded(seed: number)` returns a function that produces numbers from 0 inclusive to 1 exclusive. Each call advances its own sequence. A burst’s `seed` option uses this generator for launch choices.

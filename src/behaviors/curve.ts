@@ -13,7 +13,7 @@ export function at(stops: readonly number[], t: number): number {
     return stops[0] ?? 1;
   }
   const position = t * last;
-  const index = Math.min(last - 1, Math.floor(position));
+  const index = Math.max(0, Math.min(last - 1, Math.floor(position)));
   const from = stops[index]!;
   return from + (stops[index + 1]! - from) * (position - index);
 }

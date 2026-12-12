@@ -1,51 +1,99 @@
 ---
-title: WebGL renderer
-description: Draw tens of thousands of particles with WebGL2, and when the 2D canvas is the better choice.
+title: "Draw with WebGL"
+description: "Draw dense bursts, add a background of drifting dots, and replay a cloud at a specific time. Learn what changes when the browser falls back to Canvas 2D."
 ---
 
-The 2D canvas holds up to 5,000 particles. For snowstorms, galaxies and other big effects, draw with WebGL2. It holds up to 50,000 particles.
+## Compare the renderers
+
+For a burst with thousands of similar shapes, try `renderer: webgl`. It groups many pieces into one drawing command. Try increasing the count below and check how quickly the rest of the page responds.
 
 <Demo id="webgl" height={320} />
 
-```ts
-import { burst, webgl } from "hurrah";
+| Feature | Canvas 2D | WebGL2 |
+| --- | --- | --- |
+| Maximum ordinary particles per canvas | 5,000 | 50,000 |
+| Built-in trails and ribbons | Lines and polygons | Strips drawn in batches |
+| Custom behavior drawing | `under` | `segments` |
+| Custom shape drawing | Redrawn each frame | Cached image |
+| Blend modes | Canvas modes | Normal and additive glow |
+| Blur | Canvas filter where supported | Approximate, inside the cached image |
 
-burst({ from: button, renderer: webgl, count: 8000, spread: 360 });
+Motion, behaviors, and collisions for ordinary particles still run on the CPU. [Measure the cost](/guides/performance) before raising the count. For a large background of simple dots, [run their motion on the GPU](#add-a-cloud-behind-a-burst).
+
+## Choose the renderer on the first call
+
+Give the canvas a visible CSS size. The first call selects its drawing context for the canvas’s lifetime. An automatic overlay keeps its renderer until the overlay is removed. For a [sequence](/reference/sequence), pass `renderer: webgl` to the sequence itself and use the same canvas for its beats.
+
+```ts
+import { burst, circle, trail, webgl } from "hurrah";
+
+export function starfield(canvas: HTMLCanvasElement) {
+  return burst({
+    canvas,
+    renderer: webgl,
+    count: 1200,
+    shapes: [circle({ size: [1, 3], flip: false })],
+    behaviors: [trail({ length: 5 })],
+    spread: 360, gravity: 0, sway: 0,
+  });
+}
 ```
 
-The `blizzard` preset uses it: `const storm = blizzard(); storm.stop();`.
+If WebGL2 is unavailable, `webgl` tries Canvas 2D with its lower limit. For a WebGL-only effect, use `createWebGL({ fallback: false })`. If an active canvas temporarily loses its WebGL context, drawing pauses and the renderer rebuilds its resources when the context returns.
 
-## How it works
+WebGL reuses the same silhouette for circles, rectangles, and paths without fixed part colors. It applies the color, brightness, and temperature to each piece as it draws. Use the default Canvas 2D renderer when a custom shape changes its outline with age. For images hosted elsewhere, follow the [image checklist](/guides/troubleshooting).
 
-Each particle is one textured square. Up to 4,096 particles go to the GPU in one draw call. Shapes are drawn once per color and size into a shared bitmap, the atlas, and the GPU copies from it. Images and sprites are their own textures.
+## Add a cloud behind a burst
 
-## Measured
+Use `gpu()` to place drifting dots behind ordinary particles. The graphics processor calculates each dot’s position from its ID, the seed, and elapsed simulation time. The dots wrap at the edges and fade in and out.
 
-At 4× CPU slowdown in headless Chrome (`bun run bench`), main-thread time per frame:
+```ts
+import { burst, gpu, ribbon } from "hurrah";
 
-| Particles | 2D canvas | WebGL |
-| --- | --- | --- |
-| 5,000 | 12.3 ms | 4.3 ms |
-| 20,000 | over the limit | 17 ms (56 fps) |
-| 50,000 | over the limit | 62 ms (16 fps) |
+export function celebrate(canvas: HTMLCanvasElement) {
+  return burst({
+    canvas,
+    renderer: gpu({ count: 20_000, color: "#77cfff", speed: 30, seed: 7 }),
+    shapes: [ribbon({ length: 60 })],
+    count: 30,
+  });
+}
+```
 
-On a slow phone, about 20,000 is the most that stays smooth. At 50,000, the physics, not the drawing, takes the time.
+The cloud follows the scene clock and clears when the scene ends. Its dots have their own count and share one color. They do not participate in behaviors, collisions, or particle events. On a browser without WebGL2 the ribbons still draw in Canvas 2D and the cloud is omitted.
 
-## What it does not draw
+## Replay a cloud at any time
 
-WebGL draws squares from bitmaps, so some effects need the 2D canvas:
+For a background independent of a burst, give `createGPUCloud` its own canvas. Set the bitmap dimensions yourself. This example draws a single frame and returns the controls for a slider or animation loop.
 
-- `trail()` and `ribbon()` draw lines and strips with the 2D context. WebGL skips them.
-- A shape whose look changes with its age shows its first look, because it is drawn into the atlas once.
-- `glow()` works. Other blend modes draw as normal.
-- An image from another origin needs CORS headers (`Access-Control-Allow-Origin`). WebGL may not read one without them, so its particles are skipped and the console says why. The 2D canvas draws it either way.
+```ts
+import { createGPUCloud } from "hurrah";
 
-## One renderer per canvas
+export function preview(canvas: HTMLCanvasElement) {
+  canvas.width = 960;
+  canvas.height = 540;
+  const cloud = createGPUCloud({ canvas, seed: 42, lifetime: 8, wind: 40 });
+  if (!cloud) return; // WebGL2 is unavailable
+  cloud.render(2.5);
+  return cloud;
+}
+```
 
-A canvas keeps the renderer it was first drawn with. The page overlay keeps its renderer while particles are on it. When the overlay is empty, the next burst makes a new one with its own renderer. To mix the two renderers at the same time, draw WebGL effects on a `canvas` of your own.
+Call `render(seconds)` whenever the playhead moves. With the same settings, size, and time, moving backward gives the same positions as moving forward. `clear()` erases the frame and `destroy()` releases the resources and event listeners. Stop any animation loop you started before destroying the cloud. See [cloud options](/reference/constants#gpu-cloud-options) for units and defaults.
 
-If the browser has no WebGL2, bursts with `renderer: webgl` draw nothing, the same as on a server.
+## Customize the color of each pixel
 
-## Why the 2D canvas does not use the atlas for shapes
+Pass a short GLSL function body to `createWebGL`. This example swaps red and blue and fades the lower edge of each shape.
 
-Copying bitmaps sounds faster than drawing paths, so we measured it. In Chrome, copying is slower for small vector shapes: 5,000 hearts took 9.5 ms a frame as paths and 13.4 ms from the atlas (60 against 42 fps), and strips and dots were no faster. The 2D canvas uses the atlas only for `text()`, because drawing text is slow.
+```ts
+import { burst, createWebGL } from "hurrah";
+
+const renderer = createWebGL({
+  fragment: "return pixel.bgra * (1.0 - smoothstep(0.7, 1.0, point.y));",
+});
+void burst({ renderer });
+```
+
+`point` runs from 0 to 1 across the local image on each axis. `pixel` already includes the tint and opacity. Return a four-channel color with RGB multiplied by alpha. Multiplying all four channels by the same fade factor keeps transparent edges clean.
+
+Use trusted shader code only. A shader compilation error stops setup. The Canvas 2D fallback handles missing WebGL2 support and skips custom shaders.

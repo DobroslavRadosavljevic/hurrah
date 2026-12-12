@@ -1,50 +1,81 @@
 ---
-title: Start shapes
-description: Start particles on a ring, a line, an element's outline, or the pixels of a word.
+title: "Place the first particles"
+description: "Launch from a circle, line, element border, word, or custom pattern. Use a spawner to choose a different position and direction for each piece."
 ---
 
-`from` can be a spawner: a function that returns where each particle starts and, if you want, its own direction. The burst's `spread` then fans around that direction.
+A shape draws one particle. A **spawner** chooses a starting point for each particle. Pass it as `from` on a burst or stream.
 
-## Ring
+## Expand a circle
 
-`ring(center, radius, { outward })` starts particles on a circle and throws each one straight out. With `spread: 0`, the ring grows as one clean circle.
+`ring(button, 40)` places pieces 40 pixels from the button’s center. Set `spread: 0` to send them straight outward.
 
 <Demo id="ring" />
 
-## Line
+For a circle that starts at a single point, use [even directions](/guides/bursts) instead.
 
-`line(a, b, { angle })` starts particles anywhere on a line: a curtain, a ground line, the edge of a progress bar.
+## Draw a curtain
+
+`line` chooses a random position between two points. Give both endpoints the same y coordinate for a horizontal edge.
 
 <Demo id="line" />
 
-## Outline
+## Trace a border
 
-`outline(element, { outward })` starts particles on the edge of an element's box. Each one leaves away from its side.
+`outline` samples the four sides of an element’s bounding rectangle. Pass `{ outward: false }` to make every side use the same launch angle.
 
 <Demo id="outline" />
 
-## The pixels of a word or a picture
+## Lay out a grid
 
-`sample(source, { box, gap, font })` finds the solid pixels of a text or an image, laid out in a box. Use it as `from` to make particles appear in that shape. Give it to `form()` to fly particles into it and morph to the next shape. See [Form shapes and morph](/guides/motion#form-shapes-and-morph).
+Each new piece starts at the center of the next cell, moving left to right and then down. Match the count to the number of cells to cover the rectangle once.
 
 ```ts
-const logo = sample(logoImage, { box: header, gap: 4 });
-burst({ from: logo, count: logo.points.length / 2, speed: 0.05, gravity: 0 });
+import { burst, grid } from "hurrah";
+
+export function liftTiles(panel: Element) {
+  return burst({
+    from: grid(panel, { columns: 12, rows: 5 }),
+    count: 60, emit: 0, speed: 0.1, angle: 90, spread: 0,
+  });
+}
 ```
 
-## Your own spawner
+For random positions across the panel, use `box(panel)`. To launch from the top edge only, use `surface(panel, "top")`. See [all spawners](/reference/spawners) for paths, spirals, polygons, and pointer tracking.
 
-A spawner gets a random source, the particle's index, and the canvas's place in the viewport. It returns `{ x, y, angle? }`.
+## Break a word into dots
+
+```ts
+import { burst, circle, sample } from "hurrah";
+
+export async function scatterWord(heading: Element) {
+  await document.fonts.ready;
+  const word = sample("GO", { box: heading, gap: 5 });
+  await burst({
+    from: word, count: word.points.length / 2,
+    shapes: [circle({ size: 4, flip: false })],
+    emit: 0, speed: 0.05, spread: 360, gravity: 0.2, sway: 0,
+  });
+}
+```
+
+Each point uses two numbers, x and y. A smaller `gap` gives more detail. Use a positive whole number. Call `sample` again after a layout change.
+
+A string always means text here. For a picture, pass a decoded image with a transparent background. Use `colors: true` to preserve the original pixel colors. The [transformation helpers](/guides/transformations) can scatter, assemble, or morph a sample for you.
+
+## Write a spawner
+
+This one alternates between two columns. It uses the random function supplied by hurrah so a fixed seed repeats the heights.
 
 ```ts
 import { burst, type Spawner } from "hurrah";
 
-const spiral: Spawner = (random, index) => {
-  const turn = index * 0.3;
-  return { x: 300 + Math.cos(turn) * index, y: 300 + Math.sin(turn) * index, angle: (turn * 180) / Math.PI };
-};
+const columns: Spawner = (random, index) => ({
+  x: index % 2 === 0 ? 40 : 200,
+  y: 60 + random() * 100,
+  angle: index % 2 === 0 ? 0 : 180,
+});
 
-burst({ from: spiral, count: 120, spread: 0, speed: 0.3 });
+await burst({ from: columns, spread: 10, speed: 0.4 });
 ```
 
-A spawner is called each time a particle is made, so it can move over time.
+Use [canvas coordinates](/reference/spawners) when you calculate positions from page elements.

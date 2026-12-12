@@ -8,7 +8,22 @@
 [js]
 # The package's public entries: `exports` points at `dist/` (built by tsdown), so the sources
 # that become those files are named here.
-entry = ["src/index.ts", "src/presets/*.ts"]
+entry = [
+  "src/index.ts",
+  "src/physics.ts",
+  "src/interaction.ts",
+  "src/easing.ts",
+  "src/webgl.ts",
+  "src/gpu.ts",
+  "src/debug.ts",
+  "src/export.ts",
+  "src/react.ts",
+  "src/assets.ts",
+  "src/spawners.ts",
+  "src/transformations.ts",
+  "src/scene.ts",
+  "src/presets/*.ts",
+]
 ignore-binaries = [
   { name = "agent-browser", reason = "The browser scripts (api-check, bench, trace) drive the globally installed agent-browser CLI; it is no npm dependency." },
 ]

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="title">
+  <title id="title">hurrah — A particle engine for the web</title>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="440" rx="28"/></clipPath>
+    <path id="glint" d="M0 -34Q4 -6 28 0Q4 5 0 34Q-5 5 -28 0Q-5 -6 0 -34"/>
+    <path id="h" d="M0 0H26V43Q36 30 55 30C75 30 86 43 86 65V116H60V70Q60 52 45 52Q26 52 26 74V116H0Z"/>
+    <path id="r" d="M0 32H25V48Q34 28 57 31V56C38 53 26 61 26 81V116H0Z"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="440" fill="#FFF9F1"/>
+    <!-- Paper streamers -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M-23 384C39 362 157 204 91 200C24 196 104 360 202 268" stroke="#7900FF" stroke-width="16"/>
+      <path d="M65 229Q65 201 91 200Q118 200 102 240" stroke="#A469FF" stroke-width="16"/>
+      <path d="M1215 50C1118 57 1055 211 1120 198C1180 186 1082 46 1000 135" stroke="#FF354B" stroke-width="16"/>
+      <path d="M1142 166Q1145 193 1120 198Q1097 203 1101 173" stroke="#FF8793" stroke-width="16"/>
+      <path d="M-14 40Q94 5 183 131M1210 398Q1095 429 1009 322" stroke="#C1ADC8" stroke-width="3" stroke-dasharray="4 11"/>
+    </g>
+    <g fill="#FFBE00">
+      <use xlink:href="#glint" transform="translate(179 124) rotate(-17) scale(1.09)"/>
+      <circle cx="61" cy="128" r="7"/><circle cx="291" cy="304" r="6"/>
+      <rect x="202" y="350" width="20" height="49" rx="4" transform="rotate(32 212 375)"/>
+      <path d="M1161 267l35 18-12 22-35-18z"/>
+      <circle cx="983" cy="213" r="10"/><circle cx="942" cy="39" r="6"/>
+    </g>
+    <g fill="#00C9AD">
+      <path d="M34 22l20-13 25 37-21 13zM251 204l25-17 10 14-26 16z"/>
+      <circle cx="158" cy="329" r="8"/><circle cx="1095" cy="39" r="9"/>
+      <use xlink:href="#glint" transform="translate(1004 320) rotate(13) scale(1.25)"/>
+      <rect x="1102" y="373" width="18" height="46" rx="5" transform="rotate(-32 1111 396)"/>
+    </g>
+    <g fill="#FF354B">
+      <circle cx="183" cy="223" r="10"/><circle cx="72" cy="401" r="6"/>
+      <path d="M277 55l39-20 8 18-39 18zM1030 258l34-14 6 16-34 14z"/>
+      <circle cx="936" cy="378" r="7"/><circle cx="1133" cy="334" r="5"/>
+      <use xlink:href="#glint" transform="translate(381 363) rotate(14) scale(.5)"/>
+    </g>
+    <g fill="#7900FF">
+      <circle cx="233" cy="81" r="5"/><circle cx="312" cy="398" r="8"/>
+      <path d="M967 68l17-10 15 27-16 10zM1082 291l18-11 20 32-19 10z"/>
+      <use xlink:href="#glint" transform="translate(850 75) rotate(-15) scale(.57)"/>
+      <circle cx="1176" cy="132" r="6"/><circle cx="911" cy="289" r="4"/>
+    </g>
+    <!-- The hurrah mark -->
+    <g transform="translate(288 122) scale(1.12)">
+  <path id="smile" fill="#7900FF" d="M10 90.5C4.3 78.9 20.8 70.1 27.8 80.8C43.8 107.1 80.2 105.5 97.4 78.9C104.6 67.5 121.9 77.3 115.1 89.2C91.8 130.3 33 131.5 10 90.5Z"/>
+  <path id="spark" fill="#FF354B" d="M67.5 9.2C68.6 6.3 72.9 7.3 72.3 10.6C69.1 27.4 74.4 35.4 87.6 41.5C90.5 42.8 89.6 46.5 86.6 46.4C69.5 46.2 60.2 54.9 53.6 69.3C52.2 72.4 48 71 48.9 67.7C54.2 51.8 49.5 43.1 36.7 36.6C34 35.3 34.9 31.9 37.6 31.8C53.8 31.1 62.3 23.1 67.5 9.2Z"/>
+  <circle id="purple-dot" fill="#7900FF" cx="27" cy="28" r="6.2"/>
+  <path id="gold-dash" fill="#FFBE00" d="M14.2 59.6A8 8 0 1 1 26 48.9L40.1 67A6.5 6.5 0 0 1 30.5 75.7Z"/>
+  <circle id="gold-dot" fill="#FFBE00" cx="78" cy="73.2" r="5.9"/>
+  <path id="mint-dash" fill="#00D4B5" d="M86.5 56.9L102.7 40A7.7 7.7 0 1 1 113.6 50.9L95.8 66.3A6.6 6.6 0 0 1 86.5 56.9Z"/>
+    </g>
+    <g fill="#201833" transform="translate(446 131) scale(.94)">
+      <use xlink:href="#h"/>
+      <path d="M96 32H122V78Q122 96 137 96Q156 96 156 74V32H182V116H157V105Q146 118 128 118C107 118 96 105 96 83Z"/>
+      <use xlink:href="#r" x="194"/>
+      <use xlink:href="#r" x="258"/>
+      <path fill-rule="evenodd" d="M382 32H407V116H382V106Q373 118 355 118C331 118 316 99 316 74S332 30 355 30Q373 30 382 42ZM362 52C335 52 335 96 362 96C389 96 389 52 362 52Z"/>
+      <use xlink:href="#h" x="419"/>
+    </g>
+    <text x="600" y="307" font-family="Arial, Helvetica, sans-serif" font-size="32" fill="#473F55" text-anchor="middle" letter-spacing=".15">A particle engine for the web</text>
+  </g>
+</svg>

@@ -1,43 +1,96 @@
 ---
-title: Types
-description: "Particle, Shape, Behavior, Look, Spawner and the other types."
+title: "TypeScript types"
+description: "Find the objects used to create particles, draw them, and write behavior hooks. Check which values the engine reuses between frames."
 ---
+
+Import these types with `import type` from `"hurrah"`. For effect configuration, see [BurstOptions and EmitOptions](/reference/burst), [StreamOptions](/reference/stream), and [Beat](/reference/sequence).
 
 ## Particle
 
-The engine changes a particle in place each step. A shape's `draw` reads `w`, `h`, `color`, `age` and `life`. The other fields are physics state.
+The engine mutates particles during flight and recycles them afterward. Read fields during a callback. Save individual values for later use.
 
-<AutoTypeTable path="../src/types.ts" name="Particle" />
+| Fields | Meaning |
+| --- | --- |
+| `x`, `y`, `px`, `py` | Current and previous positions in local CSS pixels |
+| `vx`, `vy`, `gravity`, `wind`, `drag` | Speed per step, actual accelerations per step squared, and speed retention |
+| `angle`, `spin` | Current rotation in radians and change per step |
+| `flip`, `roll`, `flipSpeed`, `rollSpeed`, `shade` | Two tilt angles, their rates, and shading strength |
+| `sway`, `swaySpeed`, `swayWidth` | Oscillation phase, phase change, and maximum sideways displacement per step |
+| `age`, `life`, `fade` | Seconds since launch, total lifetime, and final fade. A negative age means waiting. |
+| `w`, `h`, `scale`, `color` | Base dimensions, size multiplier, and resolved base color |
+| `seed`, `page`, `depth` | Per-particle random fraction, page anchoring flag, and draw layer |
+| `shape`, `behaviors`, `state` | Drawing instructions, ordered hooks, and optional shared record for per-particle data |
 
 ## Shape
 
-<AutoTypeTable path="../src/types.ts" name="Shape" />
+Use [ShapeOptions](/reference/shapes#shapeoptions) for shared settings. A custom `Shape` can also supply `tint`, `draw`, or `picture`.
+
+```ts
+type Cell = {
+  source: CanvasImageSource;
+  x: number; y: number; width: number; height: number;
+  padX: number; padY: number;
+};
+```
+
+`draw(context, particle)` receives a centered Canvas 2D context. `picture(particle, color, drawn)` receives the current color and device-pixel width. Return a `Cell` to copy a bitmap region or `undefined` while it loads.
+
+`padX` and `padY` express transparent margins as fractions of the shape dimensions. Use zeros for an unpadded image. A shape with `tint: false` can reuse cached artwork across colors.
 
 ## Behavior
 
-<AutoTypeTable path="../src/types.ts" name="Behavior" />
+```ts
+interface Behavior {
+  init?(p: Particle): void;
+  step?(p: Particle, width: number, height: number): boolean | void;
+  event?(p: Particle, name: string, detail?: ParticleEvent): void;
+  dispose?(p: Particle): void;
+  segments?: NonNullable<import("hurrah").Behavior["segments"]>;
+  look?(p: Particle, look: Look): void;
+  under?(ctx: CanvasRenderingContext2D, p: Particle, look: Look, ratio: number): void;
+}
+```
+
+`init` runs at creation. Each active step applies physics, then effect hooks, shape hooks, and matching fields. A `false` step result ends the particle early. Signals invoke `event` as they occur. Use `dispose` for cleanup on removal, including cancellation. The optional `segments` hook draws lines in WebGL.
+
+Before drawing, `look` hooks run in the same order. Canvas 2D then calls `under` in device pixels before drawing the particle. [Write a behavior](/guides/custom-behaviors).
 
 ## Look
 
 ```ts
-type Look = { alpha: number; scale: number; color: string; blend: GlobalCompositeOperation };
+type Look = {
+  alpha: number;
+  scale: number;
+  color: string;
+  blend: GlobalCompositeOperation;
+  rotation?: number;
+  scaleX?: number;
+  scaleY?: number;
+  skewX?: number;
+  skewY?: number;
+  brightness?: number;
+  blur?: number;
+  temperature?: number;
+};
 ```
 
-How a particle looks on this frame. The engine fills it, each behavior's `look` may change it, then the engine draws. One object is reused for every particle.
+Every draw starts with the current fade, scale 1, the base color, and `"source-over"` blending. Axis scales and brightness also start at 1. Rotation and skew use radians here, while [over](/reference/behaviors#keyframes-and-easing) takes degrees. Angles, blur, and temperature start at zero. Modify the object in place. It belongs to the next particle as soon as drawing moves on.
 
 ## Spawner
 
 ```ts
-type SpawnPoint = { x: number; y: number; angle?: number };
+type SpawnPoint = { x: number; y: number; angle?: number; color?: string };
 type Spawner = (random: () => number, index: number, offset: { x: number; y: number }) => SpawnPoint;
 ```
 
-`offset` is where the canvas sits in the viewport: `0, 0` for the page overlay. A spawner that measures an element subtracts it.
+`index` starts at zero and advances across a stream. Subtract `offset` from viewport positions to get local coordinates. The overlay offset is zero. [Built-in spawners](/reference/spawners) handle this conversion for elements.
 
 ## Area, Origin and Range
 
 ```ts
-type Area = { x: number; y: number; width?: number; height?: number };
+type Area = Readonly<{ x: number; y: number; width?: number; height?: number }>;
 type Origin = Element | Area | Spawner;
 type Range = number | readonly [min: number, max: number];
 ```
+
+Positive dimensions sample a box from its top left. An omitted or zero dimension adds up to four pixels of random variation along that axis. Use a spawner for an exact point. A range selects one value per piece.

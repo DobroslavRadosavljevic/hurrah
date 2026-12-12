@@ -1,53 +1,62 @@
 ---
-title: Canvas and layers
-description: Draw on the page overlay or your own canvas, follow the scroll, set the draw order, and stop bursts.
+title: "Canvas and layers"
+description: "Draw across the viewport or inside a component, and control what moves when the page scrolls. Choose the right layer and cancel effects on removal."
 ---
 
-## The page overlay
+## Use the automatic overlay
 
-By default, the first burst adds one fixed canvas over the viewport. Every burst and stream shares it. The canvas is hidden from screen readers and never takes a click. When the last particle is gone, the canvas, its observer and its frame loop are removed. An idle page holds nothing.
+With no `canvas` option, hurrah creates a fixed layer over the page. Bursts and streams share that layer until it becomes idle. The first call selects its `renderer` and `zIndex`.
 
-`zIndex` sets the overlay's layer. The default is the top layer, `2147483647`.
+| Goal | Setting |
+| --- | --- |
+| Keep pieces in the same part of the screen while scrolling | `anchor: "viewport"` (default) |
+| Move existing pieces with the document | `anchor: "page"` |
+| Launch new pieces from a moving element | `from: element, follow: true` on a stream |
+| Put one burst above another on the same canvas | Give it a higher `depth` |
+| Place the overlay below another page layer | Set `zIndex` when creating the overlay |
 
-## Your own canvas
+Page anchoring follows window scroll. For a scrolling panel, place a canvas in its content.
 
-Pass `canvas` to draw into your own canvas element. The particles stay inside it. Points are then in the canvas's own CSS px. Every demo on these pages draws into its own canvas.
+## Clip an effect to a card
 
-```ts
-burst({ canvas: cardCanvas, from: { x: 120, y: 80 } });
+Give the card a size and let CSS size the canvas. Set `pointer-events: none` so the button stays clickable.
+
+```html
+<section style="position: relative; min-height: 240px">
+  <canvas id="paper" aria-hidden="true"
+    style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <button id="cheer" type="button">Cheer</button>
+</section>
 ```
 
-The engine sizes the canvas bitmap to its box with a `ResizeObserver`, at up to 2 device pixels per CSS px.
+```js
+import { burst } from "hurrah";
 
-## Follow the page scroll
-
-On the overlay, particles stay where they are on the screen. With `anchor: "page"`, they move with the page when it scrolls, so they stay by the element that fired them.
-
-```ts
-burst({ from: button, anchor: "page" });
+const canvas = document.querySelector("#paper");
+const button = document.querySelector("#cheer");
+if (canvas instanceof HTMLCanvasElement && button) {
+  button.addEventListener("click", () => {
+    void burst({ canvas, from: button, angle: -60, speed: 0.5 });
+  });
+}
 ```
 
-## Draw order
+hurrah measures the button relative to the canvas. A point like `{ x: 20, y: 30 }` starts 20 CSS pixels right and 30 down from the canvas corner.
 
-`depth` sets the draw order. Particles with a higher depth draw on top. Inside one depth, newer particles draw on top of older ones. The order never jumps while particles fly.
+Keep this canvas dedicated to particles. The engine resizes its bitmap and clears it each frame. Your element stays in the document after the effect ends.
 
-```ts
-burst({ depth: 1, shapes: [path(STAR)] }); // stars on top
-burst({ depth: 0 }); // confetti below
-```
-
-## Stop bursts
-
-Pass an `AbortSignal` to stop one burst. Its particles go on the next frame and its promise resolves.
+## Cancel a component’s effects
 
 ```ts
-const controller = new AbortController();
-burst({ signal: controller.signal });
-controller.abort();
+import { burst, stream } from "hurrah";
+
+export function decorate(canvas: HTMLCanvasElement) {
+  const controller = new AbortController();
+  const options = { canvas, signal: controller.signal };
+  void burst({ ...options, depth: 1 });
+  stream({ ...options, rate: 12, depth: 0 });
+  return () => controller.abort();
+}
 ```
 
-`clear()` stops everything on every canvas.
-
-## Limits
-
-One canvas holds at most `LIMIT` (5,000) particles at once. When a canvas is full, a burst skips the rest. It never freezes the page.
+Call the returned function when the component leaves the page. Create a fresh controller for the next run. See [stream cleanup](/guides/streams).

@@ -1,45 +1,68 @@
 ---
-title: Behaviors
-description: Every built-in behavior and its options.
+title: "Behavior options"
+description: "Check the arguments and defaults for appearance, forces, collisions, interactions, and shared fields. Choose when each hook should run."
 ---
 
-Each behavior is a function that returns a [Behavior](/reference/types#behavior). Pass it in `behaviors` on a burst, a stream or a shape.
+Each helper below returns a [Behavior](/reference/types#behavior). Add it to `behaviors` on a burst, stream, or shape. Options inside an object are optional unless marked required.
 
 ## Looks
 
-| Behavior | Options |
+| Helper | Settings and defaults |
 | --- | --- |
-| `over({ alpha, size, color, ease })` | Stops spread evenly from birth to death: opacity, size, CSS colors (`var()` too); `ease` bends time |
-| `fadeIn(seconds = 0.25)` | Fade-in time |
-| `twinkle({ speed = 3, depth = 0.7 })` | Flickers a second; how far it dims, 0 to 1 |
-| `glow()` | none |
-| `trail({ length = 10, width = 0.6, alpha = 0.5 })` | Places kept; width as a share of the particle; opacity |
-| `align({ offset = 0 })` | Degrees to turn the shape first |
+| `over(options)` | Requires an `OverOptions` object. Arrays `alpha` and `size` multiply opacity and scale. `color` replaces color. `ease(t)` maps lifetime progress from 0 to 1, linearly by default. |
+| `fadeIn(seconds)` | Starts transparent and reaches full opacity after 0.25 seconds by default. |
+| `twinkle(options)` | `speed: 3` cycles per second. `depth: 0.7` removes up to 70% of opacity. |
+| `glow()` | Sets additive blending, called `"lighter"` in Canvas 2D. |
+| `trail(options)` | Saves `length: 10` positions. `width: 0.6` multiplies particle width. `alpha: 0.5` multiplies opacity. Canvas 2D only. |
+| `align(options)` | Faces the direction of motion with `offset: 0` degrees. |
+
+## Keyframes and easing
+
+Each property in `over` accepts a nonempty list of evenly spaced values or a list of `[time, value]` pairs. Times are fractions of a particle’s life, strictly increasing within 0 to 1. Timed lists hold their first and last values outside their specified interval. See [visual examples](/guides/looks).
+
+| Property | Meaning |
+| --- | --- |
+| `alpha`, `opacity` | Multiply the built-in fade. If both are present, `alpha` wins. |
+| `size`, `scaleX`, `scaleY` | Multiply both dimensions, width alone, or height alone. `stretch` is an alias for `scaleX`. |
+| `rotation`, `skewX`, `skewY` | Add angles in degrees. |
+| `color` | Replace the particle color. CSS variables resolve at the document root. |
+| `brightness`, `blur`, `temperature` | Brightness multiplier, blur in CSS pixels, and tint from −1 (cool) to 1 (warm). Neutral values are 1, 0, and 0. |
+| `gravity`, `wind`, `drag` | Replace the corresponding [motion settings](/reference/burst#physics) during flight. |
+| `speed` | Set speed along the current heading in CSS pixels per simulation step. Give the particle an initial launch direction and nonzero speed. |
+
+`ease` changes the progress used by every list in that call. Pass a function or one of `"linear"` (default), `"easeOut"`, `"easeOutCubic"`, `"easeInOut"`, `"elastic"`, `"spring"`, or `"bounce"`. Spring and elastic easing can carry evenly spaced numeric values past their endpoints. Use separate calls for different easing curves.
+
+Import the functions from `hurrah/easing` or use the `easing` object from `hurrah`. At the package root, the spring curve is `springEase`. The name `spring` there refers to a physics behavior.
 
 ## Forces
 
-| Behavior | Options |
+Distances use CSS pixels. Acceleration changes velocity each 1/60-second step. See [target formats](/reference/world).
+
+| Helper | Settings and defaults |
 | --- | --- |
-| `turbulence({ strength = 0.12, scale = 0.008 })` | Push in px a step²; gust width (smaller is wider) |
-| `attract(target, { strength = 0.6, radius = 14, absorb = true })` | Pull; arrive distance; end on arrival |
-| `repel(target = "pointer", { radius = 120, strength = 1.4 })` | Reach; push |
-| `vortex(target, { strength = 0.5, pull = 0 })` | Swirl (positive is counterclockwise); pull in |
-| `wind({ x = 0.1, y = 0, gusts = 0.6 })` | Push in px a step²; gust depth, 0 to 1. Best as a `field()` |
-| `form(shapes, { hold = 1.6, then = "scatter", strength = 0.06, damping = 0.82 })` | Shapes from `sample()`; seconds per shape; `"scatter"` or `"stay"` after the last; spring; share of speed kept each step |
+| `turbulence(options)` | `strength: 0.12` controls acceleration. Lower `scale` from `0.008` to broaden gusts. |
+| `wind(options)` | `x: 0.1`, `y: 0` set acceleration. `gusts: 0.6` varies it over time. Zero removes the variation over time. |
+| `attract(target, options)` | `strength: 0.6`, `radius: 14`, `absorb: true`. Set absorption to false to continue past arrival. |
+| `repel(target, options)` | Defaults to `"pointer"`. Push decreases from `strength: 1.4` toward zero at `radius: 120`. |
+| `vortex(target, options)` | `strength: 0.5` sets sideways acceleration. Negate it to reverse direction. `pull: 0` adds no inward force. |
+| `form(samples, options)` | Supply a nonempty array of [samples](/reference/spawners#sample). `FormOptions` defaults to `hold: 1.6` seconds including travel, `strength: 0.06`, `damping: 0.82`, and `then: "scatter"`. Choose `"stay"` to hold the final target. |
 
 ## Collisions
 
-| Behavior | Options |
-| --- | --- |
-| `collide({ with, edges = [], bounce = 0.4, friction = 0.8 })` | Elements hit on every side (an element, a list, or a function); canvas edges (`"floor"`, `"walls"`, `"ceiling"`); share of speed kept on a hit; share of slide, spin and sway kept |
+`collide(options)` accepts `CollideOptions`. Without obstacles or edges it has nothing to hit.
+
+| Key | Default | Accepted values |
+| --- | --- | --- |
+| `with` | None | One element, an iterable of elements, or a function returning that iterable |
+| `edges` | `[]` | Array of `Edge` values from `"floor"`, `"walls"`, and `"ceiling"` |
+| `bounce` | `0.4` | Fraction of perpendicular speed retained after reversal, 0 to 1 |
+| `friction` | `0.8` | Fraction of sliding speed, spin, tumble, and sway retained, 0 to 1 |
 
 ## Events
 
-| Behavior | Options |
-| --- | --- |
-| `on(name, listener)` | Event name; function |
-| `explode(options)` | [ChildOptions](/reference/events#children), or a function of the particle |
-| `pop({ reach = 1 })` | How far a press reaches, times the particle's size (plus 8px) |
+`pop({ reach: 1 })` uses a press radius of half the larger scaled dimension times `reach`, plus 8 CSS pixels. The options object is optional.
+
+`on(name, listener)` listens for a signal. `explode(options)` creates children on death. See [event order and arguments](/reference/events).
 
 ## Fields
 
@@ -47,12 +70,6 @@ Each behavior is a function that returns a [Behavior](/reference/types#behavior)
 function field(behavior: Behavior, options?: { canvas?: HTMLCanvasElement }): () => void;
 ```
 
-Puts a behavior in force on every particle in flight, or on one canvas's. Runs its `step` and `look`, not `init` or `event`. Returns a function that removes it. See [Fields](/guides/motion#fields-forces-on-every-particle).
+Applies `step` and `look` after each particle’s own hooks. It affects all active and future particles unless restricted to one canvas. Call the returned function to unregister it.
 
-## Targets
-
-```ts
-type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
-```
-
-See [World](/reference/world).
+Fields skip `init`, `event`, and `under`. Choose a behavior that works without them, such as `wind`. Keep `trail`, `pop`, and `form` on the particles themselves.

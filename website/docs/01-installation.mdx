@@ -1,36 +1,53 @@
 ---
-title: Installation
-description: Add hurrah to your project and use it with any framework.
+title: "Install hurrah"
+description: "Connect a browser event to hurrah in plain JavaScript, React, Vue, or Svelte. Keep server rendering safe and respect reduced motion."
 ---
 
-## Install the package
+## Add the package
+
+Run this in the project that builds your browser code.
 
 ```package-install
 npm i hurrah
 ```
 
-The package is plain ES modules with TypeScript types. It has no dependencies.
+hurrah ships as ES modules with TypeScript declarations and no runtime dependencies. The examples assume your project resolves package imports.
 
-## Use it
+## Connect a button
 
-Import `burst` and call it from an event handler. Pass the element that fired it as `from`.
+Choose your framework. Each example uses the button as the starting point, even when you click an icon inside it.
 
 <Tabs param="framework">
   <Tab title="JavaScript">
-    ```ts
+    Add this button to the page.
+
+    ```html
+    <button type="button" id="celebrate">Celebrate</button>
+    ```
+
+    Run this module after the button exists.
+
+    ```js
     import { burst } from "hurrah";
 
-    document.querySelector("#save")?.addEventListener("click", (event) => {
-      void burst({ from: event.currentTarget as Element });
+    const button = document.querySelector("#celebrate");
+    button?.addEventListener("click", () => {
+      void burst({ from: button });
     });
     ```
   </Tab>
   <Tab title="React">
     ```tsx
+    "use client";
+
     import { burst } from "hurrah";
 
-    export function SaveButton() {
-      return <button onClick={(event) => void burst({ from: event.currentTarget })}>Save</button>;
+    export function Celebrate() {
+      return (
+        <button type="button" onClick={e => void burst({ from: e.currentTarget })}>
+          Celebrate
+        </button>
+      );
     }
     ```
   </Tab>
@@ -38,10 +55,16 @@ Import `burst` and call it from an event handler. Pass the element that fired it
     ```vue
     <script setup lang="ts">
     import { burst } from "hurrah";
+
+    function celebrate(event: MouseEvent) {
+      if (event.currentTarget instanceof Element) {
+        void burst({ from: event.currentTarget });
+      }
+    }
     </script>
 
     <template>
-      <button @click="(event) => burst({ from: event.currentTarget as Element })">Save</button>
+      <button type="button" @click="celebrate">Celebrate</button>
     </template>
     ```
   </Tab>
@@ -51,19 +74,38 @@ Import `burst` and call it from an event handler. Pass the element that fired it
       import { burst } from "hurrah";
     </script>
 
-    <button onclick={(event) => burst({ from: event.currentTarget })}>Save</button>
+    <button type="button" onclick={e => void burst({ from: e.currentTarget })}>
+      Celebrate
+    </button>
     ```
   </Tab>
 </Tabs>
 
-## Server rendering
+You should see strips and dots rise from the button. The browser handles drawing through Canvas 2D and tracks size changes with `ResizeObserver`.
 
-You can import the package on the server. With no `window`, `burst()`, `stream()` and `sequence()` draw nothing and resolve at once. You do not need a client-only wrapper.
+## Keep page access in the browser
 
-## Browser support
+You can import hurrah during server rendering. Without `window`, `burst()` and `sequence()` finish immediately, and `stream()` returns an already finished stream. Scheduled callbacks never run there.
 
-hurrah uses Canvas 2D, `ResizeObserver`, `Path2D` and `roundRect`. All current versions of Chrome, Edge, Firefox and Safari support them.
+Read elements, call `sample()`, and check motion preferences inside a browser event or after the component mounts. Your own code still runs when you build the options.
 
-## Accessibility
+## Respect motion preferences
 
-The particles are decoration. The canvas is hidden from screen readers and it never takes a click. Tell the reader what happened in words too, for example "€50 sent to Mila".
+The automatic overlay ignores clicks and stays hidden from screen readers. Give people the result of an action in text, even when they skip the animation.
+
+```ts
+import { burst } from "hurrah";
+
+export function showSuccess(button: Element, status: HTMLElement) {
+  status.textContent = "Changes saved";
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    void burst({ from: button });
+  }
+}
+```
+
+Call this after a successful save. Use an element with `role="status"` for the message. Your app decides when to skip motion.
+
+Next, [replace the paper with stars](/quick-start).
+
+For a site-wide policy, call `configure({ reducedMotion: "respect" })` from `hurrah` during startup. When the browser asks for less motion, `respect` skips particle emission and `reduce` scales counts, rates, and lifetimes to one quarter. The default `ignore` keeps the original playback. A [scene](/guides/scenes) can override the policy, and a single effect can override its scene. Call the function returned by `configure` to restore the previous policy.

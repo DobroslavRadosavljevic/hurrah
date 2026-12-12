@@ -1,45 +1,41 @@
 ---
-title: Collisions
-description: Particles that bounce on the floor and the walls, and hit page elements on every side.
+title: "Bounce off surfaces"
+description: "Make particles land on cards, rebound from the floor, or stay within the canvas. Tune how far they rebound and how quickly they stop sliding."
 ---
 
-`collide(options)` makes particles hit things instead of passing through them. One behavior covers the canvas edges and page elements.
+## Add a floor
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `edges` | none | Canvas edges that stop particles: `"floor"`, `"walls"`, `"ceiling"` |
-| `with` | none | Elements particles hit on every side: an element, a list, or a function that returns a list |
-| `bounce` | `0.4` | The share of speed a hit keeps |
-| `friction` | `0.8` | The share of the sliding speed, spin and sway a hit keeps |
-
-## Bounce on the floor
+Particles normally pass the edges of the canvas. Add `collide({ edges: ["floor"] })` to catch them at the bottom.
 
 <Demo id="collide-floor" />
 
-```ts
-burst({ from: button, behaviors: [collide({ edges: ["floor", "walls"], bounce: 0.5 })] });
-```
+Try `bounce: 0` for a soft landing or `0.85` for repeated jumps. A higher `friction` value preserves more sideways speed, so pieces slide farther.
 
-## Hit page elements
-
-Particles land on the top of an element, slide off its sides, and bounce off its bottom and sides.
+## Turn cards into obstacles
 
 <Demo id="collide-card" />
 
 ```ts
-burst({ behaviors: [collide({ with: document.querySelectorAll(".card"), bounce: 0.2, friction: 0.6 })] });
+import { burst, collide } from "hurrah";
+
+const cards = document.querySelectorAll(".card");
+await burst({
+  from: { x: 0, y: 0, width: innerWidth },
+  angle: -90, speed: 0.35,
+  behaviors: [
+    collide({ with: cards, edges: ["floor", "walls"], bounce: 0.25, friction: 0.6 }),
+  ],
+});
 ```
 
-- `collide` checks only the elements you name. It never scans the whole page. Each element is measured once a frame.
-- A particle that starts inside an element can leave it. This lets a burst from a button get out of the button's card. Only a particle that comes in from outside is stopped.
-- To make confetti land on a card, start it above the card. The `pile` preset does this: it drops confetti from the top edge onto the elements you name.
+Only the selected boxes block particles. A piece launched inside a box can escape. To land on a button, start above it.
 
-```ts
-import { pile } from "hurrah/presets/pile";
+For a changing list, declare `cards` with `let`, pass `with: () => cards`, and replace the collection when your UI changes. Keep this function cheap. The engine can call it for each particle on each step.
 
-pile({ on: ".card" });
-```
+## Understand the boundaries
 
-## Events
+Collision checks use the element’s rectangular bounds and half the particle’s larger scaled dimension. Rounded corners, transparent pixels, and rotation do not change the test. Fast pieces can cross a thin obstacle in a single step. Lower `speed` if that happens.
 
-Each hit faster than 1px a step sends `hit`. A hit on a top (an element's top, or the floor) also sends `land`. Use them for sounds. See [Events](/guides/events).
+## React to a landing
+
+Listen for `hit` on any side or `land` on a top surface or floor. Gentle contacts stay silent. A bouncing piece can land several times. See [events and child bursts](/guides/events).

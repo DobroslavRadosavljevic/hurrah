@@ -12,7 +12,6 @@ import {
   SnowflakeIcon,
   SparkleIcon,
 } from "@phosphor-icons/react/ssr";
-import { clear } from "hurrah";
 import type { Area } from "hurrah";
 import { useState } from "react";
 import type { ReactNode, RefObject } from "react";
@@ -24,6 +23,7 @@ import { useFrameStats } from "../lib/frame-stats.ts";
 type Props = {
   entry: Entry;
   target: Target;
+  onStop: () => void;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   onFire: (from?: Element | Area) => void;
@@ -34,7 +34,7 @@ type Props = {
  * weather card), with the button a user would press. A press on the empty stage fires from the
  * pointer. With "Stage canvas" on, the particles draw into the stage's own canvas and stay in it.
  */
-export function Stage({ entry, target, canvasRef, triggerRef, onFire }: Props) {
+export function Stage({ entry, target, canvasRef, triggerRef, onFire, onStop }: Props) {
   return (
     <main
       className="stage"
@@ -45,9 +45,9 @@ export function Stage({ entry, target, canvasRef, triggerRef, onFire }: Props) {
         }
       }}
     >
-      <canvas ref={canvasRef} className="stage-canvas" aria-hidden />
+      <canvas key={entry.name} ref={canvasRef} className="stage-canvas" aria-hidden />
       <p className="stage-hint">
-        {entry.edges ? "This preset starts at the edges." : "Click anywhere on the stage."} Press{" "}
+        {entry.edges ? "This preset chooses where to start." : "Click anywhere on the stage."} Press{" "}
         <kbd>Space</kbd> to fire.
       </p>
       {entry.category === "Celebrate" && (
@@ -59,13 +59,13 @@ export function Stage({ entry, target, canvasRef, triggerRef, onFire }: Props) {
       {(entry.category === "Ambient" || entry.category === "Streams") && (
         <WeatherScene entry={entry} triggerRef={triggerRef} onFire={onFire} />
       )}
-      <StageStats />
+      <StageStats onStop={onStop} />
     </main>
   );
 }
 
 /** The frame numbers of the last or current run, and a Stop that clears every particle. */
-function StageStats() {
+function StageStats({ onStop }: { onStop: () => void }) {
   const stats = useFrameStats();
   return (
     <footer className="stage-stats">
@@ -84,7 +84,7 @@ function StageStats() {
         </>
       )}
       {stats?.running && (
-        <button type="button" className="stop" onClick={clear}>
+        <button type="button" className="stop" onClick={onStop}>
           Stop
         </button>
       )}

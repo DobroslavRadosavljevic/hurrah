@@ -1,17 +1,40 @@
 ---
-title: World
-description: "Targets, locate() and boxOf() for behaviors that react to the page."
+title: "Targets and coordinates"
+description: "Convert elements and pointer positions into the same CSS pixels a particle uses. Use live positions and cached element bounds in a custom behavior."
 ---
 
+## Targets
+
 ```ts
-type Target = Element | { x: number; y: number } | "pointer" | (() => { x: number; y: number } | undefined);
-type Box = { left: number; top: number; right: number; bottom: number };
+type Target =
+  | Element
+  | { x: number; y: number }
+  | "pointer"
+  | (() => { x: number; y: number } | undefined);
 
 function locate(target: Target, particle: Particle): { x: number; y: number } | undefined;
+```
+
+| Input | Result |
+| --- | --- |
+| Element | Center of its current bounding rectangle in canvas coordinates |
+| Point | The supplied local coordinates, unchanged |
+| `"pointer"` | Last observed pointer move or press, adjusted for the canvas position |
+| Function | The function’s return value, already in local coordinates |
+
+`locate` can return `undefined` before the first pointer event or when a function has no target. Skip the force for that step. Pointer tracking uses shared passive window listeners.
+
+## Element bounds
+
+```ts
+type Box = { left: number; top: number; right: number; bottom: number };
 function boxOf(element: Element, particle: Particle): Box;
 ```
 
-- `locate()` returns where a target is now, in the canvas px of the particle. It returns `undefined` when the target has no place yet, for example the pointer before its first move.
-- `boxOf()` returns an element's box in the canvas px of the particle.
-- Both measure each element at most once a frame.
-- The pointer is watched with one passive listener, from the first behavior that targets it.
+The engine caches the element measurement for the frame. It reuses the returned box. Copy the numbers to keep a snapshot.
+
+## Coordinate example
+
+A canvas starts 100 px from the left and 40 px from the top of the viewport. A pointer at viewport position (150, 70) lands at (50, 30) on that canvas. Pass that local point directly to `attract` or let `locate("pointer", p)` handle the conversion.
+
+[Use these helpers in a behavior](/guides/custom-behaviors).

@@ -1,36 +1,57 @@
 ---
-title: Shape functions
-description: "rect, circle, ribbon, path, text, image, sprite and confettiShapes."
+title: "Shape functions"
+description: "Check default dimensions, drawing options, and accepted inputs for each shape. Look up sprite layouts, SVG path parts, and built-in figures."
 ---
 
-Every shape function takes the shared [ShapeOptions](#shapeoptions) and returns a [Shape](/reference/types#shape).
+Each helper returns a `Shape`. Sizes are widths in CSS pixels before the effect’s `scale`. Brackets indicate a range sampled per piece.
 
-| Function | Default size | Extra options |
+| Call | Width | Details |
 | --- | --- | --- |
-| `rect(options)` | `[5, 10]`, aspect `[1.4, 2]` | `radius` (default `0.8`; `0` uses `fillRect`) |
-| `circle(options)` | `[5, 10]` | none. An `aspect` other than 1 makes an ellipse |
-| `ribbon(options)` | `[5, 8]` wide, no flip | `length` (default `90`), `segments` (default `12`), `twist` (default `0.45`). 2D canvas only |
-| `path(parts, options)` | `12`, aspect from the `viewBox` | `viewBox` (default `[0, 0, 24, 24]`) |
-| `text(value, options)` | `[14, 24]`, no flip | `font`, `tint` (draw in the burst's colors) |
-| `image(source, options)` | `16`, no flip | none. Keeps the picture's own shape unless you set `aspect`. Each URL loads once |
-| `sprite(source, options)` | `24`, no flip | `frames`, `columns` (default `frames`), `fps` (default 12) |
+| `rect(options?)` | `[5, 10]` | Height ratio `[1.4, 2]`. Corner `radius` defaults to 0.8 px. Zero gives square corners. |
+| `circle(options?)` | `[5, 10]` | Set `aspect` to stretch it into an ellipse. |
+| `ribbon(options?)` | `[5, 8]` | Canvas 2D only. Defaults to `length: 90` px, `segments: 12`, `twist: 0.45` radians per link. Spin and flip start disabled. |
+| `path(parts, options?)` | `12` | Centers SVG data inside `viewBox`, initially `[0, 0, 24, 24]`. |
+| `text(value, options?)` | `[14, 24]` | String with optional `font` family list. `tint` and `flip` default to false. |
+| `image(source, options?)` | `16` | Preserves image proportions unless you supply `aspect`. Flip starts disabled. |
+| `sprite(source, options)` | `24` | Requires `frames`. Defaults to one row, `columns: frames`, `fps: 12`, and no flip. |
 
-`confettiShapes` is the default list: `rect({ weight: 3 })` and `circle()`.
+`image` and `sprite` accept a URL or `CanvasImageSource`. They share a URL cache. Unloaded pictures skip drawing. See [loading examples](/guides/shapes).
 
-## path parts
+Use positive whole numbers for `frames` and `columns`. The frame rate must be finite and nonnegative. Setting `fps: 0` holds each particle on its own starting frame.
 
-```ts
-type PathPart = string | { d: string; color?: string; rule?: CanvasFillRule };
-```
+## Assets
 
-Parts fill in order. A part with its own `color` (any CSS color, `var()` too) paints in it. Without a color, it paints in the particle's color.
+Import these functions from `hurrah` or `hurrah/assets`. The shared image cache holds up to 64 URLs and drops the least recently used URL first. Existing shapes keep their own images.
+
+| Call | Effect |
+| --- | --- |
+| `preload(options?)` | Returns a promise. Decodes `images` (URLs), loads `fonts` (family names), and prepares `shapes` (shape objects). Each list defaults to empty. Resolves immediately outside a browser. |
+| `evictImage(url)` | Removes one URL and returns whether it was cached. Create a new shape to request that URL again. |
+| `clearAssets()` | Clears all shared URL entries and cached drawing bitmaps. Leaves the browser’s own network cache intact. |
+
+Set `crossOrigin` in `PreloadOptions` to `"anonymous"` or `"use-credentials"` for URLs in `images`. Preload those URLs before constructing the shapes. The setting cannot change a request that a shape already started.
 
 ## ShapeOptions
 
-<AutoTypeTable path="../src/types.ts" name="Shape" />
+| Key | Meaning |
+| --- | --- |
+| `size`, `aspect` | Width and height-to-width ratio. Each accepts a number or range. |
+| `weight` | Relative selection chance, initially 1. Use positive weights. |
+| `colors` | Replace the effect palette for this shape. |
+| `spin`, `flip` | Boolean switches. Disabling flip also disables roll and tilt shading. |
+| `physics` | Override individual [motion settings](/reference/burst#physics). |
+| `behaviors` | Append hooks after the effect’s own list. |
 
-`ShapeOptions` is the same list without `draw`, `picture` and `tint`.
+`confettiShapes` contains a rectangle with weight 3 and a circle with weight 1.
+
+## Path parts
+
+```ts
+type PathPart = string | Readonly<{ d: string; color?: string; rule?: CanvasFillRule }>;
+```
+
+Supply one part or an array in paint order. Plain strings contain SVG path data. Each part uses the particle color unless it specifies its own. Use `rule: "evenodd"` for alternating filled regions and holes.
 
 ## Figures
 
-Path data in a 24 by 24 `viewBox`: `HEART`, `STAR`, `SPARKLE`, `PETAL`, `LEAF`, `DISC`, `RING`.
+`HEART`, `STAR`, `SPARKLE`, `LEAF`, `PETAL`, `DISC`, and `RING` are path strings for the default 24 × 24 view box. Pass them to `path`, as in `path(HEART)`. The lowercase [ring](/reference/spawners) places starting points.

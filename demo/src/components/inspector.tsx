@@ -1,9 +1,10 @@
 import { ArrowCounterClockwiseIcon, LightningIcon } from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
 
 import type { Target } from "../app.tsx";
 import { formatSize } from "../catalog.ts";
 import type { Entry } from "../catalog.ts";
-import { codeFor, controlsOf, valueOf } from "../lib/controls.ts";
+import { codeFor, controlsOf, shareURL, valueOf } from "../lib/controls.ts";
 import type { Overrides } from "../lib/controls.ts";
 import { CodeBlock } from "./code-block.tsx";
 import { CopyButton } from "./copy-button.tsx";
@@ -11,6 +12,8 @@ import { Swatch } from "./preset-list.tsx";
 import { SliderField } from "./slider-field.tsx";
 
 type Props = {
+  children: ReactNode;
+  message: string;
   entry: Entry;
   overrides: Overrides;
   onChange: (next: Overrides) => void;
@@ -25,7 +28,17 @@ const TARGETS: { value: Target; label: string }[] = [
 ];
 
 /** The selected preset: what it is, the code to copy, every setting, and where it draws. */
-export function Inspector({ entry, overrides, onChange, target, onTarget, onFire }: Props) {
+export function Inspector({
+  entry,
+  overrides,
+  onChange,
+  target,
+  onTarget,
+  onFire,
+  children,
+  message,
+}: Props) {
+  const palette = overrides.colors ?? entry.colors.slice(0, 8);
   const changed = Object.keys(overrides).length > 0;
   return (
     <aside className="inspector" aria-label={`${entry.title} settings`}>
@@ -50,7 +63,10 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
         <section className="panel-section">
           <div className="section-head">
             <h2>Code</h2>
-            <CopyButton text={codeFor(entry, overrides)} />
+            <div className="tool-row">
+              <CopyButton text={shareURL(location.href, entry, overrides)} label="Link" />
+              <CopyButton text={codeFor(entry, overrides)} />
+            </div>
           </div>
           <CodeBlock code={codeFor(entry, overrides)} />
         </section>
@@ -73,6 +89,9 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
               </button>
             ))}
           </fieldset>
+          {children ?? (
+            <p className="tool-hint muted">Choose Stage canvas to pause, debug, or export.</p>
+          )}
         </section>
 
         <section className="panel-section">
@@ -91,6 +110,79 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
             </button>
           </div>
           <div className="fields">
+            <div>
+              <div className="section-head">
+                <h2>Colors</h2>
+                <button
+                  className="ghost-button"
+                  type="button"
+                  disabled={!overrides.colors}
+                  onClick={() => {
+                    const next = { ...overrides };
+                    Reflect.deleteProperty(next, "colors");
+                    onChange(next);
+                  }}
+                >
+                  Reset colors
+                </button>
+              </div>
+              <div className="palette">
+                {palette.map((color, i) => (
+                  <input
+                    key={i}
+                    type="color"
+                    value={color.slice(0, 7)}
+                    aria-label={`Color ${i + 1}`}
+                    onChange={(event) => {
+                      const colors = [...palette];
+                      colors[i] = event.currentTarget.value + color.slice(7);
+                      onChange({ ...overrides, colors });
+                    }}
+                  />
+                ))}
+                <button
+                  className="ghost-button"
+                  disabled={palette.length >= 8}
+                  type="button"
+                  aria-label="Add color"
+                  onClick={() => onChange({ ...overrides, colors: [...palette, "#7900ff"] })}
+                >
+                  +
+                </button>
+                <button
+                  className="ghost-button"
+                  disabled={palette.length <= 1}
+                  type="button"
+                  aria-label="Remove last color"
+                  onClick={() => onChange({ ...overrides, colors: palette.slice(0, -1) })}
+                >
+                  −
+                </button>
+              </div>
+            </div>
+            <label className="seed">
+              Random seed
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="Auto"
+                value={overrides.seed ?? ""}
+                maxLength={9}
+                onChange={(event) => {
+                  const { value } = event.currentTarget;
+                  if (!/^\d{0,9}$/u.test(value)) {
+                    return;
+                  }
+                  const next = { ...overrides };
+                  if (value === "") {
+                    Reflect.deleteProperty(next, "seed");
+                  } else {
+                    next.seed = Number(value);
+                  }
+                  onChange(next);
+                }}
+              />
+            </label>
             {controlsOf(entry).map((control) => (
               <SliderField
                 key={control.key}
@@ -112,6 +204,7 @@ export function Inspector({ entry, overrides, onChange, target, onTarget, onFire
         </section>
       </div>
       <footer className="inspector-foot">
+        {message && <p role="alert">{message}</p>}
         <button type="button" className="primary-button fire" onClick={onFire}>
           <LightningIcon size={16} weight="fill" />
           Fire {entry.title}

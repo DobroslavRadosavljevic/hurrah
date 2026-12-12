@@ -1,9 +1,22 @@
+import { sizeOf } from "../shapes/image.ts";
 import type { Spawner } from "../types.ts";
 
 /** A spawner over the solid pixels of a text or a picture, with those places for `form()`. */
 export type Sample = Spawner & {
   /** x, y pairs in viewport px, in reading order. */
   readonly points: Float32Array;
+  /** CSS colors in point order when colors is enabled. */
+  readonly colors?: readonly string[];
+};
+
+export type SampleOptions = {
+  box: Element | { x: number; y: number; width: number; height: number };
+  gap?: number;
+  font?: string;
+  colors?: boolean;
+  outline?: boolean;
+  /** Fill used when sampling text colors. */
+  textColor?: string;
 };
 
 /**
@@ -23,13 +36,23 @@ export function sample(
     box,
     gap = 5,
     font = "system-ui, sans-serif",
-  }: {
-    box: Element | { x: number; y: number; width: number; height: number };
-    gap?: number;
-    font?: string;
-  }
+    colors = false,
+    outline = false,
+    textColor = "#000",
+  }: SampleOptions
 ): Sample {
+  if (!Number.isSafeInteger(gap) || gap < 1) {
+    throw new RangeError("hurrah sample: gap must be a positive whole number.");
+  }
+  const palette: string[] | undefined = colors ? [] : undefined;
   const area = box instanceof Element ? box.getBoundingClientRect() : box;
+  if (
+    ![area.x, area.y, area.width, area.height].every(Number.isFinite) ||
+    area.width < 0 ||
+    area.height < 0
+  ) {
+    throw new RangeError("hurrah sample: use finite coordinates and nonnegative dimensions.");
+  }
   const width = Math.max(1, Math.round(area.width));
   const height = Math.max(1, Math.round(area.height));
   const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -46,9 +69,10 @@ export function sample(
       pen.font = `700 ${size}px ${font}`;
       pen.textAlign = "center";
       pen.textBaseline = "middle";
+      pen.fillStyle = textColor;
       pen.fillText(source, width / 2, height / 2);
     } else {
-      const image = source as CanvasImageSource & { width: number; height: number };
+      const image = sizeOf(source);
       const fit = Math.min(width / Math.max(1, image.width), height / Math.max(1, image.height));
       pen.drawImage(
         source,
@@ -68,10 +92,28 @@ export function sample(
         { cause: error }
       );
     }
+    const solid = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < width && y < height && pixels[(y * width + x) * 4 + 3]! > 128;
     for (let y = 0; y < height; y += gap) {
       for (let x = 0; x < width; x += gap) {
-        if (pixels[(y * width + x) * 4 + 3]! > 128) {
-          found.push(area.x + x, area.y + y);
+        if (!solid(x, y)) {
+          continue;
+        }
+        if (
+          outline &&
+          solid(x - gap, y) &&
+          solid(x + gap, y) &&
+          solid(x, y - gap) &&
+          solid(x, y + gap)
+        ) {
+          continue;
+        }
+        found.push(area.x + x, area.y + y);
+        if (palette) {
+          const at = (y * width + x) * 4;
+          palette.push(
+            `rgb(${pixels[at]} ${pixels[at + 1]} ${pixels[at + 2]} / ${pixels[at + 3]! / 255})`
+          );
         }
       }
     }
@@ -84,8 +126,9 @@ export function sample(
       ? {
           x: points[at]! - offset.x + random() - 0.5,
           y: points[at + 1]! - offset.y + random() - 0.5,
+          color: palette?.[at / 2],
         }
       : { x: area.x - offset.x, y: area.y - offset.y };
   };
-  return Object.assign(spawner, { points });
+  return Object.assign(spawner, { points, colors: palette });
 }

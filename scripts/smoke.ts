@@ -73,6 +73,10 @@ try {
         await module.burst();
         continue;
       }
+      if (!subpath.startsWith("./presets/")) {
+        if (Object.keys(module).length === 0) problems.push(name + ": empty entry");
+        continue;
+      }
       const values = Object.values(module);
       if (values.length !== 1 || typeof values[0] !== "function") problems.push(name + ": not one preset");
       else if (!("rate" in values[0].options)) await values[0]();

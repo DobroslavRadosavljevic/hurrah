@@ -1,4 +1,4 @@
-import { signal } from "../stage.ts";
+import { clock, signal } from "../stage.ts";
 import type { Behavior, Particle } from "../types.ts";
 import { boxOf } from "../world.ts";
 
@@ -8,7 +8,7 @@ export type Edge = "floor" | "walls" | "ceiling";
 export type CollideOptions = {
   /**
    * Elements particles hit on every side: cards, buttons, a heading. Only these are checked
-   * (each measured once a frame), never the whole page. A function is called each step, for a
+   * (each measured once a frame), never the whole page. A function is called once per frame, for a
    * list that changes.
    */
   with?: Element | Iterable<Element> | (() => Iterable<Element>);
@@ -21,12 +21,25 @@ export type CollideOptions = {
 };
 
 /** Takes a hit: the speed across the surface flips and shrinks, the rest slows. */
-function hit(p: Particle, across: "x" | "y", bounce: number, friction: number, lands: boolean) {
+function hit(
+  p: Particle,
+  across: "x" | "y",
+  bounce: number,
+  friction: number,
+  lands: boolean,
+  element?: Element
+) {
   const speed = across === "x" ? p.vx : p.vy;
   if (Math.abs(speed) > 1) {
-    signal(p, "hit");
+    const n = -Math.sign(speed);
+    const detail = {
+      element,
+      speed: Math.abs(speed),
+      normal: across === "x" ? { x: n, y: 0 } : { x: 0, y: n },
+    };
+    signal(p, "hit", detail);
     if (lands) {
-      signal(p, "land");
+      signal(p, "land", detail);
     }
   }
   if (across === "x") {
@@ -63,8 +76,19 @@ export function collide({
   const walls = edges.includes("walls");
   const ceiling = edges.includes("ceiling");
   const one = typeof Element !== "undefined" && solid instanceof Element;
-  const elements = (): Iterable<Element> =>
-    typeof solid === "function" ? solid() : one ? [solid] : ((solid as Iterable<Element>) ?? []);
+  let frame = -1;
+  let obstacles: Iterable<Element> = one
+    ? [solid]
+    : typeof solid === "function"
+      ? []
+      : ((solid as Iterable<Element>) ?? []);
+  const elements = () => {
+    if (typeof solid === "function" && frame !== clock.frame) {
+      obstacles = [...solid()];
+      ({ frame } = clock);
+    }
+    return obstacles;
+  };
   return {
     step(p, width, height) {
       const r = (Math.max(p.w, p.h) * p.scale) / 2;
@@ -99,13 +123,13 @@ export function collide({
         // The side it came in through is the one its last place was outside of.
         if (p.py <= top) {
           p.y = top;
-          hit(p, "y", bounce, friction, true);
+          hit(p, "y", bounce, friction, true, element);
         } else if (p.py >= bottom) {
           p.y = bottom;
-          hit(p, "y", bounce, friction, false);
+          hit(p, "y", bounce, friction, false, element);
         } else {
           p.x = p.px <= left ? left : right;
-          hit(p, "x", bounce, friction, false);
+          hit(p, "x", bounce, friction, false, element);
         }
         return;
       }

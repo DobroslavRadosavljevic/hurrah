@@ -1,0 +1,83 @@
+---
+title: "Transform text and pictures"
+description: "Scatter a word into dots, assemble an image from a button, or move particles from one picture to another. Choose the colors, detail, and timing."
+---
+
+Use `dissolve` to scatter a picture, `reveal` to assemble one, or `morph` to move the same particles between two pictures. All three draw a temporary effect and return a promise that resolves when it finishes. Your app controls the actual content and its visibility.
+
+## Turn one word into another
+
+Give both words the same box to keep the effect in place. Here the heading holds the real result while the particles animate over it. Setting opacity to zero keeps its space in the layout.
+
+```ts
+import { morph } from "hurrah";
+
+export async function showResult(heading: HTMLElement) {
+  await document.fonts.ready;
+  const opacity = heading.style.opacity;
+  heading.textContent = "DONE";
+  heading.style.opacity = "0";
+  try {
+    await morph({
+      from: "GO",
+      to: "DONE",
+      box: heading,
+      colors: ["#2563eb", "#0ea5e9"],
+      gap: 4,
+      duration: 1400,
+    });
+  } finally {
+    heading.style.opacity = opacity;
+  }
+}
+```
+
+A string is always text. For an image URL, create an image and decode it first. You can also pass a canvas, a standalone SVG element, another browser image source, or a [sample](/reference/spawners#sample). A regular text element supplies its text, font family, and color. The sampler draws a bold line of text to fit the box. It skips nested styles, backgrounds, and line breaks.
+
+## Assemble a logo from a button
+
+```ts
+import { imagePixels, reveal } from "hurrah";
+
+export async function showLogo(button: Element, frame: Element) {
+  const logo = new Image();
+  logo.src = "/hurrah.svg";
+  await logo.decode();
+  const dots = imagePixels(logo, { box: frame, gap: 4 });
+  await reveal(dots, { from: button, gap: 4, duration: 1800 });
+}
+```
+
+The first `gap` sets the spacing between samples. The second sets the size of the default dots. A prepared sample keeps its positions and colors, so you can reuse it without reading pixels again. Sample again if the frame moves or resizes. For images hosted elsewhere, set `logo.crossOrigin = "anonymous"` before assigning `src` and enable cross-origin reads on the image server.
+
+## Scatter just the edges
+
+```ts
+import { dissolve, textOutline } from "hurrah";
+
+export async function sendOff(label: Element) {
+  const edges = textOutline("BYE", { box: label, gap: 3 });
+  await dissolve(edges, {
+    direction: "right",
+    colors: ["#ec4899", "#f59e0b"],
+    gap: 3,
+    duration: 1000,
+  });
+}
+```
+
+## Choose the detail and timing
+
+All three helpers accept [burst settings](/reference/burst) such as `canvas`, `signal`, `duration` in milliseconds, and custom `shapes`. Import them from `hurrah` or `hurrah/transformations`.
+
+| Option | Effect |
+| --- | --- |
+| `box` | Element or rectangle in viewport pixels. Defaults to the source element’s visible bounds when available, otherwise the middle 70% of the canvas width and 40% of its height. |
+| `font` | Font family for text. Wait for custom fonts before starting. |
+| `gap` | Positive whole number of CSS pixels, initially 5. Doubling the spacing can cut the dot count to about a quarter. |
+| `count` | Defaults to one dot per sampled point. A morph uses the larger of the two point counts. Set a smaller count to cover the picture with fewer dots. |
+| `sourceColors` | Defaults to using image or element colors when no palette is supplied. Plain strings use the effect palette. Set to false to ignore colors even in a prepared sample. |
+| `direction` | For `dissolve`, choose `"left"`, `"right"`, `"up"`, or `"down"` for a 45° fan. Omit it for a full circle. |
+| `from` | For `reveal`, choose a burst origin. For `morph`, provide the starting content alongside `to`. A dissolve always starts at its sampled points. |
+
+A dissolve lasts up to 1600 ms by default. A reveal or morph lasts up to 2000 ms. Each dot begins moving after 10% of its lifetime and reaches its target at 60%. If the target contains pixel colors, dots switch to those colors halfway through the move. For a sequence of three or more words, use [form](/guides/motion#form-shapes-and-morph).

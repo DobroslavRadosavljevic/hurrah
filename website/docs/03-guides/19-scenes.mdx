@@ -1,0 +1,80 @@
+---
+title: "Control playback"
+description: "Pause or restart one celebration, put a ceiling on particle counts, and advance a scene by hand for repeatable previews and frame exports."
+---
+
+## Control one burst
+
+Use a controller when a button needs to replay or cancel its own effect. Each play creates a private overlay unless you supply a dedicated canvas.
+
+```ts
+import { createEffect } from "hurrah/scene";
+
+const celebration = createEffect({ count: 60, seed: 42 });
+const run = celebration.play({ colors: ["#ffe14d", "#8b5cf6"] });
+celebration.timeScale = 0.5;
+celebration.update({ gravity: 0.6 });
+await run;
+```
+
+Connect `pause()`, `resume()`, and `cancel()` to your controls. Call `restart()` to replay the latest settings. Starting another run cancels the previous one. Read `finished` after starting playback to wait for that run.
+
+Use `update` for gravity, wind, drag, scale, spin, sway, or speed. The changes affect the current pieces and future runs. Change colors, shapes, or counts on the next play.
+
+## Share a canvas between effects
+
+Create a scene after its canvas mounts. It keeps its own clock, particle limit, and drawing surface. Give each scene a separate canvas or omit the canvas for a private full-page overlay.
+
+```ts
+import { createScene } from "hurrah/scene";
+import { wind } from "hurrah";
+
+export function startShow(canvas: HTMLCanvasElement) {
+  const scene = createScene({
+    canvas, maxParticles: 800, quality: "auto", targetFPS: 60,
+    reducedMotion: "respect",
+  });
+  const removeWind = scene.field(wind({ x: 0.04 }));
+  const finished = scene.sequence([
+    [0, () => scene.burst({ count: 100 })],
+    [400, () => scene.stream({ rate: 30, for: 1500 })],
+  ]);
+  return { scene, finished, removeWind };
+}
+```
+
+Use the scene methods inside beats to keep everything together. To run a preset in the same scene, pass it `{ canvas: scene.canvas }`. Call `scene.clear()` to cancel the show and keep the surface ready. Fields stay active until you remove them or call `scene.destroy()`. Destroy the scene when its component unmounts. User-supplied canvases stay in the document.
+
+## Advance a scene by hand
+
+A manual scene waits for you to supply elapsed milliseconds. Start the effect, advance the clock, then draw. Awaiting the burst before advancing would leave it waiting for its first step.
+
+```ts
+import { createScene } from "hurrah/scene";
+
+const preview = createScene({ manual: true, seed: 17 });
+try {
+  const done = preview.burst({
+    duration: 1500, count: 30,
+    stagger: { each: 0.015, order: "center-out" },
+  });
+  preview.step(500);
+  preview.render();
+  console.log(preview.stats());
+  preview.step(2000);
+  await done;
+} finally {
+  preview.destroy();
+}
+```
+
+One simulated second contains 60 steps. Fractional steps carry over. A paused scene ignores elapsed time. The clock multiplier `timeScale` accepts 0 through 100. A seed repeats the same random choices for the same sequence of calls. To repeat a single burst inside a scene, set that burst’s own seed. Live pointer input, changing layout, and your own random callbacks can still change the result.
+
+## Keep the work manageable
+
+- Set `quality` to a fraction above zero through 1 to scale new counts, stream rates, and the number of pixels drawn. The default is 1. Automatic quality adjusts future emissions toward `targetFPS` on an automatic clock.
+- Set `maxParticles` to a positive integer. The renderer’s own limit still applies.
+- Read `stats()` for particle and stream counts, skipped pieces, quality, ticks, frames per second, update and drawing times, draw calls, and atlas use. The atlas holds reusable drawings.
+- Use `inspect()` for the live particle list. Copy the values you need immediately. The engine reuses objects when a piece disappears.
+
+See [the editor and recording tools](/guides/tools) for frame export and the React hook.

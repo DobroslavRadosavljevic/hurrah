@@ -1,3 +1,4 @@
+const stamp = (scene) => scene.inspect().map((p) => [p.x, p.y, p.seed]);
 // Runs inside the demo page (see api-check.ts): exercises the engine API and returns the results as JSON.
 // The last value is the promise the runner awaits, so the IIFE has no `void` in front.
 const url = (file) =>
@@ -343,5 +344,201 @@ const wait = async (ms) => {
     "webgl",
     "canvas2d",
   ].every((k) => typeof pb[k] === "function");
+  {
+    // Drive separate clocks without relying on refresh rate or timer accuracy.
+    const sceneOptions = { manual: true, seed: 51, maxParticles: 2 };
+    const still = { count: 1, duration: 2000, emit: 0, speed: 0, sway: 0, gravity: 0 };
+    const primary = pb.createScene(sceneOptions);
+    const secondary = pb.createScene(sceneOptions);
+    const start = { ...still, count: 3 };
+    const first = primary.burst(start);
+    const second = secondary.burst(start);
+    out.repeat =
+      JSON.stringify(stamp(primary)) === JSON.stringify(stamp(secondary)) &&
+      primary.stats().droppedParticles === 1;
+    primary.pause();
+    primary.step(200);
+    secondary.timeScale = 0.5;
+    secondary.step(400);
+    out.independent = primary.stats().ticks === 0 && secondary.stats().ticks === 12;
+    primary.resume();
+    primary.clear();
+    await first;
+    const letter = pb.sample("Q", { box: { x: 100, y: 100, width: 100, height: 100 } });
+    let forms = 0;
+    let initEvents = 0;
+    let temporary;
+    const formation = primary.burst({
+      ...still,
+      count: 2,
+      behaviors: [
+        pb.form([letter], { hold: 0.4 }),
+        {
+          init(p) {
+            pb.signal(p, "ready");
+            if (temporary === undefined) {
+              temporary = p;
+              p.life = 0.05;
+            }
+          },
+        },
+        pb.on("ready", () => {
+          initEvents++;
+        }),
+        pb.on("form", () => {
+          forms++;
+        }),
+      ],
+    });
+    primary.step(100);
+    const reused = primary.burst({
+      ...still,
+      behaviors: [
+        pb.on("form", () => {
+          forms += 10;
+        }),
+      ],
+    });
+    const recycled = primary.inspect().includes(temporary);
+    secondary.step(2000);
+    primary.step(100);
+    out.localClock = forms === 0;
+    primary.step(200);
+    out.formation = recycled === true && forms === 1 && initEvents === 2;
+    primary.clear();
+    await Promise.all([formation, reused]);
+    const abort = new AbortController();
+    let extra = 0;
+    let nested = Promise.resolve();
+    const parent = primary.burst({
+      ...still,
+      duration: 40,
+      signal: abort.signal,
+      behaviors: [
+        pb.on("death", (p) => {
+          pb.children(p, {
+            count: 1,
+            behaviors: [
+              {
+                init() {
+                  extra++;
+                },
+              },
+            ],
+          });
+          abort.abort();
+          nested = primary.burst({ ...still, depth: -1 });
+        }),
+      ],
+    });
+    const neighbor = primary.burst({ ...still, depth: 2 });
+    primary.step(100);
+    await parent;
+    out.reentrant =
+      extra === 0 &&
+      primary
+        .inspect()
+        .map((p) => p.depth)
+        .join(",") === "-1,2";
+    primary.clear();
+    await Promise.all([nested, neighbor]);
+    const errors = [];
+    const handle = (error) => {
+      errors.push(error.message);
+    };
+    const jobs = [
+      primary
+        .sequence([
+          [
+            0,
+            () => {
+              throw new Error("sync");
+            },
+          ],
+        ])
+        .catch(handle),
+      primary
+        .sequence([
+          [
+            0,
+            async () => {
+              await Promise.resolve();
+              throw new Error("async");
+            },
+          ],
+        ])
+        .catch(handle),
+      primary.stream({ rate: () => Number.NaN }).done.catch(handle),
+      primary
+        .burst({
+          ...still,
+          behaviors: [
+            {
+              step() {
+                throw new Error("step");
+              },
+            },
+          ],
+        })
+        .catch(handle),
+      primary.burst({ shapes: [] }).catch(handle),
+    ];
+    let completed = 0;
+    const good = primary.burst({
+      ...still,
+      duration: 50,
+      onComplete() {
+        completed++;
+      },
+    });
+    primary.step(150);
+    primary.render();
+    await Promise.all([...jobs, good]);
+    out.isolation = errors.length === 5 && completed === 1 && primary.stats().particles === 0;
+    primary.destroy();
+    secondary.destroy();
+    await second;
+    const interrupted = pb.createScene({ manual: true });
+    await interrupted.burst({
+      ...still,
+      behaviors: [
+        {
+          init() {
+            interrupted.destroy();
+          },
+        },
+      ],
+    });
+    out.initDestroy =
+      interrupted.canvas.isConnected === false && interrupted.inspect().length === 0;
+    const originalMatch = window.matchMedia;
+    const restoreMotion = pb.configure({ reducedMotion: "respect" });
+    const accessible = pb.createScene({ manual: true });
+    try {
+      window.matchMedia = () => ({ matches: true });
+      await accessible.burst(still);
+      const reduced = accessible.burst({ ...still, count: 16, reducedMotion: "reduce" });
+      out.motionPolicy = accessible.stats().particles === 4;
+      accessible.clear();
+      await reduced;
+    } finally {
+      window.matchMedia = originalMatch;
+      restoreMotion();
+      accessible.destroy();
+    }
+    const overlays = document.querySelectorAll("canvas").length;
+    const effect = pb.createEffect(still);
+    const run = effect.play();
+    out.finishedIdentity = effect.finished === run;
+    effect.pause();
+    effect.update({ gravity: 0.5 });
+    const restarted = effect.restart();
+    effect.cancel();
+    await Promise.all([run, restarted, effect.finished]);
+    out.teardown =
+      primary.canvas.isConnected === false &&
+      secondary.canvas.isConnected === false &&
+      document.querySelectorAll("canvas").length === overlays;
+  }
   return JSON.stringify(out);
 })();

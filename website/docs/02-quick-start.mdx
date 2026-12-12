@@ -1,71 +1,64 @@
 ---
-title: Quick start
-description: Fire a burst, use a preset, and run a stream.
+title: "Your first burst"
+description: "Build a button that throws gold stars and learn which settings control the result. Change the colors, timing, and launch point in a few lines."
 ---
 
-## Fire a burst
+## See the default
 
-`burst()` throws particles from an element or a point. It returns a promise that resolves when the last particle is gone.
-
-```ts
-import { burst } from "hurrah";
-
-await burst({ from: button });
-console.log("All the confetti is gone.");
-```
+Press **Celebrate**. One call creates 80 pieces of paper. They travel up, slow down, and fall.
 
 <Demo id="quick" />
 
-## Change how it looks
+## Make it yours
 
-Every option has a default. Set only the options you want to change.
+Add a button to your page after [installing hurrah](/installation).
 
-```ts
-burst({ from: button, count: 150, spread: 120, colors: ["#ff5e7e", "#ffb020"] });
+```html
+<button id="stars" type="button">Send stars</button>
 ```
 
-See [Bursts](/guides/bursts) for every option, with live sliders.
+Put this code in your browser module. Click **Send stars** to launch a wide fan of gold stars.
 
-## Use a preset
+```js
+import { burst, path, STAR, twinkle } from "hurrah";
 
-A preset is a ready effect. Each preset has its own import path, so you ship only the presets you use.
+const button = document.querySelector("#stars");
 
-```ts
-import { fireworks } from "hurrah/presets/fireworks";
+button?.addEventListener("click", () => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-fireworks();
+  void burst({
+    from: button,
+    count: 24,
+    spread: 110,
+    colors: ["#f59e0b", "#facc15"],
+    shapes: [path(STAR, { size: [10, 18], flip: false })],
+    behaviors: [twinkle()],
+  });
+});
 ```
 
-Your options go on top of the preset's own options:
+- `from` puts the launch point at the button’s center. Leave it out to use the screen center.
+- `count` sets the number of stars. `spread` sets the full angle of the fan in degrees.
+- `path` turns the built-in star outline into a particle. Each star gets a width between 10 and 18 CSS pixels.
+- `twinkle()` varies the brightness as the stars travel.
+
+## Choose what happens next
+
+Use `void` when the page can continue immediately. Use `await` inside an async function when a second animation should wait.
 
 ```ts
+import { burst } from "hurrah";
 import { hearts } from "hurrah/presets/hearts";
 
-hearts({ from: likeButton, count: 60 });
+export async function playEncore(button: Element) {
+  await burst({ from: button, duration: 900 });
+  await hearts({ from: button, count: 12 });
+}
 ```
 
-See all 38 in [Presets](/guides/presets).
+This waits for all the paper to disappear. For overlapping effects, [schedule a sequence](/guides/timelines). For a shower that lasts while someone holds a button, [start a stream](/guides/streams).
 
-## Run a stream
+## Experiment
 
-A stream emits particles steadily until you stop it.
-
-```ts
-import { stream } from "hurrah";
-
-const snow = stream({ rate: 30, angle: -90, from: { x: 0, y: -10, width: innerWidth, height: 0 } });
-
-snow.stop();
-await snow.done; // resolves when the last flake is gone
-```
-
-See [Streams](/guides/streams).
-
-## Next steps
-
-<CardGroup cols={2}>
-  <Card title="Shapes" href="/guides/shapes" icon="shapes">Strips, dots, SVG paths, emoji, images and sprites.</Card>
-  <Card title="Behaviors" href="/guides/looks" icon="wand-sparkles">Change particles over their life.</Card>
-  <Card title="Events" href="/guides/events" icon="zap">Hooks for sounds, child bursts and counters.</Card>
-  <Card title="Custom behaviors" href="/guides/custom-behaviors" icon="code">Write your own in a few lines.</Card>
-</CardGroup>
+Try setting `spread` to `360` or changing `twinkle()` to `twinkle({ speed: 6 })`. The [burst controls](/guides/bursts) let you compare settings without editing code.

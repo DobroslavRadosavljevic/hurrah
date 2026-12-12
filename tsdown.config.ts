@@ -23,7 +23,22 @@ import ApiSnapshot from "tsnapi/rolldown";
  * @see https://github.com/made-in-common/tsnapi
  */
 export default defineConfig({
-  entry: { index: "src/index.ts", "presets/*": "src/presets/*.ts" },
+  entry: {
+    physics: "src/physics.ts",
+    interaction: "src/interaction.ts",
+    easing: "src/easing.ts",
+    webgl: "src/webgl.ts",
+    gpu: "src/gpu.ts",
+    debug: "src/debug.ts",
+    export: "src/export.ts",
+    react: "src/react.ts",
+    assets: "src/assets.ts",
+    spawners: "src/spawners.ts",
+    transformations: "src/transformations.ts",
+    scene: "src/scene.ts",
+    index: "src/index.ts",
+    "presets/*": "src/presets/*.ts",
+  },
   format: "esm",
   platform: "neutral",
   target: "baseline-widely-available",

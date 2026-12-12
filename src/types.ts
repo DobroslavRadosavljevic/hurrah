@@ -1,6 +1,7 @@
 import type { Cell } from "./atlas.ts";
 import type { Renderer } from "./render.ts";
 import type { Batch } from "./spawn.ts";
+import type { Stage } from "./stage.ts";
 
 /** A fixed number, or a `[min, max]` range picked per particle. */
 export type Range = number | readonly [min: number, max: number];
@@ -15,7 +16,7 @@ export type Area = Readonly<{ x: number; y: number; width?: number; height?: num
  * Where one particle starts, from a spawner: a place, and optionally its own direction in degrees
  * (the burst's `spread` then fans around it): a ring throws outward, an outline away from the edge.
  */
-export type SpawnPoint = { x: number; y: number; angle?: number };
+export type SpawnPoint = { x: number; y: number; color?: string; angle?: number };
 
 /**
  * A start shape: called once per particle with the burst's random source, the particle's index,
@@ -58,7 +59,20 @@ export type Physics = {
  * particle's color, normal blending), each behavior's `look` may change it, then the engine draws
  * with it. One object is reused for every particle: no allocation per frame.
  */
-export type Look = { alpha: number; scale: number; color: string; blend: GlobalCompositeOperation };
+export type Look = {
+  rotation?: number;
+  scaleX?: number;
+  scaleY?: number;
+  skewX?: number;
+  skewY?: number;
+  brightness?: number;
+  blur?: number;
+  temperature?: number;
+  alpha: number;
+  scale: number;
+  color: string;
+  blend: GlobalCompositeOperation;
+};
 
 /**
  * A feature a particle can have: change over its life, react to noise, leave a trail. Behaviors
@@ -66,6 +80,23 @@ export type Look = { alpha: number; scale: number; color: string; blend: GlobalC
  * the ones it imports. A burst's `behaviors` apply to all its particles, a shape's to its own.
  */
 export interface Behavior {
+  /** Runs once before recycling, including cancellation. */
+  dispose?(particle: Particle): void;
+  /** Line segments in CSS pixels for renderers without a 2D context. */
+  segments?(
+    draw: (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      width: number,
+      color: string,
+      alpha: number
+    ) => void,
+    p: Particle,
+    look: Look
+  ): void;
+
   /** Once, when the particle is made. Keep per-particle data in `particle.state`. */
   init?(particle: Particle): void;
   /**
@@ -79,7 +110,7 @@ export interface Behavior {
    * `arrive` (it reached an `attract` target), or any name a behavior sends with `signal()`.
    * Not sent when its burst was aborted or cleared.
    */
-  event?(particle: Particle, name: string): void;
+  event?(particle: Particle, name: string, detail?: ParticleEvent): void;
   /** Every frame, before the draw: change the look (fade, size, color, blend). */
   look?(particle: Particle, look: Look): void;
   /**
@@ -94,6 +125,13 @@ export interface Behavior {
  * A shape's `draw` reads `w`, `h`, `color`, `age` and `life`; the other fields are physics state.
  */
 export interface Particle {
+  generation?: number;
+  mass?: number;
+  /** @internal */
+  born?: boolean;
+  /** @internal */
+  resting?: boolean;
+
   /** The place now and one step ago, in CSS px: a frame draws between them (120 Hz screens). */
   x: number;
   y: number;
@@ -141,9 +179,7 @@ export interface Particle {
   /** Draw order: higher draws on top. From the burst's `depth`. */
   depth: number;
   /**
-   * Free space for behaviors' per-particle data, made by the first behavior that needs it. Particle
-   * objects are reused after they die, and so is this: a behavior's `init` writes its own keys
-   * fresh (it may reuse a buffer it finds there, as `trail` does).
+   * Free space for behaviors' per-particle data, made by the first behavior that needs it. Particle objects are reused, but the state is cleared between lifetimes.
    */
   state: Record<string, unknown> | undefined;
   /** The burst it belongs to. @internal */
@@ -153,7 +189,22 @@ export interface Particle {
 }
 
 /** A burst or stream still in flight: its particles left, and the promise to settle. @internal */
-export type Owner = { left: number; done: () => void };
+export type Owner = {
+  left: number;
+  done: () => void;
+  fail?: (error: unknown) => void;
+  cleanup?: () => void;
+  complete?: () => void;
+  stage?: Stage;
+};
+export type ParticleEvent = {
+  element?: Element;
+  speed?: number;
+  normal?: { x: number; y: number };
+  other?: Particle;
+  pointer?: PointerEvent;
+};
+export type MotionPreference = "respect" | "reduce" | "ignore";
 
 /**
  * What a particle is. The engine sets the transform (place, turn, flip, scale and device pixels)
@@ -166,6 +217,9 @@ export type Owner = { left: number; done: () => void };
  * ```
  */
 export interface Shape {
+  /** Shared cache key for identical monochrome vector geometry. */
+  mask?: string;
+
   /** Draws the shape. Optional for a shape that gives a `picture`. */
   draw?(context: CanvasRenderingContext2D, particle: Particle): void;
   /**
@@ -206,6 +260,11 @@ export type ShapeOptions = Pick<
 
 /** What a burst and a stream share: where, what, and how it moves and looks. */
 export interface EmitOptions extends Partial<Physics> {
+  reducedMotion?: MotionPreference;
+  onError?: (error: unknown) => void;
+  /** Called after all pieces and descendants finish normally. */
+  onComplete?: () => void;
+
   /** Where it starts. Default: the center of the viewport (or of `canvas`). */
   from?: Origin;
   /** Measure a `from` element again each time particles are made: a stream that follows a dragged item. */
@@ -261,6 +320,8 @@ export interface EmitOptions extends Partial<Physics> {
 }
 
 export interface BurstOptions extends EmitOptions {
+  /** Delay in seconds between launches. Overrides emit. */
+  stagger?: { each: number; order?: "forward" | "reverse" | "center-out" | "outside-in" };
   /** How many particles. Default 80. A canvas holds at most 5,000 at once (50,000 with `webgl`); the rest are skipped. */
   count?: number;
   /** Seconds over which the particles leave, so it reads as a puff, not one pop. Default 0.07. */

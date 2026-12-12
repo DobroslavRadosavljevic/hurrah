@@ -10,6 +10,7 @@ export function rect(options: ShapeOptions & { radius?: number } = {}): Shape {
     size: [5, 10],
     aspect: [1.4, 2],
     ...options,
+    mask: `rect:${[radius, options.size ?? [5, 10], options.aspect ?? [1.4, 2]].join("/")}`,
     draw(context, { w, h }) {
       if (radius) {
         context.beginPath();

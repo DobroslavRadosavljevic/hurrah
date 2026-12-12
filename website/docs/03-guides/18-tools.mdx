@@ -1,0 +1,113 @@
+---
+title: "Edit, debug, and record"
+description: "Tune a preset in the local editor, share your settings, inspect a running scene, and save a PNG or video. Connect a canvas to a React component."
+---
+
+## Try a preset in the editor
+
+From the hurrah repository, run `bun run demo` and open [the local editor](http://localhost:4321/). Choose a preset, then press **Fire** or click the stage. Use **Stop** to clear the preview.
+
+1. Adjust the colors and sliders under **Settings**. Use **Count** for a burst or **Rate** for a stream. Fire again to see the changes.
+2. Enter a **Random seed** to repeat the same random choices while you compare settings. Clear the field to get a new variation.
+3. Choose **Copy** beside **Code** to copy the import and call. If the example uses `button`, supply the element that should launch the effect. For an open-ended stream the snippet adds a four-second emission limit.
+4. Choose **Link** to share the preset and settings. The link opens on the same host as your editor. Anyone opening a localhost link needs a local copy running at that address.
+
+Choose **Stage canvas** under **Draw into** to reveal the playback tools. Slow down a burst, pause when it looks right, and choose **Save PNG**. **Record 4 s** starts a fresh preview and saves a video. Choose **Finish recording** to stop early. Both exports contain the canvas pixels. The card, controls, and debug overlay stay out of the file.
+
+## Inspect motion
+
+Use **Debug** in the editor or call `debugScene` on your own scene. Each circle marks a particle and its line shows the direction and speed of travel. Compare the live and dropped counts to see whether you have reached the particle limit. Compare the update and drawing times to see where each frame costs the most.
+
+```ts
+import { debugScene } from "hurrah/debug";
+import { createScene } from "hurrah/scene";
+
+export async function inspectBurst(canvas: HTMLCanvasElement) {
+  const scene = createScene({ canvas });
+  const hide = debugScene(scene, {
+    limit: 60,
+    regions: [{ x: 40, y: 80, width: 120, height: 24 }],
+  });
+  try {
+    await scene.burst({ from: { x: 100, y: 92 } });
+  } finally {
+    hide();
+    scene.destroy();
+  }
+}
+```
+
+The overlay draws up to 120 particles by default. Change `limit` to reduce clutter or set it to zero to see only the numbers and regions. Pass `color` to change the outline color. Positions use [canvas coordinates](/guides/canvas). Call the returned function when you finish inspecting the scene.
+
+## Save a still or a video
+
+`exportFrame(canvas)` returns a promise for a PNG file in memory. Call `scene.render()` just before capture to redraw a paused scene. For other image formats, pass a type and optional quality, for example `exportFrame(canvas, "image/webp", 0.9)`.
+
+Start recording before launching the effect. This example returns a video that you can preview with `URL.createObjectURL`. Revoke the URL when the preview closes.
+
+```ts
+import { recordCanvas } from "hurrah/export";
+import type { Scene } from "hurrah/scene";
+
+export async function recordBurst(scene: Scene) {
+  const recording = recordCanvas(scene.canvas, { duration: 4000, fps: 30 });
+  const [video] = await Promise.all([recording.done, scene.burst()]);
+  return video;
+}
+```
+
+- Omit `duration` to record until you call `recording.stop()`. Read the result from `recording.done`. Pass an abort `signal` to discard the video instead.
+- The browser chooses the video format unless you pass `mimeType`. Check the returned file’s `type` before choosing an extension.
+- Recording needs `canvas.captureStream` and `MediaRecorder`. Handle errors when starting and awaiting capture. Images from another site need permission for canvas readback. See [image loading](/guides/troubleshooting).
+
+## Export individual frames
+
+For a fixed number of frames, create a manual scene. `renderFrames` advances the simulation by one frame interval before each PNG and waits for you to request the next one. At 30 frames per second, 90 images cover three seconds of motion.
+
+```ts
+import { renderFrames } from "hurrah/export";
+import { createScene } from "hurrah/scene";
+
+export async function saveFrames(canvas: HTMLCanvasElement, save: (png: Blob) => Promise<void>) {
+  const scene = createScene({ canvas, manual: true, seed: 42 });
+  try {
+    const burst = scene.burst({ duration: 2500 });
+    for await (const png of renderFrames(scene, { frames: 90, fps: 30 })) {
+      await save(png);
+    }
+    scene.clear();
+    await burst;
+  } finally {
+    scene.destroy();
+  }
+}
+```
+
+Start the burst before the loop. Awaiting it first would leave the manual scene waiting for its first step. Pass a `signal` to `renderFrames` to cancel between frames.
+
+## Attach a scene to React
+
+Create the hook once with your app’s React hooks. The scene becomes available after the canvas mounts. The hook destroys the scene when the component unmounts.
+
+```tsx
+import { useEffect, useRef } from "react";
+import { createUseScene } from "hurrah/react";
+
+const useScene = createUseScene({ useEffect, useRef });
+const options = { maxParticles: 300 };
+
+export function Celebration() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useScene(canvas, options);
+  return (
+    <section>
+      <canvas ref={canvas} aria-hidden="true" style={{ width: "100%", height: 240 }} />
+      <button type="button" onClick={() => void scene.current?.burst()}>
+        Celebrate
+      </button>
+    </section>
+  );
+}
+```
+
+Keep the canvas mounted and the options object stable while the effect plays. A new ref or options object replaces the scene. When options depend on props, use `useMemo` so they change only when those props change.

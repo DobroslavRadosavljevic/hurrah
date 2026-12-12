@@ -1,74 +1,83 @@
 ---
-title: Looks over time
-description: Behaviors that change a particle's opacity, size, color and blend over its life, and draw trails.
+title: "Animate color and size"
+description: "Make particles brighten, shrink, or leave a trail as they move. Combine color stops, fades, and glow to design a spark from a single dot."
 ---
 
-A behavior is a feature a particle has. Pass a list in `behaviors`. This page covers the behaviors that change how a particle looks. Each one lives in its own module, so your bundle keeps only the ones you import.
+## Design a spark
 
-## Change over life with over()
+Start with a small dot. Let it grow quickly, cool from yellow to orange, and disappear.
 
-`over({ alpha, size, color, ease })` changes how particles look over their life. Each key takes stops spread evenly from birth to death. Set one key or all three in one behavior.
+```ts
+import { burst, circle, glow, over } from "hurrah";
 
-### Opacity
+await burst({
+  shapes: [circle({ size: 7, flip: false })],
+  duration: 1200,
+  behaviors: [
+    over({ size: [0.3, 1, 0.6, 0], color: ["#fff7ad", "#fb923c", "#b91c1c"] }),
+    glow(),
+  ],
+});
+```
 
-`over({ alpha: [0, 1, 1, 0] })` fades in, holds, and fades out. The stops multiply the end fade.
+Each list covers one particle’s whole life. The four sizes fall at birth, one third, two thirds, and the end. The middle color lands halfway through.
+
+## Control the fade
+
+`alpha` multiplies the built-in fade. Set `fade: 0` when you want the list to control all the fading.
 
 <Demo id="over-alpha" />
 
-### Size
-
-`over({ size: [1, 0] })` shrinks away. The stops multiply the particle's size.
-
-<Demo id="over-size" />
-
-### Color
-
-`over({ color: [...] })` moves each particle through a color ramp, in place of its own color. Any CSS color works, `var()` too. The ramp is prepared once as 32 colors, so a frame only picks one.
-
-<Demo id="over-color" />
-
-### Ease
-
-`ease` bends time before the stops are read. `ease: (t) => t * t` stays near the first stop longer, then moves fast at the end.
-
-## Fade in
-
-`fadeIn(seconds)` fades each particle in, so it appears instead of popping in.
+For a soft entrance with the usual exit, give `fadeIn` a duration in seconds.
 
 <Demo id="fade-in" />
 
-## Twinkle
+## Resize and recolor
 
-`twinkle({ speed, depth })` makes the opacity flicker. Each particle has its own phase.
+`size` multiplies the original width and height. It changes the drawing while leaving collision distances alone.
+
+<Demo id="over-size" />
+
+`color` replaces the palette during the animation. To make changes start slowly, add `ease: t => t * t` inside `over`.
+
+<Demo id="over-color" />
+
+## Time a change precisely
+
+A pair such as `[0.15, 1.4]` sets the value to 1.4 at 15% of each particle’s life. This burst stretches the pieces early, then lets them settle. A separate `over` gives the rotation its own timing.
+
+```ts
+import { burst, over, rect } from "hurrah";
+
+await burst({
+  shapes: [rect({ spin: false, flip: false })],
+  behaviors: [
+    over({ scaleX: [[0, 1], [0.15, 1.4], [0.4, 1]] }),
+    over({ rotation: [0, 180], ease: "easeOut" }),
+  ],
+});
+```
+
+Try `"bounce"` for a few rebounds or `"elastic"` to swing past the final angle. You can also change the motion itself. For example, `over({ gravity: [0, 1] })` gradually adds a downward pull. See [keyframes and easing](/reference/behaviors#keyframes-and-easing) for units and all available settings.
+
+## Make light flicker
+
+Try lowering `depth` to make the flicker subtler. Each piece starts at a different point in the cycle.
 
 <Demo id="twinkle" />
 
-## Glow
-
-`glow()` adds light instead of covering what is under it. Where particles overlap, they glow brighter. It looks best on dark pages.
+`glow()` adds the light from overlapping pieces. It shows best against a dark background.
 
 <Demo id="glow" />
 
-## Trails
+## Show the path
 
-`trail({ length, width, alpha })` draws a tapered tail behind each particle. It keeps the last places in a ring buffer and allocates nothing per frame.
+A trail connects recent positions. A faster particle covers more ground in the same number of steps. Trails require Canvas 2D.
 
 <Demo id="trail" />
 
-## Point where it moves
-
-`align({ offset })` turns each particle to face the way it moves: rain, arrows, comets. Use it on shapes with `flip: false`.
+For arrows or rain, align the shape with its velocity. An upward-pointing drawing needs `align({ offset: 90 })`. Set `flip: false` so it stays visible.
 
 <Demo id="align" />
 
-## Combine them
-
-Behaviors run in order. Each one changes the same look.
-
-```ts
-burst({
-  spread: 360,
-  even: true,
-  behaviors: [trail({ length: 8 }), glow(), over({ color: ["#fff", "#38bdf8", "#1e3a8a"], size: [1, 0.3] })],
-});
-```
+See [behavior defaults](/reference/behaviors) for all settings.

@@ -8,8 +8,8 @@ const source = fileURLToPath(new URL("../src/", import.meta.url));
 export default defineConfig({
   title: "hurrah",
   description:
-    "A small particle engine for the web: confetti, fireworks, snow, or any particle you define. No dependencies.",
-  logo: { image: { light: "/mark.png", dark: "/mark-dark.png", alt: "" }, text: "hurrah" },
+    "Build particle effects for the web with hurrah. Explore live examples, ready-made presets, and the complete API.",
+  logo: { image: "/hurrah.svg", text: "hurrah" },
   github: { owner: "DobroslavRadosavljevic", repo: "hurrah" },
   theme: {
     // Black and white: the accent is ink, the backgrounds neutral grays.
