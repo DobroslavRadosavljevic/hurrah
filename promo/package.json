@@ -1,0 +1,22 @@
+{
+  "name": "hurrah-promo",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio index.tsx",
+    "render": "remotion render index.tsx Hurrah out/hurrah.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p",
+    "prerender": "node beat.mts",
+    "prestudio": "node beat.mts",
+    "fast": "node beat.mts && remotion render index.tsx Fast out/hurrah-fast.mp4 --codec=h264 --crf=15 --pixel-format=yuv420p"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/media": "4.0.549",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "typescript": "5.9.3"
+  }
+}
