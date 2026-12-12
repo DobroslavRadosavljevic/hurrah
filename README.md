@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/hurrah"><img alt="npm" src="https://img.shields.io/badge/npm-CB3837?style=flat-square&amp;logo=npm&amp;logoColor=white"></a>
+  <a href="https://www.npmjs.com/package/hurrah"><img alt="npm version" src="https://img.shields.io/npm/v/hurrah?style=flat-square&amp;color=CB3837&amp;logo=npm&amp;logoColor=white"></a>
+  <a href="https://www.npmjs.com/package/hurrah"><img alt="Monthly npm downloads" src="https://img.shields.io/npm/dm/hurrah?style=flat-square&amp;color=087F72"></a>
   <a href="https://hurrah.dobroslav.dev/reference/presets"><img alt="99 presets" src="https://img.shields.io/badge/99_presets-7900FF?style=flat-square"></a>
   <a href="https://hurrah.dobroslav.dev/reference/types"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white"></a>
   <a href="https://www.npmjs.com/package/hurrah"><img alt="Zero runtime dependencies" src="https://img.shields.io/badge/0_runtime_dependencies-087F72?style=flat-square"></a>

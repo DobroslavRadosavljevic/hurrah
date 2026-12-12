@@ -7,7 +7,7 @@
  *    and a preset: with no `window` they must resolve at once (server-safe).
  * About 5 s; stops at 90 s.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -90,6 +90,11 @@ try {
   };
   if (result.problems.length > 0) {
     throw new Error(`Smoke test failed:\n${result.problems.join("\n")}`);
+  }
+  // Publish exactly the archive that passed the import checks.
+  const destination = process.env.HURRAH_TARBALL;
+  if (destination) {
+    copyFileSync(path.join(folder, packed.filename), destination);
   }
   console.log(
     `imported ${result.imported} subpaths from the installed tarball; burst() and presets resolve on a server.`

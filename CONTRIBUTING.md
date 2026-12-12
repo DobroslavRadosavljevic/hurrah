@@ -48,4 +48,23 @@ With the playground running and `agent-browser` available, use `bun run api-chec
 
 The build creates entries for the root, optional modules, and each preset. Review generated changes to `package.json` when preset files change.
 
-Before publishing, update the version in `package.json`, then run `bun run check` and `bun run smoke`. Publishing the library and deploying the site are separate operations. The [documentation site](https://hurrah.dobroslav.dev) runs on the `hurrah-docs` Cloudflare Worker. From `website/`, preview production changes with `bun run deploy --stage prod --dry-run` and deploy with `bun run deploy --stage prod`. The domain is configured in `website/alchemy.run.ts` and `website/blume.config.ts`.
+### Publish a stable release
+
+1. Set the version in `package.json` in a pull request. Run `bun run check` and `bun run smoke`, then merge the PR.
+2. On the [npm package settings page](https://www.npmjs.com/package/hurrah/access), check the GitHub Actions trusted publisher. Use owner `DobroslavRadosavljevic`, repository `hurrah`, workflow `release.yml`, environment `npm-publish`, and permission to publish directly. No npm token is needed.
+3. Tag the merged commit. **Pushing the tag publishes the package publicly.** For example, when the version is `0.1.0`, run these commands.
+
+```sh
+git switch main
+git pull --ff-only
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+The [release workflow](.github/workflows/release.yml) accepts stable tags of the form `vX.Y.Z`. It checks that the tag matches the package version and the commit belongs to `main`. It runs formatting, package linting, tests, and a build, then tests the packed archive. Once npm accepts that same archive, the workflow creates a GitHub Release with generated notes.
+
+If only the GitHub Release fails, rerun the failed job. npm versions cannot be published twice.
+
+### Deploy the docs
+
+The [documentation site](https://hurrah.dobroslav.dev) runs on the `hurrah-docs` Cloudflare Worker. From `website/`, preview production changes with `bun run deploy --stage prod --dry-run` and deploy with `bun run deploy --stage prod`. The domain is configured in `website/alchemy.run.ts` and `website/blume.config.ts`.
