@@ -18,8 +18,8 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* deploy() {
     const site = yield* Cloudflare.Website.StaticSite("Docs", {
-      // A fixed name gives a clean workers.dev URL; the derived one ends in a random suffix.
       name: "hurrah-docs",
+      domain: "hurrah.dobroslav.dev",
       command: "bun run build",
       outdir: "dist",
       assets: {

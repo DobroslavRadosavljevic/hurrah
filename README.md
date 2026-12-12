@@ -1,86 +1,94 @@
 <p align="center">
-  <a href="https://hurrah-docs.dobroslav-radosavljevic.workers.dev/guides/presets">
-    <img src=".github/assets/hurrah.svg" width="100%" alt="hurrah — A particle engine for the web">
+  <a href="https://hurrah.dobroslav.dev/guides/presets">
+    <img src="https://hurrah.dobroslav.dev/readme/hurrah.svg" width="100%" alt="hurrah — A particle engine for the web">
   </a>
 </p>
 
 <p align="center">
-  <a href="website/docs/04-reference/09-presets.mdx"><img alt="99 presets" src="https://img.shields.io/badge/99_presets-7900FF?style=flat-square"></a>
-  <a href="website/docs/04-reference/10-types.mdx"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white"></a>
-  <a href="package.json"><img alt="Zero runtime dependencies" src="https://img.shields.io/badge/0_runtime_dependencies-087F72?style=flat-square"></a>
+  <a href="https://www.npmjs.com/package/hurrah"><img alt="npm" src="https://img.shields.io/badge/npm-CB3837?style=flat-square&amp;logo=npm&amp;logoColor=white"></a>
+  <a href="https://hurrah.dobroslav.dev/reference/presets"><img alt="99 presets" src="https://img.shields.io/badge/99_presets-7900FF?style=flat-square"></a>
+  <a href="https://hurrah.dobroslav.dev/reference/types"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white"></a>
+  <a href="https://www.npmjs.com/package/hurrah"><img alt="Zero runtime dependencies" src="https://img.shields.io/badge/0_runtime_dependencies-087F72?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/MIT-342D46?style=flat-square"></a>
 </p>
 
 <p align="center">
-  <a href="https://hurrah-docs.dobroslav-radosavljevic.workers.dev/guides/presets"><strong>Gallery ↗</strong></a> ·
+  <a href="#install"><strong>Install</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="https://hurrah.dobroslav.dev/guides/presets">Gallery ↗</a> ·
   <a href="#recipes">Recipes</a> ·
-  <a href="#guides">Docs</a>
+  <a href="https://hurrah.dobroslav.dev">hurrah.dobroslav.dev ↗</a>
 </p>
 
-**hurrah** makes particle effects for the browser. Fire confetti from a button, turn a word into a cloud of dots, or let visitors pull a constellation apart with their cursor.
+**hurrah** is a particle engine for the web. Fire confetti from a button, turn words into drifting dots, or build a constellation that follows the cursor. Choose from **99 presets** or make your own with JavaScript or TypeScript.
 
-<p align="center">
-  <a href="src/presets/confetti.ts"><img src=".github/assets/confetti.png" width="32%" alt="A burst of colorful paper confetti"></a>
-  <a href="src/presets/morph.ts"><img src=".github/assets/morph.png" width="32%" alt="Gold, coral and violet dots spelling YES!"></a>
-  <a href="src/presets/network.ts"><img src=".github/assets/network.png" width="32%" alt="Blue and mint dots linked into a moving network"></a>
-</p>
+<a id="install"></a>
 
-<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/morph.ts">morph</a> · <a href="src/presets/network.ts">network</a></sub></p>
+## 📦 Install
+
+Choose your package manager and run one command.
+
+```sh
+npm install hurrah
+pnpm add hurrah
+yarn add hurrah
+bun add hurrah
+```
 
 <a id="quick-start"></a>
 
 ## 🎉 Quick start
 
-A single call creates a transparent canvas over the page, launches 80 pieces of paper, and removes the canvas when the last effect finishes. Clicks pass through to the page underneath.
+Run this in a browser module to launch confetti from the center of the page.
 
-```ts
+```js
+import { burst } from "hurrah";
+
+await burst();
+```
+
+hurrah creates a transparent canvas, launches 80 pieces of paper, and removes the canvas when the last effect finishes. Clicks pass through to the page underneath.
+
+### Celebrate a click
+
+```html
+<button id="celebrate" type="button">Celebrate</button>
+```
+
+Load this module after the button exists. The confetti starts at the button’s center.
+
+```js
 import { burst, configure } from "hurrah";
 
 configure({ reducedMotion: "respect" });
 
 const button = document.querySelector("#celebrate");
 button?.addEventListener("click", () => {
-  void burst({ from: button });
+  void burst({ from: button, count: 60, spread: 110 });
 });
 ```
 
-Add `<button id="celebrate">Celebrate</button>` to the page and load the module after it. With `"respect"`, hurrah skips the particles for people who prefer reduced motion. Keep the confirmation visible in text, too.
+With `"respect"`, hurrah skips particles for people who prefer reduced motion. Keep the confirmation visible in text, too.
 
-### Run it locally
-
-> [!NOTE]
-> The engine in this repository is ahead of the [npm release](https://www.npmjs.com/package/hurrah). Use the local playground or build the package from source to try these examples.
-
-```sh
-git clone https://github.com/DobroslavRadosavljevic/hurrah.git
-cd hurrah
-bun install
-(cd demo && bun install)
-bun run demo
-```
-
-Pick a preset, change the colors or speed, then copy the code. Set a seed to replay the same random choices while you tune the effect.
-
-<details>
-<summary><strong>Use this checkout in your own app</strong></summary>
-
-From the repository root, build and pack the library.
-
-```sh
-bun run build
-npm pack --ignore-scripts
-```
-
-In your app, run `npm install /path/to/hurrah-0.1.0.tgz` using the filename printed by the pack command. You can now import `hurrah` and individual presets.
-
-The package ships ES modules and TypeScript declarations. Server-side imports are safe. Create scenes, measure elements, and sample images after the page mounts.
-
-</details>
+hurrah ships as ES modules with TypeScript declarations and zero runtime dependencies. You can import it during server rendering. Create scenes and measure elements after the page mounts. [See examples for React, Vue, and Svelte →](https://hurrah.dobroslav.dev/installation)
 
 ## ✨ Pick an effect
 
-Choose from **78 bursts** and **21 streams**. Each preset has its own import path, so you can ship just the effects you use.
+<p align="center">
+  <a href="src/presets/confetti.ts"><img src="https://hurrah.dobroslav.dev/readme/confetti.png" width="32%" alt="A burst of colorful paper confetti"></a>
+  <a href="src/presets/morph.ts"><img src="https://hurrah.dobroslav.dev/readme/morph.png" width="32%" alt="Gold, coral and violet dots spelling YES!"></a>
+  <a href="src/presets/network.ts"><img src="https://hurrah.dobroslav.dev/readme/network.png" width="32%" alt="Blue and mint dots linked into a moving network"></a>
+</p>
+
+<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/morph.ts">morph</a> · <a href="src/presets/network.ts">network</a></sub></p>
+
+Each of the **78 bursts** and **21 streams** has its own import path. Import just the effects you use.
+
+```js
+import { fireworks } from "hurrah/presets/fireworks";
+
+await fireworks();
+```
 
 | What you’re building | Presets to try |
 | --- | --- |
@@ -90,7 +98,7 @@ Choose from **78 bursts** and **21 streams**. Each preset has its own import pat
 | An interactive background | [Network](src/presets/network.ts) · [Swarm](src/presets/swarm.ts) · [Cursor trail](src/presets/cursor-trail.ts) |
 | A change of season | [Cherry blossom](src/presets/cherry-blossom.ts) · [Autumn](src/presets/autumn.ts) · [Snowfall](src/presets/snowfall.ts) |
 
-[Browse all 99 presets and their options →](website/docs/04-reference/09-presets.mdx)
+[Browse all 99 presets and their options →](https://hurrah.dobroslav.dev/reference/presets)
 
 <a id="recipes"></a>
 
@@ -125,7 +133,7 @@ await morph({
 });
 ```
 
-Lower `gap` to fit more dots into each letter. You can also [sample a logo, SVG, or canvas](website/docs/03-guides/17-transformations.mdx).
+Lower `gap` to fit more dots into each letter. You can also [sample a logo, SVG, or canvas](https://hurrah.dobroslav.dev/guides/transformations).
 
 <details>
 <summary><strong>❄️ Keep snow inside a card</strong></summary>
@@ -207,11 +215,11 @@ To link particles across two bursts, pass the same `connect()` behavior instance
 
 | Use | When you want to… | How to finish |
 | --- | --- | --- |
-| [`burst()`](website/docs/03-guides/02-bursts.mdx) | Launch one group | Await the burst and its children. |
-| [`stream()`](website/docs/03-guides/03-streams.mdx) | Keep emitting particles | Call `stop()`, then await `done`. |
-| [`sequence()`](website/docs/03-guides/10-timelines.mdx) | Overlap effects on a timeline | Await the sequence. |
-| [`createEffect()`](website/docs/03-guides/19-scenes.mdx) | Pause, update, or replay one burst | Await `finished` or call `cancel()`. |
-| [`createScene()`](website/docs/03-guides/19-scenes.mdx) | Give a component its own clock and canvas | Call `destroy()` on unmount. |
+| [`burst()`](https://hurrah.dobroslav.dev/guides/bursts) | Launch one group | Await the burst and its children. |
+| [`stream()`](https://hurrah.dobroslav.dev/guides/streams) | Keep emitting particles | Call `stop()`, then await `done`. |
+| [`sequence()`](https://hurrah.dobroslav.dev/guides/timelines) | Overlap effects on a timeline | Await the sequence. |
+| [`createEffect()`](https://hurrah.dobroslav.dev/guides/scenes) | Pause, update, or replay one burst | Await `finished` or call `cancel()`. |
+| [`createScene()`](https://hurrah.dobroslav.dev/guides/scenes) | Give a component its own clock and canvas | Call `destroy()` on unmount. |
 
 ### Draw an exact frame
 
@@ -246,11 +254,11 @@ export async function thumbnail(canvas: HTMLCanvasElement) {
 
 | Explore | Read |
 | --- | --- |
-| Launch and appearance | [Spawners](website/docs/04-reference/07-spawners.mdx) · [Shapes](website/docs/03-guides/04-shapes.mdx) · [Keyframes and easing](website/docs/03-guides/05-looks.mdx) |
-| Movement | [Forces and dragging](website/docs/03-guides/16-physics.mdx) · [Collisions](website/docs/03-guides/07-collisions.mdx) · [Events and children](website/docs/04-reference/03-events.mdx) |
-| Rendering | [Canvas setup](website/docs/03-guides/11-canvas.mdx) · [WebGL2 and shaders](website/docs/03-guides/14-webgl.mdx) · [Performance](website/docs/03-guides/13-performance.mdx) |
-| Integration | [Frameworks](website/docs/01-installation.mdx) · [React, debugging, and recording](website/docs/03-guides/18-tools.mdx) · [Troubleshooting](website/docs/03-guides/15-troubleshooting.mdx) |
-| Extend hurrah | [Custom behaviors](website/docs/03-guides/12-custom-behaviors.mdx) · [Burst options](website/docs/04-reference/01-burst.mdx) · [Types](website/docs/04-reference/10-types.mdx) |
+| Launch and appearance | [Spawners](https://hurrah.dobroslav.dev/reference/spawners) · [Shapes](https://hurrah.dobroslav.dev/guides/shapes) · [Keyframes and easing](https://hurrah.dobroslav.dev/guides/looks) |
+| Movement | [Forces and dragging](https://hurrah.dobroslav.dev/guides/physics) · [Collisions](https://hurrah.dobroslav.dev/guides/collisions) · [Events and children](https://hurrah.dobroslav.dev/reference/events) |
+| Rendering | [Canvas setup](https://hurrah.dobroslav.dev/guides/canvas) · [WebGL2 and shaders](https://hurrah.dobroslav.dev/guides/webgl) · [Performance](https://hurrah.dobroslav.dev/guides/performance) |
+| Integration | [Frameworks](https://hurrah.dobroslav.dev/installation) · [React, debugging, and recording](https://hurrah.dobroslav.dev/guides/tools) · [Troubleshooting](https://hurrah.dobroslav.dev/guides/troubleshooting) |
+| Extend hurrah | [Custom behaviors](https://hurrah.dobroslav.dev/guides/custom-behaviors) · [Burst options](https://hurrah.dobroslav.dev/reference/burst) · [Types](https://hurrah.dobroslav.dev/reference/types) |
 
 **Timing.** Use milliseconds for `duration`, `for`, timeline offsets, and `step()`. Use seconds for `emit`, `fade`, and `stagger.each`. Positions are in CSS pixels. An angle of 90° points up.
 
@@ -260,38 +268,8 @@ export async function thumbnail(canvas: HTMLCanvasElement) {
 
 ## 🤝 Contributing
 
-Have an effect in mind? Start with [a reusable preset](website/docs/04-reference/09-presets.mdx). Add one named export in [src/presets](src/presets) and a description and example in [the gallery catalog](catalog/presets.ts). Try it in the playground and check the copied snippet.
-
-<details>
-<summary><strong>Local development and release checks</strong></summary>
-
-Install the documentation dependencies with `(cd website && bun install)`. Run `bun run demo` for the playground or `cd website && bun run dev` for the documentation site. Both load the library from `src/`. Edit pages in `website/docs/`, interactive examples in `website/lib/demos.ts`, and shared gallery descriptions in `catalog/presets.ts`.
-
-### Check a change
-
-Run these commands from the repository root.
-
-| Command | What it covers |
-| --- | --- |
-| `bun test` | Engine tests |
-| `bun run lint` and `bun run format:check` | Type-aware linting and formatting |
-| `bun run skif` | Unused files, exports, and dependencies |
-| `bun run build` | ES modules, TypeScript declarations, and package checks |
-| `bun run size` | Compressed bundle sizes after a build |
-| `bun run check` | Combined checks including tests, build, and sizes |
-| `bun run smoke` | Install the packed library in a temporary project and exercise exports |
-| `cd website && bun run validate && bun run build` | Strict link checks and static output in `website/dist/` |
-
-With the playground running and `agent-browser` available, use `bun run api-check` for browser behavior. Use `HURRAH_BROWSER_TESTS=1 bun test` to include WebGL recovery and recording tests. Run `bun run bench` to compare renderers or `bun run trace hearts rain` to measure individual presets.
-
-### Maintain the package
-
-The build creates entries for the root, optional modules, and each preset. Review generated changes to `package.json` when preset files change.
-
-Before publishing, update the version in `package.json`, then run `bun run check` and `bun run smoke`. Publishing the library and deploying the site are separate operations. The website’s Alchemy configuration lives in `website/alchemy.run.ts`.
-
-</details>
+Want to add a preset or improve an example? [Run the playground and contribute](CONTRIBUTING.md) or [report a bug](https://github.com/DobroslavRadosavljevic/hurrah/issues).
 
 ## 📄 License
 
-[MIT](LICENSE) · Free to use in personal and commercial projects.
+[MIT](LICENSE) © Dobroslav Radosavljevič
