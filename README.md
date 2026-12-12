@@ -23,6 +23,14 @@
 
 **hurrah** is a particle engine for the web. Fire confetti from a button, turn words into drifting dots, or build a constellation that follows the cursor. Choose from **99 presets** or make your own with JavaScript or TypeScript.
 
+<p align="center">
+  <a href="src/presets/confetti.ts"><img src="website/public/readme/confetti.gif" width="32%" alt="Confetti bursts into colorful paper strips and dots"></a>
+  <a href="src/presets/emoji.ts"><img src="website/public/readme/emoji.gif" width="32%" alt="Party faces, poppers and sparkles fly into the air"></a>
+  <a href="src/presets/money.ts"><img src="website/public/readme/money.gif" width="32%" alt="Banknotes flutter down among spinning gold coins"></a>
+</p>
+
+<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/emoji.ts">emoji</a> · <a href="src/presets/money.ts">money</a></sub></p>
+
 <a id="install"></a>
 
 ## 📦 Install
@@ -118,14 +126,6 @@ import { burst } from "hurrah";
 You can import hurrah during server rendering. Call `burst()` in the browser and wait until the component mounts before measuring elements. [More on server rendering and reduced motion →](https://hurrah.dobroslav.dev/installation)
 
 ## ✨ Pick an effect
-
-<p align="center">
-  <a href="src/presets/confetti.ts"><img src="website/public/readme/confetti.gif" width="32%" alt="Confetti bursts into colorful paper strips and dots"></a>
-  <a href="src/presets/emoji.ts"><img src="website/public/readme/emoji.gif" width="32%" alt="Party faces, poppers and sparkles fly into the air"></a>
-  <a href="src/presets/money.ts"><img src="website/public/readme/money.gif" width="32%" alt="Banknotes flutter down among spinning gold coins"></a>
-</p>
-
-<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/emoji.ts">emoji</a> · <a href="src/presets/money.ts">money</a></sub></p>
 
 Each of the **78 bursts** and **21 streams** has its own import path. Import just the effects you use.
 
