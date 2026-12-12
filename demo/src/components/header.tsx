@@ -1,10 +1,11 @@
 import { GithubLogoIcon, MoonIcon, SunIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 
+import { version } from "../../../package.json";
 import { ENTRIES } from "../catalog.ts";
 import { CopyButton } from "./copy-button.tsx";
 
-const INSTALL = "bun add hurrah";
+const INSTALL = "npm install hurrah";
 
 export function Header() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? "light");
@@ -19,7 +20,7 @@ export function Header() {
       <a className="brand" href="/">
         <img src="/hurrah.svg" alt="" width={28} height={28} />
         <span className="brand-name">hurrah</span>
-        <span className="chip">v0.1.0</span>
+        <span className="chip">v{version}</span>
       </a>
       <p className="tagline">
         {ENTRIES.length} effects. Zero dependencies. Import only the effects you use.

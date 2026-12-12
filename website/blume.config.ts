@@ -19,8 +19,8 @@ export default defineConfig({
     mode: "system",
     fonts: { display: "geist", body: "geist", mono: "geist-mono" },
   },
-  // The Cloudflare Worker from alchemy.run.ts. Sitemap, RSS, OG images and llms.txt need it.
-  deployment: { site: "https://hurrah-docs.dobroslav-radosavljevic.workers.dev" },
+  // Use the public domain for canonical links, the sitemap, RSS and social previews.
+  deployment: { site: "https://hurrah.dobroslav.dev" },
   /**
    * The docs import the library's source, not an installed copy: `file:..` copied the repo into
    * node_modules at install time, so the docs missed every engine change until a reinstall. The
