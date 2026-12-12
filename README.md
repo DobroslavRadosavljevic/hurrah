@@ -276,7 +276,7 @@ Run these commands from the repository root.
 | `bun test` | Engine tests |
 | `bun run lint` and `bun run format:check` | Type-aware linting and formatting |
 | `bun run skif` | Unused files, exports, and dependencies |
-| `bun run build` | ES modules, declarations, package checks, and API snapshots |
+| `bun run build` | ES modules, TypeScript declarations, and package checks |
 | `bun run size` | Compressed bundle sizes after a build |
 | `bun run check` | Combined checks including tests, build, and sizes |
 | `bun run smoke` | Install the packed library in a temporary project and exercise exports |
@@ -286,9 +286,9 @@ With the playground running and `agent-browser` available, use `bun run api-chec
 
 ### Maintain the package
 
-The build creates entries for the root, optional modules, and each preset. Review generated changes to `package.json` when preset files change. Inspect public API differences in `__snapshots__/tsnapi/` before accepting intentional changes with `bun run build:update-api`. Breaking changes also require `TSNAPI_ALLOW_BREAKING=1`.
+The build creates entries for the root, optional modules, and each preset. Review generated changes to `package.json` when preset files change.
 
-For a release, `bun run changeset` records the version bump and release note. `bun run version` applies pending notes. The publishing command `bun run release` runs checks and a smoke test before publishing to npm. Publishing the library and deploying the site are separate operations. The website’s Alchemy configuration lives in `website/alchemy.run.ts`.
+Before publishing, update the version in `package.json`, then run `bun run check` and `bun run smoke`. Publishing the library and deploying the site are separate operations. The website’s Alchemy configuration lives in `website/alchemy.run.ts`.
 
 </details>
 

@@ -17,13 +17,7 @@ import react from "ultracite/oxlint/react";
 export default defineConfig({
   env: core.env,
   extends: [core, react],
-  ignorePatterns: [
-    ...(core.ignorePatterns ?? []),
-    "website/.blume/**",
-    "website/.alchemy/**",
-    // Written by tsnapi on build and compared byte for byte: never linted or formatted.
-    "__snapshots__/**",
-  ],
+  ignorePatterns: [...(core.ignorePatterns ?? []), "website/.blume/**", "website/.alchemy/**"],
   options: { typeAware: true, typeCheck: true },
   rules: {
     // Counters and bit math are the engine's core: `index++` in every hot loop, `>>> 0` and
