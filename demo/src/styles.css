@@ -135,6 +135,16 @@ kbd {
   display: block;
 }
 
+/* The mark swaps with the theme: an ink tile on light, a light tile on dark. */
+.brand .mark-dark,
+[data-theme="dark"] .brand .mark-light {
+  display: none;
+}
+
+[data-theme="dark"] .brand .mark-dark {
+  display: block;
+}
+
 .brand-name {
   font-weight: 600;
   font-size: 15px;

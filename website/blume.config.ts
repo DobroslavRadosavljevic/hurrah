@@ -9,12 +9,12 @@ export default defineConfig({
   title: "hurrah",
   description:
     "A small particle engine for the web: confetti, fireworks, snow, or any particle you define. No dependencies.",
-  logo: { image: "/mark.png", text: "hurrah" },
+  logo: { image: { light: "/mark.png", dark: "/mark-dark.png", alt: "" }, text: "hurrah" },
   github: { owner: "DobroslavRadosavljevic", repo: "hurrah" },
   theme: {
-    accent: { light: "#e8395f", dark: "#ff6b88" },
-    // Warm neutrals, never pure white or black.
-    background: { light: "#faf8f5", dark: "#121110" },
+    // Black and white: the accent is ink, the backgrounds neutral grays.
+    accent: { light: "#171717", dark: "#ededed" },
+    background: { light: "#fafafa", dark: "#111111" },
     radius: "md",
     mode: "system",
     fonts: { display: "geist", body: "geist", mono: "geist-mono" },
