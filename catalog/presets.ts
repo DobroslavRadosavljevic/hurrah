@@ -579,4 +579,29 @@ export const PRESETS: Record<
     blurb: "Map changing currents with fine trails of turquoise and violet.",
     edges: true,
   },
+  "double-helix": {
+    category: "Ambient",
+    title: "Double helix",
+    blurb: "Twist two strands of dots around each other, with nearer dots growing larger.",
+  },
+  equalizer: {
+    category: "Reactions",
+    title: "Equalizer",
+    blurb: "Pulse a row of colorful bars to a simulated beat. No audio input needed.",
+  },
+  heartbeat: {
+    category: "Reactions",
+    title: "Heartbeat",
+    blurb: "Draw a heart in dots and give it a double beat.",
+  },
+  kaleidoscope: {
+    category: "Celebrate",
+    title: "Kaleidoscope",
+    blurb: "Turn six mirrored patterns into a rotating flower.",
+  },
+  "pendulum-wave": {
+    category: "Ambient",
+    title: "Pendulum wave",
+    blurb: "Watch a row of swinging beads drift out of sync and line up again.",
+  },
 };

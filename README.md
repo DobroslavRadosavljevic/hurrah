@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/hurrah"><img alt="npm version" src="https://img.shields.io/npm/v/hurrah?style=flat-square&amp;color=CB3837&amp;logo=npm&amp;logoColor=white"></a>
   <a href="https://www.npmjs.com/package/hurrah"><img alt="Monthly npm downloads" src="https://img.shields.io/npm/dm/hurrah?style=flat-square&amp;color=087F72"></a>
-  <a href="https://hurrah.dobroslav.dev/reference/presets"><img alt="99 presets" src="https://img.shields.io/badge/99_presets-7900FF?style=flat-square"></a>
+  <a href="https://hurrah.dobroslav.dev/reference/presets"><img alt="100+ presets" src="https://img.shields.io/badge/100%2B_presets-7900FF?style=flat-square"></a>
   <a href="https://hurrah.dobroslav.dev/reference/types"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white"></a>
   <a href="https://www.npmjs.com/package/hurrah"><img alt="Zero runtime dependencies" src="https://img.shields.io/badge/0_runtime_dependencies-087F72?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/MIT-342D46?style=flat-square"></a>
@@ -21,7 +21,7 @@
   <a href="https://hurrah.dobroslav.dev">hurrah.dobroslav.dev ↗</a>
 </p>
 
-**hurrah** is a particle engine for the web. Fire confetti from a button, turn words into drifting dots, or build a constellation that follows the cursor. Choose from **99 presets** or make your own with JavaScript or TypeScript.
+**hurrah** is a particle engine for the web. Fire confetti from a button, turn words into drifting dots, or build a constellation that follows the cursor. Choose from **100+ presets** or make your own with JavaScript or TypeScript.
 
 <p align="center">
   <a href="src/presets/confetti.ts"><img src="website/public/readme/confetti.gif" width="32%" alt="Confetti bursts into colorful paper strips and dots"></a>
@@ -127,7 +127,7 @@ You can import hurrah during server rendering. Call `burst()` in the browser and
 
 ## ✨ Pick an effect
 
-Each of the **78 bursts** and **21 streams** has its own import path. Import just the effects you use.
+Each of the **83 bursts** and **21 streams** has its own import path. Import just the effects you use.
 
 ```js
 import { fireworks } from "hurrah/presets/fireworks";
@@ -141,9 +141,10 @@ await fireworks();
 | A celebration | [Fireworks](src/presets/fireworks.ts) · [Champagne](src/presets/champagne.ts) · [Stars](src/presets/stars.ts) |
 | A title or logo reveal | [Assemble](src/presets/assemble.ts) · [Morph](src/presets/morph.ts) · [Disintegrate](src/presets/disintegrate.ts) |
 | An interactive background | [Network](src/presets/network.ts) · [Swarm](src/presets/swarm.ts) · [Cursor trail](src/presets/cursor-trail.ts) |
+| A rhythmic pattern | [Double helix](src/presets/double-helix.ts) · [Equalizer](src/presets/equalizer.ts) · [Heartbeat](src/presets/heartbeat.ts) · [Kaleidoscope](src/presets/kaleidoscope.ts) · [Pendulum wave](src/presets/pendulum-wave.ts) |
 | A change of season | [Cherry blossom](src/presets/cherry-blossom.ts) · [Autumn](src/presets/autumn.ts) · [Snowfall](src/presets/snowfall.ts) |
 
-[Browse all 99 presets and their options →](https://hurrah.dobroslav.dev/reference/presets)
+[Browse all 104 presets and their options →](https://hurrah.dobroslav.dev/reference/presets)
 
 <a id="recipes"></a>
 
