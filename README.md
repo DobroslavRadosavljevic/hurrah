@@ -120,12 +120,12 @@ You can import hurrah during server rendering. Call `burst()` in the browser and
 ## ✨ Pick an effect
 
 <p align="center">
-  <a href="src/presets/confetti.ts"><img src="https://hurrah.dobroslav.dev/readme/confetti.png" width="32%" alt="A burst of colorful paper confetti"></a>
-  <a href="src/presets/morph.ts"><img src="https://hurrah.dobroslav.dev/readme/morph.png" width="32%" alt="Gold, coral and violet dots spelling YES!"></a>
-  <a href="src/presets/network.ts"><img src="https://hurrah.dobroslav.dev/readme/network.png" width="32%" alt="Blue and mint dots linked into a moving network"></a>
+  <a href="src/presets/confetti.ts"><img src="website/public/readme/confetti.gif" width="32%" alt="Confetti bursts into colorful paper strips and dots"></a>
+  <a href="src/presets/emoji.ts"><img src="website/public/readme/emoji.gif" width="32%" alt="Party faces, poppers and sparkles fly into the air"></a>
+  <a href="src/presets/money.ts"><img src="website/public/readme/money.gif" width="32%" alt="Banknotes flutter down among spinning gold coins"></a>
 </p>
 
-<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/morph.ts">morph</a> · <a href="src/presets/network.ts">network</a></sub></p>
+<p align="center"><sub>Rendered with hurrah · <a href="src/presets/confetti.ts">confetti</a> · <a href="src/presets/emoji.ts">emoji</a> · <a href="src/presets/money.ts">money</a></sub></p>
 
 Each of the **78 bursts** and **21 streams** has its own import path. Import just the effects you use.
 
