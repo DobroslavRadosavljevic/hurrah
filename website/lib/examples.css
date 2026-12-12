@@ -1,0 +1,220 @@
+.example-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-top: 1px solid var(--blume-border);
+  background: var(--blume-code-background);
+  color: var(--blume-foreground);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.example-source {
+  padding-block: 5px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  tab-size: 2;
+}
+.example-code .token-keyword {
+  color: #a52254;
+}
+.example-code .token-string {
+  color: #116657;
+}
+.example-code .token-call {
+  color: #6142be;
+}
+.example-code .token-comment {
+  color: var(--blume-muted-foreground);
+}
+[data-theme="dark"] .example-code .token-keyword {
+  color: #fda4af;
+}
+[data-theme="dark"] .example-code .token-string {
+  color: #87dcc7;
+}
+[data-theme="dark"] .example-code .token-call {
+  color: #c4b5fd;
+}
+.example-copy {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  color: var(--blume-muted-foreground);
+  cursor: pointer;
+}
+.example-feedback:not(:empty) {
+  grid-column: 1 / -1;
+}
+.preset-gallery {
+  margin-block: 24px 40px;
+  scroll-margin-top: 96px;
+  font-size: 14px;
+  line-height: 1.45;
+  container-type: inline-size;
+}
+.preset-gallery button {
+  cursor: pointer;
+}
+.preset-gallery button:focus-visible,
+.example-copy:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.preset-search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--blume-muted-foreground);
+  border: 1px solid var(--blume-border);
+  border-radius: 10px;
+}
+.preset-search:focus-within {
+  border-color: var(--blume-foreground);
+}
+.preset-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  color: var(--blume-foreground);
+  outline: none;
+}
+.preset-search input::placeholder {
+  color: var(--blume-muted-foreground);
+}
+.preset-search output {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.preset-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 12px 20px;
+}
+.preset-filters button {
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--blume-muted-foreground);
+  border-radius: 999px;
+}
+.preset-filters button:hover,
+.example-copy:hover,
+.preset-more:hover {
+  background: var(--blume-muted);
+  color: var(--blume-foreground);
+}
+.preset-filters [aria-pressed="true"],
+.preset-filters [aria-pressed="true"]:hover,
+.preset-run[data-active="true"],
+.preset-run:hover {
+  color: var(--blume-background);
+  background: var(--blume-foreground);
+}
+.preset-list {
+  border: 1px solid var(--blume-border);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.gallery-card + .gallery-card {
+  border-top: 1px solid var(--blume-border);
+}
+.preset-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 16px;
+}
+.preset-toggle {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+  padding: 17px 0 17px 16px;
+  text-align: left;
+}
+.preset-toggle svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--blume-muted-foreground);
+}
+.preset-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.preset-toggle:hover svg {
+  color: var(--blume-foreground);
+}
+.preset-toggle strong {
+  color: var(--blume-foreground);
+  font-size: 15px;
+  font-weight: 600;
+}
+.preset-description {
+  display: block;
+  margin-top: 3px;
+  color: var(--blume-muted-foreground);
+}
+.preset-run {
+  display: inline-flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  width: 78px;
+  min-height: 34px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid color-mix(in srgb, var(--blume-foreground) 19%, transparent);
+}
+.preset-run:hover {
+  opacity: 0.9;
+}
+.preset-empty {
+  padding: 24px;
+  text-align: center;
+}
+.preset-empty button {
+  text-decoration: underline;
+}
+.preset-more {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 9px;
+  font-weight: 500;
+}
+@container (max-width: 490px) {
+  .preset-search input {
+    font-size: 16px;
+  }
+  .preset-filters {
+    gap: 2px;
+    margin-block: 10px 14px;
+  }
+  .preset-filters button {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+  .preset-summary {
+    padding-right: 10px;
+    gap: 8px;
+  }
+  .preset-toggle {
+    gap: 6px;
+    padding: 14px 0 14px 10px;
+  }
+  .preset-run {
+    width: 68px;
+    min-height: 38px;
+  }
+  .preset-description {
+    font-size: 13px;
+  }
+}

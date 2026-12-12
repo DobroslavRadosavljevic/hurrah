@@ -10,7 +10,7 @@ export default defineConfig({
   description:
     "Build particle effects for the web with hurrah. Explore live examples, ready-made presets, and the complete API.",
   logo: { image: "/hurrah.svg", text: "hurrah" },
-  github: { owner: "DobroslavRadosavljevic", repo: "hurrah" },
+  github: { owner: "DobroslavRadosavljevic", repo: "hurrah", dir: "website" },
   theme: {
     // Black and white: the accent is ink, the backgrounds neutral grays.
     accent: { light: "#171717", dark: "#ededed" },

@@ -5,7 +5,7 @@ description: "Find every import name, stream duration, extra option, and factory
 
 ## The presets
 
-Each of the 99 presets has its own module under `hurrah/presets/`. For a multiword name, use hyphens in the path and capitalize each word after the first in the export. For example, `add-to-cart` exports `addToCart`.
+Each of the 104 presets has its own module under `hurrah/presets/`. For a multiword name, use hyphens in the path and capitalize each word after the first in the export. For example, `add-to-cart` exports `addToCart`.
 
 ```ts
 import { confettiRain } from "hurrah/presets/confetti-rain";
@@ -17,12 +17,13 @@ await confettiRain().done;
 
 ### Bursts
 
-These 78 effects return `Promise<void>`. The `pop` preset uses its own import path. The root package’s `pop` is a tap behavior.
+These 83 effects return `Promise<void>`. The `pop` preset uses its own import path. The root package’s `pop` is a tap behavior.
 
 | Effect | Export names |
 | --- | --- |
 | Paper and celebrations | `confetti`, `realistic`, `cannons`, `pop`, `streamers`, `pile`, `sides`, `pride`, `parade`, `breeze`, `balloons`, `pinata`, `champagne`, `festival`, `goldRush`, `rainingStars` |
 | Light and motion | `fireworks`, `glitter`, `comets`, `supernova`, `galaxy`, `shockwave`, `blackhole`, `ricochet`, `magic`, `warpSpeed`, `portal`, `wormhole`, `electricity`, `plasma`, `orbitals` |
+| Animated patterns | `doubleHelix`, `equalizer`, `heartbeat`, `kaleidoscope`, `pendulumWave` |
 | Words and pictures | `spell`, `logo`, `assemble`, `typewriter`, `particleText`, `countdown`, `textReveal` |
 | Transformations | `dissolve`, `rebuild`, `shatter`, `pixelate`, `disintegrate`, `morph` |
 | Reactions and rewards | `hearts`, `likes`, `stars`, `sparkles`, `emoji`, `thumbs`, `money`, `coins`, `jackpot`, `addToCart`, `collect`, `reward`, `save`, `favorite`, `unlock` |

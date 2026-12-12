@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import { DEMOS } from "../lib/demos.ts";
+import { ExampleCode } from "../lib/example-code.tsx";
 
 /**
  * A live section of a docs page: a stage with its own canvas (the particles stay in the box),
@@ -163,10 +164,7 @@ export default function Demo({ id, height = 260 }: { id: string; height?: number
           ))}
         </div>
       )}
-      {/* A div, not a pre: the page's prose styles frame every pre as a code block of its own. */}
-      <div className="border-border bg-code text-foreground overflow-x-auto overflow-y-hidden border-t px-4 py-3 font-mono text-[13px] leading-relaxed whitespace-pre">
-        {spec.code(values)}
-      </div>
+      <ExampleCode code={spec.code(values)} />
     </div>
   );
 }

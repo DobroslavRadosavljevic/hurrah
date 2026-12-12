@@ -53,13 +53,18 @@ const wait = async (ms) => {
   await wait(60);
 
   // E: depth order (a depth 1 burst made first still draws above a later depth 0 one).
-  pb.burst({ count: 3, depth: 1, duration: 2000 });
-  pb.burst({ count: 3, depth: 0, duration: 2000 });
-  out.depthOrder = all()
-    .map((p) => p.depth)
-    .join("");
-  pb.clear();
-  await wait(60);
+  // A separate scene excludes canceled particles awaiting the demo's next frame.
+  const layers = pb.createScene({ manual: true });
+  try {
+    void layers.burst({ count: 3, depth: 1 });
+    void layers.burst({ count: 3, depth: 0 });
+    out.depthOrder = layers
+      .inspect()
+      .map((p) => p.depth)
+      .join("");
+  } finally {
+    layers.destroy();
+  }
 
   // F: reuse. After a burst dies, the next one takes objects from the pool.
   await pb.burst({ count: 20, duration: 200 });

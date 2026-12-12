@@ -2,8 +2,17 @@ import { expect, test } from "bun:test";
 
 import { Glob } from "bun";
 
+import { PRESETS } from "../catalog/presets.ts";
+import manifest from "../package.json" with { type: "json" };
+
 const folder = new URL("../src/presets/", import.meta.url).pathname;
 const names = [...new Glob("*.ts").scanSync(folder)].map((file) => file.slice(0, -3)).toSorted();
+
+test("the gallery lists every preset shipped by the package", () => {
+  const paths = Object.keys(manifest.exports).filter((path) => path.startsWith("./presets/"));
+  expect(paths.toSorted()).toEqual(names.map((name) => `./presets/${name}`));
+  expect(Object.keys(PRESETS).toSorted()).toEqual(names);
+});
 
 test("every preset file exports one preset of its own name", async () => {
   const modules = await Promise.all(

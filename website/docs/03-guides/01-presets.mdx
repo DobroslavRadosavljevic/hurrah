@@ -1,9 +1,9 @@
 ---
 title: "Preset gallery"
-description: "Try 78 one-off effects and 21 streams. Each card shows the package path you can use in your project. See how to supply a logo, message, or target."
+description: "Search 104 presets and try one on this page. Select a preset name to reveal the import and copy the code into your project."
 ---
 
-[Jump to the previews](#try-every-preset) or [look up a preset’s options](/reference/presets).
+<PresetGallery />
 
 ## Run an effect once
 
@@ -15,7 +15,7 @@ import { hearts } from "hurrah/presets/hearts";
 await hearts({ count: 18, colors: ["#db2777", "#fb7185"] });
 ```
 
-Use `from` to choose a button or point for a local effect. Page-wide effects such as `fireworks()` already choose launch positions.
+[Look up preset options](/reference/presets) or use `from` to choose a button or point for a local effect. Page-wide effects such as `fireworks()` already choose launch positions.
 
 ## Send an item to a button
 
@@ -98,9 +98,3 @@ await ricochet({ on: ".card" });
 ```
 
 The first effect drops paper onto matching cards. The second sends sparks bouncing off the same cards. For precise control over each impact, use [collide](/guides/collisions).
-
-## Try every preset
-
-Select **Fire** for a burst or **Start** for a stream. Select **Stop** to let the remaining particles finish. Let one preview finish before comparing it with another, especially when switching between [renderers](/guides/webgl).
-
-<PresetGallery />
