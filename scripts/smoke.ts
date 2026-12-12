@@ -1,5 +1,5 @@
 /**
- * Tests the package as a user gets it, before a release (`bun run smoke`, part of `bun run release`):
+ * Tests the package as a user gets it, before a release (`bun run smoke`):
  * 1. Build, then `npm pack` with scripts off (the build's own log would land in its JSON), and
  *    check it ships only `dist/` and the package files.
  * 2. Install the tarball into an empty project in a temporary folder.

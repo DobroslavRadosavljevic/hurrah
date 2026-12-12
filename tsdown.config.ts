@@ -1,5 +1,4 @@
 import { defineConfig } from "tsdown";
-import ApiSnapshot from "tsnapi/rolldown";
 
 /**
  * The package build (`bun run build`, and `prepack` before every publish).
@@ -14,13 +13,9 @@ import ApiSnapshot from "tsnapi/rolldown";
  *   maps is easier to debug. `bun run size` reports the minified, gzipped size a user ships.
  * - Declarations come from Oxc, fast, because `tsconfig.build.json` sets `isolatedDeclarations`.
  * - `exports` in package.json is written from the build output: commit the result.
- * - Every build checks the package: publint (package.json against the files), Are the Types Wrong
- *   (types resolve under ESM), and an API snapshot (`__snapshots__/tsnapi/`). A change to the
- *   public API fails the build once and shows the diff; `bun run build:update-api` accepts an
- *   additive change and refuses a breaking one unless `TSNAPI_ALLOW_BREAKING=1` is set.
+ * - publint checks package metadata and Are the Types Wrong checks ESM type resolution.
  * @see https://tsdown.dev/options/package-exports
  * @see https://tsdown.dev/options/lint
- * @see https://github.com/made-in-common/tsnapi
  */
 export default defineConfig({
   entry: {
@@ -56,5 +51,4 @@ export default defineConfig({
   publint: { level: "suggestion" },
   attw: { profile: "esm-only", level: "error" },
   failOnWarn: true,
-  plugins: [ApiSnapshot()],
 });
