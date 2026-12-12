@@ -5,9 +5,9 @@ import { hearts } from "../src/presets/hearts";
 import { streamers } from "../src/presets/streamers";
 import { supernova } from "../src/presets/supernova";
 import { canvas2d } from "../src/render";
+import { createScene } from "../src/scene";
 import { circle } from "../src/shapes/circle";
 import { sample } from "../src/spawners/sample";
-import { stageOf } from "../src/stage";
 
 const colors = ["#ff5025", "#ff98c8", "#514aff", "#ffb000", "#179764", "#fe3862"];
 export type Scene = "title" | "confetti" | "hearts" | "streamers" | "supernova" | "form" | "end";
@@ -92,42 +92,30 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene, seconds: number) 
 }
 
 export function simulate(canvas: HTMLCanvasElement, steps: number, launch: (tick: number) => void) {
-  // Drive a private Hurrah stage synchronously so seeking and parallel renders agree.
-  let draw!: FrameRequestCallback;
-  const view = {
-    devicePixelRatio: 1,
-    scrollX: 0,
-    scrollY: 0,
-    requestAnimationFrame(nextFrame: FrameRequestCallback) {
-      draw = nextFrame;
-      return 1;
+  const scene = createScene({
+    canvas,
+    manual: true,
+    renderer(target) {
+      const painter = canvas2d(target)!;
+      return {
+        ...painter,
+        begin(width, height, seconds) {
+          // Keep the finished frame on the canvas when the scene is destroyed.
+          if (seconds !== undefined) {
+            painter.begin(width, height, seconds);
+          }
+        },
+      };
     },
-  };
-  let visible = false;
-  const painter = canvas2d(canvas)!;
-  const stage = stageOf({ defaultView: view } as unknown as Document, canvas, 0, () => ({
-    ...painter,
-    draw(...args) {
-      if (visible) {
-        painter.draw(...args);
-      }
-    },
-  }))!;
+  });
   try {
-    for (let i = 0; i <= steps; i += 1) {
-      if (i === 0) {
-        launch(0);
-      }
-      if (i % 30 === 0 || i === steps) {
-        visible = i === steps;
-        stage.carry = i === 0 ? 0 : i % 30 || 30;
-        draw(1);
-        if (i > 0) {
-          launch(i);
-        }
-      }
+    // All cues are on half-second boundaries. Only paint the requested frame.
+    for (let tick = 0; tick <= steps; tick += 30) {
+      launch(tick);
+      scene.step((Math.min(30, steps - tick) * 1000) / 60);
     }
+    scene.render();
   } finally {
-    stage.stop();
+    scene.destroy();
   }
 }
