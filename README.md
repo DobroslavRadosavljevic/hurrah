@@ -71,7 +71,51 @@ button?.addEventListener("click", () => {
 
 With `"respect"`, hurrah skips particles for people who prefer reduced motion. Keep the confirmation visible in text, too.
 
-hurrah ships as ES modules with TypeScript declarations and zero runtime dependencies. You can import it during server rendering. Create scenes and measure elements after the page mounts. [See examples for React, Vue, and Svelte →](https://hurrah.dobroslav.dev/installation)
+### React, Vue and Svelte
+
+Use the button’s own click handler. `currentTarget` keeps the confetti centered on the button even when someone clicks an icon inside it.
+
+#### React
+
+```jsx
+"use client";
+
+import { burst } from "hurrah";
+
+export function Celebrate() {
+  return (
+    <button type="button" onClick={(e) => burst({ from: e.currentTarget })}>
+      Celebrate
+    </button>
+  );
+}
+```
+
+#### Vue 3
+
+```vue
+<script setup>
+import { burst } from "hurrah";
+</script>
+
+<template>
+  <button type="button" @click="burst({ from: $event.currentTarget })">Celebrate</button>
+</template>
+```
+
+#### Svelte 5
+
+```svelte
+<script>
+  import { burst } from "hurrah";
+</script>
+
+<button type="button" onclick={e => burst({ from: e.currentTarget })}>
+  Celebrate
+</button>
+```
+
+You can import hurrah during server rendering. Call `burst()` in the browser and wait until the component mounts before measuring elements. [More on server rendering and reduced motion →](https://hurrah.dobroslav.dev/installation)
 
 ## ✨ Pick an effect
 
