@@ -4,9 +4,8 @@
 
 [js]
 # Loaded by tools, not imported: Blume reads `blume.config.ts`, each `docs/**/meta.ts` (sidebar
-# groups) and every file in `islands/` (a component per file, used by name in MDX), and the
-# Alchemy CLI runs `alchemy.run.ts` (`alchemy deploy`).
-entry = ["blume.config.ts", "alchemy.run.ts", "docs/**/meta.ts", "islands/*.tsx"]
+# groups) and every file in `islands/` (a component per file, used by name in MDX).
+entry = ["blume.config.ts", "cloudflare.config.ts", "docs/**/meta.ts", "islands/*.tsx"]
 ignore-dependencies = [
   { name = "vite", reason = "Blume builds with Vite (through Astro); `tsconfig.json` names only `vite/client` types, for `import.meta.glob` in the gallery island." },
 ]

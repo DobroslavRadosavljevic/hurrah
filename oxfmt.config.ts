@@ -13,7 +13,7 @@ export default defineConfig({
   ignorePatterns: [
     ...(ultracite.ignorePatterns ?? []),
     "website/.blume/**",
-    "website/.alchemy/**",
+    "website/.cloudflare/**",
     "demo/src/sizes.json",
     // Written by tsdown on build.
     "dist/**",
