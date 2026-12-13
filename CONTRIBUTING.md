@@ -67,4 +67,4 @@ If only the GitHub Release fails, rerun the failed job. npm versions cannot be p
 
 ### Deploy the docs
 
-The [documentation site](https://hurrah.dobroslav.dev) runs on the `hurrah-docs` Cloudflare Worker. From `website/`, preview production changes with `bun run deploy --stage prod --dry-run` and deploy with `bun run deploy --stage prod`. The domain is configured in `website/alchemy.run.ts` and `website/blume.config.ts`.
+Cloudflare Workers Builds publishes the [documentation site](https://hurrah.dobroslav.dev) from `main`. It runs `bun run validate && bun run build` in `website/`, then `bun run deploy` uploads `dist/` to the `hurrah-docs` Worker. The domain and routing rules live in `website/cloudflare.config.ts`. To check a local build without publishing, run `bun run deploy --dry-run` after building.
