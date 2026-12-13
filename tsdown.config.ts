@@ -43,6 +43,7 @@ export default defineConfig({
   dts: true,
   tsconfig: "tsconfig.build.json",
   exports: {
+    legacy: true,
     customExports(exports) {
       exports["./package.json"] = "./package.json";
       return exports;
