@@ -1,7 +1,8 @@
 /* Blume's header actions accept text only. Keep the label for screen readers. */
 [data-blume-header] a[href="https://github.com/DobroslavRadosavljevic/hurrah"] {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
   padding: 0;
