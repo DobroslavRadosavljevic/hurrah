@@ -34,7 +34,9 @@ export default defineConfig({
     {
       name: "hurrah-source",
       hooks: {
-        "astro:config:setup": ({ updateConfig }) => {
+        "astro:config:setup": ({ injectScript, updateConfig }) => {
+          const headerCss = fileURLToPath(new URL("./header.css", import.meta.url));
+          injectScript("page-ssr", `import ${JSON.stringify(headerCss)};`);
           updateConfig({
             vite: {
               resolve: {
