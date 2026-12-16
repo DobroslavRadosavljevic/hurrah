@@ -11,6 +11,9 @@ export default defineConfig({
     "Build particle effects for the web with hurrah. Explore live examples, ready-made presets, and the complete API.",
   logo: { image: "/hurrah.svg", text: "hurrah" },
   github: { owner: "DobroslavRadosavljevic", repo: "hurrah", dir: "website" },
+  navigation: {
+    actions: [{ label: "GitHub", href: "https://github.com/DobroslavRadosavljevic/hurrah" }],
+  },
   theme: {
     // Black and white: the accent is ink, the backgrounds neutral grays.
     accent: { light: "#171717", dark: "#ededed" },
@@ -31,7 +34,9 @@ export default defineConfig({
     {
       name: "hurrah-source",
       hooks: {
-        "astro:config:setup": ({ updateConfig }) => {
+        "astro:config:setup": ({ injectScript, updateConfig }) => {
+          const headerCss = fileURLToPath(new URL("./header.css", import.meta.url));
+          injectScript("page-ssr", `import ${JSON.stringify(headerCss)};`);
           updateConfig({
             vite: {
               resolve: {
